@@ -61,8 +61,8 @@ function layers(A){const p=A.p,k=JSON.stringify([R.viz,R.viz==='audio'&&p?[p.img
 function frame(c,A,put){const[u,o]=layers(A),r=box();c.drawImage(u,0,0);if(R.viz==='audio'||R.frame!=='full')hearts(c,R.v?R.v.currentTime:0);if(R.viz!=='audio'&&put){const p=place();c.save();c.beginPath();c.rect(r.x,r.y,r.w,r.h);c.clip();c.imageSmoothingQuality='high';put(p);c.restore();}c.drawImage(o,0,0);}
 function draw(c,preview){const A=curCong();if(R.show==='cover'){cover(c,A,preview);return;}
   const aud=R.viz==='audio',ok=R.v&&R.v.readyState>=2&&R.hasV;frame(c,A,ok?p=>c.drawImage(R.v,p.x,p.y,p.w,p.h):null);
-  if(aud&&!R.file&&preview){c.save();font(c,800,40);c.textAlign='center';c.fillStyle='#fff';c.shadowColor='#000';c.shadowBlur=20;c.fillText('ΠΑΤΑ ΓΙΑ ΝΑ ΒΑΛΕΙΣ ΒΙΝΤΕΟ Ή ΗΧΟ',W/2,1010);c.restore();}
-  if(!ok&&preview&&!aud){const r=box();c.save();c.fillStyle='rgba(8,2,30,.55)';c.fillRect(r.x,R.frame==='full'?600:r.y,r.w,R.frame==='full'?600:r.h);font(c,800,44);c.textAlign='center';c.fillStyle='#fff';c.fillText(R.file?'ΑΝΟΙΓΕΙ ΤΟ ΒΙΝΤΕΟ…':'ΠΑΤΑ ΓΙΑ ΝΑ ΒΑΛΕΙΣ ΤΟ ΒΙΝΤΕΟ',W/2,R.frame==='full'?920:r.y+r.h/2+14);c.restore();}
+  if(aud&&!R.file&&preview){c.save();font(c,800,40);c.textAlign='center';c.fillStyle='#fff';c.shadowColor='#000';c.shadowBlur=20;c.fillText('ΠΑΤΑ ΕΔΩ ΓΙΑ ΝΑ ΠΡΟΣΘΕΣΕΙΣ ΒΙΝΤΕΟ Ή ΗΧΟ',W/2,1010);c.restore();}
+  if(!ok&&preview&&!aud){const r=box();c.save();c.fillStyle='rgba(8,2,30,.55)';c.fillRect(r.x,R.frame==='full'?600:r.y,r.w,R.frame==='full'?600:r.h);font(c,800,44);c.textAlign='center';c.fillStyle='#fff';c.fillText(R.file?'ΑΝΟΙΓΕΙ ΤΟ ΒΙΝΤΕΟ…':'ΠΑΤΑ ΕΔΩ ΓΙΑ ΝΑ ΠΡΟΣΘΕΣΕΙΣ ΤΟ ΒΙΝΤΕΟ',W/2,R.frame==='full'?920:r.y+r.h/2+14);c.restore();}
   if(preview&&st.safe)zones(c);if(preview)hits=aud&&A.p&&R.file?[{r:{x:0,y:520,w:W,h:900},t:A,pk:'v'}]:[];}
 function zones(c){c.save();c.fillStyle='rgba(255,40,80,.26)';c.fillRect(0,0,W,250);c.fillRect(0,1500,W,420);c.fillRect(0,250,70,1250);c.fillRect(W-70,250,70,750);c.fillRect(W-130,1000,130,500);c.restore();}
 /* cover: everything important sits inside the middle 3:4, which is what the profile grid shows */
@@ -82,14 +82,14 @@ function cover(c,A,preview){drawBack(c);const p=A.p,cut=p&&st.pm==='cut'&&p.cut,
   if(preview)hits=[{r,t:A,pk:'v'}];}
 
 /* ---------- the clip ---------- */
-async function open(f){if(!f)return;if(R.busy){toast('Περίμενε να τελειώσει το προηγούμενο βίντεο.');return;}
-  if(!/^(video|audio)\//.test(f.type)&&!/\.(mp4|mov|m4v|webm|mkv|mp3|m4a|wav|aac)$/i.test(f.name)){status('Αυτό δεν είναι βίντεο ή ήχος. Δοκίμασε MP4, MOV ή MP3.');return;}
+async function open(f){if(!f)return;if(R.busy){toast('Περίμενε να ολοκληρωθεί το προηγούμενο βίντεο.');return;}
+  if(!/^(video|audio)\//.test(f.type)&&!/\.(mp4|mov|m4v|webm|mkv|mp3|m4a|wav|aac)$/i.test(f.name)){status('Αυτό το αρχείο δεν είναι βίντεο ή ήχος. Δοκίμασε με αρχείο MP4, MOV ή MP3.');return;}
   if(R.url)URL.revokeObjectURL(R.url);R.file=f;R.url=URL.createObjectURL(f);R.dur=0;R.lv=null;lvK='';R.hasA=R.hasV=true;R.still=null;if(R.cov==='frame'){R.cov='photo';setSeg('covSeg','photo');}
   const v=R.v=document.createElement('video');v.playsInline=true;v.muted=false;v.preload='auto';v.src=R.url;v.setAttribute('playsinline','');v.volume=Math.min(1,R.gain);
   R.show='video';setSeg('showSeg','video');status('Ανοίγει το βίντεο…');ui();render();
   const ok=await new Promise(r=>{const t=setTimeout(()=>r(false),20000);v.onloadeddata=()=>{clearTimeout(t);r(true);};v.onerror=()=>{clearTimeout(t);r(false);};v.load();});
   if(v!==R.v)return;
-  if(!ok){R.file=null;R.v=null;status('Αυτός ο browser δεν ανοίγει το συγκεκριμένο βίντεο. Δοκίμασε MP4 (H.264), ή άνοιξε το εργαλείο σε Chrome ή Safari.');ui();render();return;}
+  if(!ok){R.file=null;R.v=null;status('Ο browser σου δεν μπορεί να ανοίξει αυτό το βίντεο. Δοκίμασε με αρχείο MP4 (H.264) ή άνοιξε την πλατφόρμα από Chrome ή Safari.');ui();render();return;}
   R.hasV=v.videoWidth>0;R.w=v.videoWidth||16;R.h=v.videoHeight||9;if(!R.hasV)R.viz='audio';R.dur=isFinite(v.duration)?v.duration:0;
   if(!R.dur){try{const M=await lib(),i=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(f)});R.dur=await i.computeDuration();}catch(e){}}
   R.a=0;R.b=R.dur;R.z=1;R.ox=R.oy=0;R.near=false;
@@ -104,11 +104,11 @@ function setB(t){R.b=Math.min(R.dur,Math.max(t,R.a+.5));trimUi();}
 const span=()=>{if(!R.near)return[0,R.dur||1];const p=Math.max(2,len()*.25);return[Math.max(0,R.a-p),Math.min(R.dur,R.b+p)];};
 const pc=t=>{const[x,y]=span();return Math.max(0,Math.min(100,(t-x)/(y-x)*100));};
 function head(){if(R.v)$('tlHead').style.left=pc(R.v.currentTime)+'%';}
-function playUi(){const on=R.v&&!R.v.paused;$('tPlay').textContent=on?'❚❚ Παύση':'▶ Παίξε';}
+function playUi(){const on=R.v&&!R.v.paused;$('tPlay').textContent=on?'❚❚ Παύση':'▶ Αναπαραγωγή';}
 function trimUi(){$('tlA').style.left=pc(R.a)+'%';$('tlB').style.left=pc(R.b)+'%';$('tlSel').style.left=pc(R.a)+'%';$('tlSel').style.width=(pc(R.b)-pc(R.a))+'%';
   for(const[i,t]of[['tlA',R.a],['tlB',R.b]]){$(i).setAttribute('aria-valuenow',t.toFixed(1));$(i).setAttribute('aria-valuemax',R.dur.toFixed(1));$(i).setAttribute('aria-valuetext',fmt(t));}
   if(document.activeElement!==$('tA'))$('tA').value=fmt(R.a);if(document.activeElement!==$('tB'))$('tB').value=fmt(R.b);
-  const n=len();$('tLen').textContent=R.dur?`${fmt(R.a)} – ${fmt(R.b)} · ${n.toFixed(1).replace('.',',')} δευτ.`:'';const w=$('tWarn');w.hidden=n<=180&&n>=3;wantLevels();w.textContent=n>180?'Πάνω από 3 λεπτά: το Instagram δεν το δέχεται ως Reel.':'Πολύ μικρό: το Instagram θέλει τουλάχιστον 3 δευτερόλεπτα.';head();}
+  const n=len();$('tLen').textContent=R.dur?`Διάρκεια αποσπάσματος: ${n.toFixed(1).replace('.',',')} δευτερόλεπτα`:'';const w=$('tWarn');w.hidden=n<=180&&n>=3;wantLevels();w.textContent=n>180?'Το απόσπασμα ξεπερνάει τα 3 λεπτά και το Instagram δεν θα το δεχτεί ως Reel.':'Το απόσπασμα είναι πολύ μικρό. Το Instagram χρειάζεται τουλάχιστον 3 δευτερόλεπτα.';head();}
 let thRun=0;async function thumbs(){const run=++thRun,c=$('tlThumbs'),x=c.getContext('2d');c.width=640;c.height=56;x.fillStyle='#0a0418';x.fillRect(0,0,640,56);if(!R.file)return;
   try{const M=await lib(),i=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(R.file)}),t=await i.getPrimaryVideoTrack();if(!t||!await t.canDecode()){wave(x);return;}
     const n=8,w=640/n,sink=new M.CanvasSink(t,{width:w*2,height:112,fit:'cover'}),[p,q]=span();for(let k=0;k<n;k++){const g=await sink.getCanvas(p+(q-p)*(k+.5)/n);if(run!==thRun)return;if(g)x.drawImage(g.canvas,k*w,0,w,56);}}catch(e){console.warn('thumbs',e);}}
@@ -120,7 +120,7 @@ let libP=null;function lib(){return libP||(libP=(window.Mediabunny?Promise.resol
 async function make(){if(!R.file||!R.dur)throw new Error('nofile');const M=await lib();
   if(!await M.canEncodeVideo('avc',{width:1080,height:1920}))throw new Error('noenc');
   const A=curCong(),who=A,a=R.a,b=R.b,d=b-a,g=R.gain,snap={...place()};leave();
-  const viz=R.viz,beat=viz==='audio'||R.frame!=='full';let L=R.lv,P=null;if((viz==='audio'||(beat&&!L))&&R.hasA&&d<=600){status('Διαβάζει τον ήχο…');P=await pcm(a,b);L=P?analyse(P,a):null;}
+  const viz=R.viz,beat=viz==='audio'||R.frame!=='full';let L=R.lv,P=null;if((viz==='audio'||(beat&&!L))&&R.hasA&&d<=600){status('Γίνεται ανάλυση του ήχου…');P=await pcm(a,b);L=P?analyse(P,a):null;}
   if(viz==='audio')return makeSound(M,who,a,d,g,P,L);
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(R.file)}),at=await input.getPrimaryAudioTrack(),vt=await input.getPrimaryVideoTrack();
   if(!vt||!await vt.canDecode())throw new Error('nodec');
@@ -137,7 +137,7 @@ async function make(){if(!R.file||!R.dur)throw new Error('nofile');const M=await
         for(let i=0;i<n;i++){const t=s.timestamp-t0+i/s.sampleRate,k=g*Math.min(1,t/F,Math.max(0,(d-t)/F));for(let j=0;j<ch;j++){const v=f[i*ch+j]*k;f[i*ch+j]=v>.98?.98:v<-.98?-.98:v;}}
         return new M.AudioSample({data:f,format:'f32',numberOfChannels:ch,sampleRate:s.sampleRate,timestamp:s.timestamp});}}});
   if(!conv.isValid)throw new Error('nodec');
-  R.busy=conv;conv.onProgress=p=>{bar(Math.max(2,p*100));status(`Φτιάχνεται το βίντεο · ${Math.round(p*100)}% · μην κλείσεις τη σελίδα`);};
+  R.busy=conv;conv.onProgress=p=>{bar(Math.max(2,p*100));status(`Το βίντεο ετοιμάζεται (${Math.round(p*100)}%). Μην κλείσεις τη σελίδα.`);};
   let wl=null;try{wl=await navigator.wakeLock.request('screen');}catch(e){}
   try{await conv.execute();}finally{R.busy=null;bar(null);try{wl&&wl.release();}catch(e){}render();}
   return{blob:new Blob([out.target.buffer],{type:'video/mp4'}),dur:d,who,noAudio:!at};}
@@ -149,34 +149,34 @@ async function makeSound(M,who,a,d,g,P,L){if(!P)throw new Error('nosound');if(!a
   try{await out.start();const F=Math.min(.12,d/4),C=P.ch.length,step=P.sr;let at=0;
     const sound=async upto=>{while(at<P.n&&at/P.sr<upto){const n=Math.min(step,P.n-at),f=new Float32Array(n*C);for(let i=0;i<n;i++){const t=(at+i)/P.sr,k=g*Math.min(1,t/F,Math.max(0,(d-t)/F));for(let j=0;j<C;j++)f[i*C+j]=Math.max(-.98,Math.min(.98,P.ch[j][at+i]*k));}const s=new M.AudioSample({data:f,format:'f32',numberOfChannels:C,sampleRate:P.sr,timestamp:at/P.sr});await S.add(s);s.close();at+=n;}};
     const keepLv=R.lv;for(let i=0;i<N;i++){if(stop){await out.cancel();throw new Error('cancel');}const t=i/fps;await sound(t+1);x.drawImage(bg,0,0);const k=R.lv,vz=R.viz;R.lv=L;R.viz='audio';hearts(x,a+t);R.lv=k;R.viz=vz;x.drawImage(fg,0,0);await V.add(t,1/fps);
-      if(i%6===0){bar(Math.max(2,i/N*100));status(`Φτιάχνεται το βίντεο · ${Math.round(i/N*100)}% · μην κλείσεις τη σελίδα`);await new Promise(r=>setTimeout(r,0));}}
+      if(i%6===0){bar(Math.max(2,i/N*100));status(`Το βίντεο ετοιμάζεται (${Math.round(i/N*100)}%). Μην κλείσεις τη σελίδα.`);await new Promise(r=>setTimeout(r,0));}}
     await sound(1e9);await out.finalize();}
   finally{R.busy=null;bar(null);try{wl&&wl.release();}catch(e){}render();}
   return{blob:new Blob([out.target.buffer],{type:'video/mp4'}),dur:d,who};}
-const WHY={nosound:'Αυτό το αρχείο δεν έχει ήχο που να διαβάζεται.',nofile:'Βάλε πρώτα ένα βίντεο.',noenc:'Αυτός ο browser δεν μπορεί να φτιάξει βίντεο. Άνοιξε το εργαλείο σε Chrome ή Safari με τελευταία έκδοση.',nodec:'Ο browser δεν διαβάζει αυτή τη μορφή βίντεο. Αν είναι από iPhone, δοκίμασε από το ίδιο το iPhone ή ανέβασέ το ως MP4 (H.264).'};
+const WHY={nosound:'Αυτό το αρχείο δεν έχει ήχο που μπορεί να χρησιμοποιηθεί.',nofile:'Πρόσθεσε πρώτα ένα βίντεο.',noenc:'Ο browser σου δεν μπορεί να δημιουργήσει βίντεο. Άνοιξε την πλατφόρμα από την τελευταία έκδοση του Chrome ή του Safari.',nodec:'Ο browser σου δεν υποστηρίζει αυτή τη μορφή βίντεο. Αν το βίντεο είναι από iPhone, δοκίμασε από το ίδιο το iPhone ή μετάτρεψέ το πρώτα σε MP4 (H.264).'};
 async function run(){const btn=$('reelMake');if(R.busy){const k=R.busy;R.busy=null;await k.cancel();return;}
-  const A=curCong(),shared=A!==st.custom&&Share.on;if(shared&&!await Share.claim('clip:'+A.id)){toast(`Το φτιάχνει ήδη: ${Share.holder('clip:'+A.id)}`);return;}
+  const A=curCong(),shared=A!==st.custom&&Share.on;if(shared&&!await Share.claim('clip:'+A.id)){toast(`Αυτό το απόσπασμα το ετοιμάζει ήδη: ${Share.holder('clip:'+A.id)}`);return;}
   btn.textContent='Ακύρωση';btn.classList.add('ghosted');
-  try{const r=await make();const name=`sfg2027-reel-${slug(r.who.name)||'video'}.mp4`;status(`Έτοιμο · ${(r.blob.size/1e6).toFixed(1)}MB${r.noAudio?' · το αρχικό δεν έχει ήχο':''}`);
+  try{const r=await make();const name=`sfg2027-reel-${slug(r.who.name)||'video'}.mp4`;status(`Το βίντεο είναι έτοιμο (${(r.blob.size/1e6).toFixed(1).replace('.',',')}MB).${r.noAudio?' Δεν έχει ήχο, επειδή δεν είχε ούτε το αρχικό.':''}`);
     if(r.who!==st.custom){r.who.local={blob:r.blob,dur:r.dur};}
     showVideo(r.blob,name,r.who);
     if(shared)Share.sendClip(r.who,r.blob,r.dur);else render();}
-  catch(e){if(/cancel/i.test(e&&(e.name+e.message))){status('Ακυρώθηκε.');}else{console.error(e);status(WHY[e.message]||'Κάτι δεν πήγε καλά με το βίντεο. Δοκίμασε ξανά ή με μικρότερο κομμάτι.');}if(shared)Share.free('clip:'+A.id);}
-  finally{btn.textContent='Φτιάξε το βίντεο';btn.classList.remove('ghosted');}}
+  catch(e){if(/cancel/i.test(e&&(e.name+e.message))){status('Η δημιουργία του βίντεο ακυρώθηκε.');}else{console.error(e);status(WHY[e.message]||'Το βίντεο δεν ολοκληρώθηκε. Δοκίμασε ξανά ή διάλεξε μικρότερο απόσπασμα.');}if(shared)Share.free('clip:'+A.id);}
+  finally{btn.textContent='Δημιουργία βίντεο';btn.classList.remove('ghosted');}}
 /* finished video: watch, save, copy the caption */
 function showVideo(src,name,A){const v=$('fbvid');lastBlob=src instanceof Blob?src:null;lastName=name;if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=lastBlob?URL.createObjectURL(lastBlob):null;
-  v.src=lastUrl||src;v.hidden=false;$('fbimg').hidden=true;$('fallback').hidden=false;$('fbsave').hidden=!dl;$('fbsave').textContent='Αποθήκευση βίντεο';$('fbhint').textContent=dl?'':'Κράτα πατημένο το βίντεο για να το αποθηκεύσεις.';
+  v.src=lastUrl||src;v.hidden=false;$('fbimg').hidden=true;$('fallback').hidden=false;$('fbsave').hidden=!dl;$('fbsave').textContent='Αποθήκευση βίντεο';$('fbhint').textContent=dl?'':'Κράτα πατημένο το βίντεο για να το αποθηκεύσεις στη συσκευή σου.';
   $('fbcover').hidden=false;$('fbcover').onclick=()=>exportSet({mod:'cover',who:A});$('fbcap').hidden=false;$('fbcap').onclick=()=>copy(caption(st.ch==='x'?'clipx':'clip',A),$('fbcap'));$('fbsave').dataset.url=lastBlob?'':src;}
 
 /* ---------- controls ---------- */
-function ui(){const has=!!(R.file&&R.dur),v=R.show==='video';$('tl').hidden=!has||!v||st.mod!=='reel';$('vdrop').textContent='Βάλε το βίντεο ή τον ήχο';$('vBox').hidden=!!R.file||!v;
+function ui(){const has=!!(R.file&&R.dur),v=R.show==='video';$('tl').hidden=!has||!v||st.mod!=='reel';$('vdrop').textContent='Πάτα εδώ για να προσθέσεις το βίντεο ή τον ήχο';$('vBox').hidden=!!R.file||!v;
   $('vidOpts').hidden=!has||!v;$('picOpts').hidden=R.viz==='audio';$('vizSeg').hidden=!v;setSeg('vizSeg',R.viz);$('vizSeg').children[0].disabled=!R.hasV;$('covOpts').hidden=v;$('reelMake').hidden=!v;$('reelMake').disabled=!has;$('covStill').hidden=!has;$('vz').value=R.z;$('vzOut').textContent=Math.round(R.z*100)+'%';$('vg').value=R.gain;$('vgOut').textContent=R.gain?Math.round(R.gain*100)+'%':'Σίγαση';
   $('tNear').setAttribute('aria-pressed',String(R.near));if(has)trimUi();playUi();}
 function init(){
   const pickV=()=>$('vfile').click(),d=$('vdrop');d.onclick=pickV;$('vAgain').onclick=pickV;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickV();}};$('vfile').onchange=e=>{const f=e.target.files[0];e.target.value='';open(f);};
   ['dragover','dragenter'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over');}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over');}));d.addEventListener('drop',e=>open(e.dataTransfer.files[0]));
   seg('vizSeg',v=>{R.viz=v;syncUI();render();});seg('frameSeg',v=>{R.frame=v;R.z=1;R.ox=R.oy=0;ui();render();});seg('showSeg',v=>{R.show=v;if(v==='cover')leave();syncUI();render();});
-  seg('covSeg',v=>{R.cov=v;if(v==='frame'){if(!R.v){R.cov='photo';setSeg('covSeg','photo');status('Βάλε πρώτα ένα βίντεο.');}else grab();}render();});$('covGrab').onclick=()=>{R.show='video';setSeg('showSeg','video');syncUI();render();toast('Σταμάτα το βίντεο στο καρέ που θέλεις και γύρνα στο Cover.');R.cov='photo';setSeg('covSeg','photo');};
+  seg('covSeg',v=>{R.cov=v;if(v==='frame'){if(!R.v){R.cov='photo';setSeg('covSeg','photo');status('Πρόσθεσε πρώτα ένα βίντεο.');}else grab();}render();});$('covGrab').onclick=()=>{R.show='video';setSeg('showSeg','video');syncUI();render();toast('Σταμάτησε το βίντεο στο καρέ που θέλεις και μετά άνοιξε ξανά το Cover.');R.cov='photo';setSeg('covSeg','photo');};
   $('vz').oninput=e=>{R.z=+e.target.value;$('vzOut').textContent=Math.round(R.z*100)+'%';render();};$('vg').oninput=e=>{R.gain=+e.target.value;$('vgOut').textContent=R.gain?Math.round(R.gain*100)+'%':'Σίγαση';if(R.v)R.v.volume=Math.min(1,R.gain);};
   $('tPlay').onclick=toggle;$('tSetA').onclick=()=>R.v&&setA(R.v.currentTime);$('tSetB').onclick=()=>R.v&&setB(R.v.currentTime);
   $('tNear').onclick=()=>{R.near=!R.near;$('tNear').setAttribute('aria-pressed',String(R.near));trimUi();thumbs();};

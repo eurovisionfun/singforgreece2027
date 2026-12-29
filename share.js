@@ -10,8 +10,8 @@ function recall(){try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o)O
 async function rpc(fn,args){const r=await fetch(`${cfg.url}/rest/v1/rpc/${fn}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.key,...(cfg.key.startsWith('ey')?{Authorization:'Bearer '+cfg.key}:{})},body:J(args||{})});
   const t=await r.text();let o=null;try{o=t?JSON.parse(t):null;}catch(e){}if(!r.ok){const e=new Error(o&&o.message||'http '+r.status);e.status=r.status;throw e;}return o;}
 const call=(fn,a)=>rpc(fn,{p_token:S.token,...a});
-function fail(e){if(/evf_auth/.test(e.message)){S.token='';S.ready=false;mem();gate('Ο κωδικός άλλαξε ή έληξε η σύνδεση. Μπες ξανά.');return;}
-  if(/evf_full/.test(e.message))toast('Μέχρι 30 καλλιτέχνες στην κοινή λίστα.');else if(!e.status||e.status>=500){if(S.online){S.online=false;head();toast('Χάθηκε η σύνδεση. Ό,τι αλλάζεις μένει εδώ και θα ανέβει μόλις επανέλθει.');}}else console.error(e);}
+function fail(e){if(/evf_auth/.test(e.message)){S.token='';S.ready=false;mem();gate('Ο κωδικός της ομάδας άλλαξε ή η σύνδεσή σου έληξε. Συνδέσου ξανά.');return;}
+  if(/evf_full/.test(e.message))toast('Η κοινή λίστα χωράει μέχρι 30 καλλιτέχνες.');else if(!e.status||e.status>=500){if(S.online){S.online=false;head();toast('Χάθηκε η σύνδεση με την ομάδα. Μπορείς να συνεχίσεις κανονικά και οι αλλαγές σου θα σταλούν μόλις επανέλθει.');}}else console.error(e);}
 
 /* ---------- who holds what ---------- */
 const other=k=>S.locks.find(l=>l.key===k&&l.client!==S.client);
@@ -25,7 +25,7 @@ async function free(k){if(!S.on||!S.mine.has(k))return;clearTimeout(timers.get(k
 setInterval(()=>{if(!S.on||!S.ready)return;const el=document.activeElement,k=el&&keyOf(el);if(k&&S.mine.has(k)&&Date.now()-lastKey>90000)el.blur();S.mine.forEach(k=>call('evf_lock',{p_key:k}).then(r=>{if(!r.ok)S.mine.delete(k);}).catch(fail));},7000);
 function keyOf(el){const b=el.closest&&el.closest('[data-lock]');return b?b.dataset.lock:'';}
 document.addEventListener('focusin',async e=>{if(!S.on||!/INPUT|TEXTAREA/.test(e.target.tagName)||/checkbox|range|file/.test(e.target.type))return;const k=keyOf(e.target);if(!k)return;lastKey=Date.now();
-  if(!await claim(k)){toast(`Το γράφει τώρα: ${holder(k)}`);e.target.blur();restore(k);}});
+  if(!await claim(k)){toast(`Αυτό το πεδίο το επεξεργάζεται τώρα: ${holder(k)}`);e.target.blur();restore(k);}});
 document.addEventListener('focusout',e=>{if(!S.on)return;const k=keyOf(e.target);if(!k||!S.mine.has(k))return;setTimeout(()=>{const a=document.activeElement;if(a&&keyOf(a)===k)return;free(k);},60);});
 document.addEventListener('input',()=>{lastKey=Date.now();},true);
 
@@ -56,7 +56,7 @@ function changed(){if(!S.on||!S.ready)return;clearTimeout(pushT);pushT=setTimeou
 async function push(){clearTimeout(pushT);if(!S.on||!S.ready)return;if(pushing){again=true;return pushing;}
   return pushing=(async()=>{try{const{rows,sets}=diff();if(rows.length||Object.keys(sets).length){head('Αποθηκεύεται…');const r=await call('evf_save',{p_rows:rows,p_sets:sets}),no=new Set(r.blocked||[]);
         rows.forEach(d=>{if(no.has(d.id))return;const{id,...x}=d;S.srv[id]={...S.srv[id],...x};if(x.deleted)gone.delete(id);});for(const k in sets)if(!no.has(k))S.sets[k]=sets[k];
-        if(!S.online)S.online=true;no.forEach(k=>restore(k));if(no.size)toast('Κάτι από αυτά το αλλάζει άλλος τώρα και δεν πειράχτηκε.');mem();cast({t:'rev'});await pull();}
+        if(!S.online)S.online=true;no.forEach(k=>restore(k));if(no.size)toast('Κάποιες αλλαγές σου δεν αποθηκεύτηκαν, επειδή τα ίδια στοιχεία τα επεξεργάζεται αυτή τη στιγμή κάποιος άλλος.');mem();cast({t:'rev'});await pull();}
       await sendPhotos();}
     catch(e){fail(e);}finally{pushing=null;head();if(again){again=false;changed();}}})();}
 async function pull(){if(!S.on||!S.token)return;if(pulling)return pulling;
@@ -104,33 +104,34 @@ async function getPhotos(){if(photoBusy)return;photoBusy=true;try{for(const a of
 
 /* ---------- clips: made once, ready for everyone ---------- */
 const clipUrl=p=>`${cfg.url}/storage/v1/object/public/evf-clips/${p}`;
-async function sendClip(a,blob,dur){const k='clip:'+a.id;try{status('Ανεβαίνει για όλη την ομάδα…');bar(30);const t=await call('evf_clip_new',{p_id:a.id,p_size:blob.size});
-    if(t.error){toast(t.error==='space'?'Γέμισε ο κοινός χώρος για αποσπάσματα. Σβήσε κάποιο παλιό.':'Το βίντεο είναι μεγάλο για τον κοινό χώρο. Μίκρυνε το απόσπασμα.');return false;}
+async function sendClip(a,blob,dur){const k='clip:'+a.id;try{status('Το απόσπασμα ανεβαίνει για να το δει όλη η ομάδα…');bar(30);const t=await call('evf_clip_new',{p_id:a.id,p_size:blob.size});
+    if(t.error){toast(t.error==='space'?'Ο κοινός χώρος για τα αποσπάσματα γέμισε. Διάγραψε κάποιο παλιό και δοκίμασε ξανά.':'Το βίντεο είναι πολύ μεγάλο για να ανέβει στον κοινό χώρο. Διάλεξε μικρότερο απόσπασμα.');return false;}
     if(!sb){if(!window.supabase)await loadScript(new URL('supabase.js',location.href).href);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});}
     let err;for(let i=0;i<3;i++){const r=await sb.storage.from('evf-clips').upload(t.path,blob,{contentType:'video/mp4',cacheControl:'31536000'});err=r.error;if(!err)break;await new Promise(r=>setTimeout(r,1500*(i+1)));}
-    if(err)throw err;const d=await call('evf_clip_done',{p_path:t.path,p_dur:dur});if(!d.ok)throw new Error('clip');status('Το απόσπασμα είναι έτοιμο για όλους.');toast('Το απόσπασμα ανέβηκε. Το βλέπουν όλοι.');cast({t:'rev'});await pull();return true;}
-  catch(e){console.error(e);toast('Το απόσπασμα φτιάχτηκε, αλλά δεν ανέβηκε για τους άλλους. Αποθήκευσέ το και δοκίμασε ξανά.');return false;}finally{bar(null);free(k);}}
+    if(err)throw err;const d=await call('evf_clip_done',{p_path:t.path,p_dur:dur});if(!d.ok)throw new Error('clip');status('Το απόσπασμα είναι έτοιμο και το βλέπει όλη η ομάδα.');toast('Το απόσπασμα ανέβηκε και το βλέπει όλη η ομάδα.');cast({t:'rev'});await pull();return true;}
+  catch(e){console.error(e);toast('Το απόσπασμα δημιουργήθηκε, αλλά δεν ανέβηκε στον κοινό χώρο. Αποθήκευσέ το στη συσκευή σου και δοκίμασε ξανά.');return false;}finally{bar(null);free(k);}}
 async function dropClip(a){try{await call('evf_clip_drop',{p_id:a.id});cast({t:'rev'});await pull();}catch(e){fail(e);}}
 async function sweep(paths){if(!sb||S.sweeping)return;S.sweeping=true;try{const r=await sb.storage.from('evf-clips').remove(paths);if(!r.error)await call('evf_clip_gone',{p_paths:paths});}catch(e){}finally{setTimeout(()=>{S.sweeping=false;},60000);}}
-async function mark(a,ch,on){const v=on?{by:S.name,at:new Date().toISOString()}:null;a.done={...a.done};if(on)a.done[ch]=v;else delete a.done[ch];if(!S.on)return;try{const r=await call('evf_save',{p_rows:[{id:a.id,done:{[ch]:v}}]});if((r.blocked||[]).length)toast(`Το αλλάζει τώρα: ${holder(a.id)}. Δοκίμασε σε λίγο.`);cast({t:'rev'});await pull();}catch(e){fail(e);}}
+async function mark(a,ch,on){const v=on?{by:S.name,at:new Date().toISOString()}:null;a.done={...a.done};if(on)a.done[ch]=v;else delete a.done[ch];if(!S.on)return;try{const r=await call('evf_save',{p_rows:[{id:a.id,done:{[ch]:v}}]});if((r.blocked||[]).length)toast(`Αυτόν τον καλλιτέχνη τον επεξεργάζεται τώρα: ${holder(a.id)}. Δοκίμασε ξανά σε λίγο.`);cast({t:'rev'});await pull();}catch(e){fail(e);}}
 
 /* ---------- on screen ---------- */
 function head(t){const h=$('team');h.hidden=$('teamDot').hidden=!S.on;if(!S.on)return;const seen=new Set(),P=S.people.filter(p=>{const k=p.client;if(seen.has(k))return false;seen.add(k);return true;});
-  $('teamDot').className='dot'+(S.online?'':' off');$('teamTxt').textContent=!S.online?'Εκτός σύνδεσης':t||(P.length<2?'Μόνο εσύ είσαι μέσα':`Μέσα τώρα: ${P.map(p=>p.client===S.client?'εσύ':p.name+(CH[p.channel]?` (${CH[p.channel]})`:'')).join(', ')}`);
-  const b=$('logList');b.replaceChildren(...(S.lines.length?S.lines.slice().reverse():[{who:'',what:'Δεν έχει αλλάξει κάτι ακόμη.',at:null}]).map(l=>{const d=document.createElement('li'),s=document.createElement('b'),m=document.createElement('span');s.textContent=l.who;m.textContent=(l.at?new Date(l.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false})+' · ':'')+l.what;d.append(s,m);return d;}));}
-function paint(){if(!S.on)return;document.querySelectorAll('#alist [data-lock]').forEach(r=>{const a=st.artists.find(a=>a.id===r.dataset.lock);if(a)rowUi(r,a);});document.querySelectorAll('[data-lock]').forEach(b=>{const n=holder(b.dataset.lock),was=b.classList.contains('held');b.classList.toggle('held',!!n);if(n)b.dataset.by=`Γράφει: ${n}`;else b.removeAttribute('data-by');if(n||was)b.querySelectorAll('input,textarea,button').forEach(e=>{e.disabled=!!n;});});if(st.mod==='home')cardStates();}
+  $('teamDot').className='dot'+(S.online?'':' off');$('teamTxt').textContent=!S.online?'Δεν υπάρχει σύνδεση με την ομάδα':t||(P.length<2?'Αυτή τη στιγμή είσαι ο μόνος συνδεδεμένος':`Συνδεδεμένοι τώρα: ${P.map(p=>p.client===S.client?'εσύ':p.name+(CH[p.channel]?` (${CH[p.channel]})`:'')).join(', ')}`);
+  const b=$('logList');b.replaceChildren(...(S.lines.length?S.lines.slice().reverse():[{who:'',what:'Δεν έχει γίνει ακόμα καμία αλλαγή.',at:null}]).map(l=>{const d=document.createElement('li'),s=document.createElement('b'),m=document.createElement('span');s.textContent=l.who;m.textContent=(l.at?new Date(l.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false})+' · ':'')+l.what;d.append(s,m);return d;}));}
+function paint(){if(!S.on)return;document.querySelectorAll('#alist [data-lock]').forEach(r=>{const a=st.artists.find(a=>a.id===r.dataset.lock);if(a)rowUi(r,a);});document.querySelectorAll('[data-lock]').forEach(b=>{const n=holder(b.dataset.lock),was=b.classList.contains('held');b.classList.toggle('held',!!n);if(n)b.dataset.by=`Επεξεργασία από: ${n}`;else b.removeAttribute('data-by');if(n||was)b.querySelectorAll('input,textarea,button').forEach(e=>{e.disabled=!!n;});});if(st.mod==='home')cardStates();}
+const why=e=>e.status===404?'Η βάση δεδομένων δεν έχει ετοιμαστεί ακόμα. Χρειάζεται να τρέξει το αρχείο supabase-setup.sql στο Supabase.':!e.status?'Δεν ήταν δυνατή η σύνδεση με τη βάση δεδομένων. Έλεγξε τη σύνδεσή σου στο internet και δοκίμασε ξανά.':`Η βάση δεδομένων απάντησε με σφάλμα (${e.status}: ${e.message}).`;
 function gate(msg){const g=$('gate');g.hidden=false;$('gMsg').textContent=msg||'';$('gName').value=S.name||'';setSeg('gCh',st.ch||'');}
 async function begin(){if(!cfg){$('team').hidden=true;return;}recall();
-  $('gGo').onclick=async()=>{const b=$('gGo'),name=$('gName').value.trim(),code=$('gCode').value;if(name.length<2){$('gMsg').textContent='Γράψε το όνομά σου, για να ξέρουν οι άλλοι ποιος αλλάζει κάτι.';return;}if(!st.ch){$('gMsg').textContent='Διάλεξε για ποιο social είσαι.';return;}
+  $('gGo').onclick=async()=>{const b=$('gGo'),name=$('gName').value.trim(),code=$('gCode').value;if(name.length<2){$('gMsg').textContent='Γράψε το όνομά σου, ώστε να βλέπει η ομάδα ποιος κάνει κάθε αλλαγή.';return;}if(!st.ch){$('gMsg').textContent='Διάλεξε σε ποια ομάδα των Social είσαι.';return;}
     b.disabled=true;$('gMsg').textContent='';try{const r=await rpc('evf_login',{p_code:code,p_name:name,p_client:S.client,p_channel:st.ch});
-      if(r.error){$('gMsg').textContent={code:'Λάθος κωδικός.',short:'Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες.',wait:'Πολλές λάθος προσπάθειες. Δοκίμασε ξανά σε 10 λεπτά.',name:'Γράψε το όνομά σου.'}[r.error]||'Δεν έγινε η σύνδεση.';return;}
+      if(r.error){$('gMsg').textContent={code:'Ο κωδικός δεν είναι σωστός. Δοκίμασε ξανά.',short:'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.',wait:'Έγιναν πολλές προσπάθειες με λάθος κωδικό. Δοκίμασε ξανά σε 10 λεπτά.',name:'Γράψε το όνομά σου.'}[r.error]||'Η σύνδεση δεν ολοκληρώθηκε. Δοκίμασε ξανά.';return;}
       S.token=r.token;S.topic=r.topic;S.name=name;$('gCode').value='';$('gate').hidden=true;await enter(true);}
-    catch(e){$('gMsg').textContent=e.status===404?'Η κοινή βάση δεν έχει στηθεί ακόμη.':'Δεν υπάρχει σύνδεση με την κοινή βάση. Δοκίμασε ξανά.';console.error(e);}finally{b.disabled=false;}};
+    catch(e){$('gMsg').textContent=why(e);console.error(e);}finally{b.disabled=false;}};
   $('gCode').onkeydown=e=>{if(e.key==='Enter')$('gGo').click();};
   $('teamOut').onclick=()=>{S.token='';S.on=false;S.ready=false;mem();location.reload();};
   if(S.token){await enter(false);return;}
-  gate();try{const s=await rpc('evf_status');$('gNew').hidden=s.ready;$('gCode').placeholder=s.ready?'Κωδικός ομάδας':'Όρισε κωδικό ομάδας (6+ χαρακτήρες)';}catch(e){$('gMsg').textContent=e.status===404?'Η κοινή βάση δεν έχει στηθεί ακόμη. Τρέξε πρώτα το setup.sql στο Supabase.':'Δεν υπάρχει σύνδεση με την κοινή βάση.';}}
-async function enter(fromGate){S.on=true;document.body.classList.add('shared');head('Συνδέεται…');const known=Object.keys(S.srv).length>0&&st.artists.some(a=>S.srv[a.id]);
+  gate();try{const s=await rpc('evf_status');$('gNew').hidden=s.ready;$('gCode').placeholder=s.ready?'Ο κωδικός της ομάδας':'Τουλάχιστον 6 χαρακτήρες';}catch(e){$('gMsg').textContent=why(e);}}
+async function enter(fromGate){S.on=true;document.body.classList.add('shared');head('Γίνεται σύνδεση με την ομάδα…');const known=Object.keys(S.srv).length>0&&st.artists.some(a=>S.srv[a.id]);
   if(!known){S.srv={};S.sets={};S.rev=0;const peek=await call('evf_pull',{p_since:0,p_log:0}).catch(e=>{fail(e);return null;});
     if(peek&&!peek.artists.length){const r=await call('evf_save',{p_first:true,p_rows:st.artists.map((a,i)=>({id:a.id,...row(a,i)})),p_sets:SETS()}).catch(e=>{fail(e);return null;});if(r&&r.late)st.artists=[];}
     else if(peek){try{if(st.artists.some(a=>a.name))localStorage.setItem('evf-before-share',J(plainState()));}catch(e){}st.artists=[];}}
