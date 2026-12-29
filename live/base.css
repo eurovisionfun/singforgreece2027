@@ -1,0 +1,8 @@
+@font-face{font-family:PN;font-weight:400;font-display:swap;src:url(pn400.woff2) format("woff2")}
+@font-face{font-family:PN;font-weight:600;font-display:swap;src:url(pn600.woff2) format("woff2")}
+@font-face{font-family:PN;font-weight:700 900;font-display:swap;src:url(pn700.woff2) format("woff2")}
+:root{--mag:#f610ff;--vio:#4a22d8;--lime:#aef36f;--ink:#1a0548;--bg:#130639;--soft:#c9b8ff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:PN,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
