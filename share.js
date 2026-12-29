@@ -39,7 +39,7 @@ function hear(m){if(!m||m.c===S.client)return;
     const a=st.artists.find(a=>a.id===m.k);if(a){if(m.f==='name'||m.f==='song')a[m.f]=v;else if(/^tag\./.test(m.f))a.tags={...a.tags,[m.f.slice(4)]:v};S.live.add(m.k);}
     else if(m.k.startsWith('tx.')&&st.tx[m.k.slice(3)]){st.tx[m.k.slice(3)][m.f==='sub'?'sub':'title']=v;S.live.add(m.k);}else if(m.k.startsWith('cap.')){st.cap[m.k.slice(4)]=v;S.live.add(m.k);}else return;
     fresh();}}
-async function live(){try{if(!window.supabase)await loadScript(new URL('vendor/supabase.js',location.href).href);sb=sb||window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});
+async function live(){try{if(!window.supabase)await loadScript(new URL('supabase.js',location.href).href);sb=sb||window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});
     if(chan)sb.removeChannel(chan);chan=sb.channel('evf-'+S.topic,{config:{broadcast:{self:false,ack:false}}});chan.on('broadcast',{event:'m'},x=>hear(x.payload)).subscribe(s=>{rt=s==='SUBSCRIBED';if(rt)pull();plan();});}catch(e){console.warn('live',e);}}
 function plan(){clearTimeout(pollT);if(!S.on)return;pollT=setTimeout(async()=>{if(!document.hidden||S.mine.size)await pull();plan();},!S.online?5000:rt?9000:2500);}
 document.addEventListener('visibilitychange',()=>{if(!S.on)return;if(document.hidden)push();else pull();});addEventListener('online',()=>S.on&&pull());
@@ -106,7 +106,7 @@ async function getPhotos(){if(photoBusy)return;photoBusy=true;try{for(const a of
 const clipUrl=p=>`${cfg.url}/storage/v1/object/public/evf-clips/${p}`;
 async function sendClip(a,blob,dur){const k='clip:'+a.id;try{status('Ανεβαίνει για όλη την ομάδα…');bar(30);const t=await call('evf_clip_new',{p_id:a.id,p_size:blob.size});
     if(t.error){toast(t.error==='space'?'Γέμισε ο κοινός χώρος για αποσπάσματα. Σβήσε κάποιο παλιό.':'Το βίντεο είναι μεγάλο για τον κοινό χώρο. Μίκρυνε το απόσπασμα.');return false;}
-    if(!sb){if(!window.supabase)await loadScript(new URL('vendor/supabase.js',location.href).href);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});}
+    if(!sb){if(!window.supabase)await loadScript(new URL('supabase.js',location.href).href);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});}
     let err;for(let i=0;i<3;i++){const r=await sb.storage.from('evf-clips').upload(t.path,blob,{contentType:'video/mp4',cacheControl:'31536000'});err=r.error;if(!err)break;await new Promise(r=>setTimeout(r,1500*(i+1)));}
     if(err)throw err;const d=await call('evf_clip_done',{p_path:t.path,p_dur:dur});if(!d.ok)throw new Error('clip');status('Το απόσπασμα είναι έτοιμο για όλους.');toast('Το απόσπασμα ανέβηκε. Το βλέπουν όλοι.');cast({t:'rev'});await pull();return true;}
   catch(e){console.error(e);toast('Το απόσπασμα φτιάχτηκε, αλλά δεν ανέβηκε για τους άλλους. Αποθήκευσέ το και δοκίμασε ξανά.');return false;}finally{bar(null);free(k);}}
@@ -115,10 +115,10 @@ async function sweep(paths){if(!sb||S.sweeping)return;S.sweeping=true;try{const 
 async function mark(a,ch,on){const v=on?{by:S.name,at:new Date().toISOString()}:null;a.done={...a.done};if(on)a.done[ch]=v;else delete a.done[ch];if(!S.on)return;try{const r=await call('evf_save',{p_rows:[{id:a.id,done:{[ch]:v}}]});if((r.blocked||[]).length)toast(`Το αλλάζει τώρα: ${holder(a.id)}. Δοκίμασε σε λίγο.`);cast({t:'rev'});await pull();}catch(e){fail(e);}}
 
 /* ---------- on screen ---------- */
-function head(t){const h=$('team');h.hidden=!S.on;if(!S.on)return;const seen=new Set(),P=S.people.filter(p=>{const k=p.client;if(seen.has(k))return false;seen.add(k);return true;});
+function head(t){const h=$('team');h.hidden=$('teamDot').hidden=!S.on;if(!S.on)return;const seen=new Set(),P=S.people.filter(p=>{const k=p.client;if(seen.has(k))return false;seen.add(k);return true;});
   $('teamDot').className='dot'+(S.online?'':' off');$('teamTxt').textContent=!S.online?'Εκτός σύνδεσης':t||(P.length<2?'Μόνο εσύ είσαι μέσα':`Μέσα τώρα: ${P.map(p=>p.client===S.client?'εσύ':p.name+(CH[p.channel]?` (${CH[p.channel]})`:'')).join(', ')}`);
-  const b=$('logList');if(!$('logBox').hidden)b.replaceChildren(...(S.lines.length?S.lines.slice().reverse():[{who:'',what:'Δεν έχει αλλάξει κάτι ακόμη.',at:null}]).map(l=>{const d=document.createElement('li'),s=document.createElement('b'),m=document.createElement('span');s.textContent=l.who;m.textContent=(l.at?new Date(l.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'})+' · ':'')+l.what;d.append(s,m);return d;}));}
-function paint(){if(!S.on)return;document.querySelectorAll('[data-lock]').forEach(b=>{const n=holder(b.dataset.lock),was=b.classList.contains('held');b.classList.toggle('held',!!n);if(n)b.dataset.by=`Γράφει: ${n}`;else b.removeAttribute('data-by');if(n||was)b.querySelectorAll('input,textarea,button').forEach(e=>{e.disabled=!!n;});});if(st.mod==='home')cardStates();}
+  const b=$('logList');b.replaceChildren(...(S.lines.length?S.lines.slice().reverse():[{who:'',what:'Δεν έχει αλλάξει κάτι ακόμη.',at:null}]).map(l=>{const d=document.createElement('li'),s=document.createElement('b'),m=document.createElement('span');s.textContent=l.who;m.textContent=(l.at?new Date(l.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false})+' · ':'')+l.what;d.append(s,m);return d;}));}
+function paint(){if(!S.on)return;document.querySelectorAll('#alist [data-lock]').forEach(r=>{const a=st.artists.find(a=>a.id===r.dataset.lock);if(a)rowUi(r,a);});document.querySelectorAll('[data-lock]').forEach(b=>{const n=holder(b.dataset.lock),was=b.classList.contains('held');b.classList.toggle('held',!!n);if(n)b.dataset.by=`Γράφει: ${n}`;else b.removeAttribute('data-by');if(n||was)b.querySelectorAll('input,textarea,button').forEach(e=>{e.disabled=!!n;});});if(st.mod==='home')cardStates();}
 function gate(msg){const g=$('gate');g.hidden=false;$('gMsg').textContent=msg||'';$('gName').value=S.name||'';setSeg('gCh',st.ch||'');}
 async function begin(){if(!cfg){$('team').hidden=true;return;}recall();
   $('gGo').onclick=async()=>{const b=$('gGo'),name=$('gName').value.trim(),code=$('gCode').value;if(name.length<2){$('gMsg').textContent='Γράψε το όνομά σου, για να ξέρουν οι άλλοι ποιος αλλάζει κάτι.';return;}if(!st.ch){$('gMsg').textContent='Διάλεξε για ποιο social είσαι.';return;}
@@ -127,7 +127,7 @@ async function begin(){if(!cfg){$('team').hidden=true;return;}recall();
       S.token=r.token;S.topic=r.topic;S.name=name;$('gCode').value='';$('gate').hidden=true;await enter(true);}
     catch(e){$('gMsg').textContent=e.status===404?'Η κοινή βάση δεν έχει στηθεί ακόμη.':'Δεν υπάρχει σύνδεση με την κοινή βάση. Δοκίμασε ξανά.';console.error(e);}finally{b.disabled=false;}};
   $('gCode').onkeydown=e=>{if(e.key==='Enter')$('gGo').click();};
-  $('teamLog').onclick=()=>{const b=$('logBox');b.hidden=!b.hidden;$('teamLog').setAttribute('aria-expanded',String(!b.hidden));head();};$('teamOut').onclick=()=>{S.token='';S.on=false;S.ready=false;mem();location.reload();};
+  $('teamOut').onclick=()=>{S.token='';S.on=false;S.ready=false;mem();location.reload();};
   if(S.token){await enter(false);return;}
   gate();try{const s=await rpc('evf_status');$('gNew').hidden=s.ready;$('gCode').placeholder=s.ready?'Κωδικός ομάδας':'Όρισε κωδικό ομάδας (6+ χαρακτήρες)';}catch(e){$('gMsg').textContent=e.status===404?'Η κοινή βάση δεν έχει στηθεί ακόμη. Τρέξε πρώτα το setup.sql στο Supabase.':'Δεν υπάρχει σύνδεση με την κοινή βάση.';}}
 async function enter(fromGate){S.on=true;document.body.classList.add('shared');head('Συνδέεται…');const known=Object.keys(S.srv).length>0&&st.artists.some(a=>S.srv[a.id]);

@@ -103,12 +103,12 @@ function setA(t){R.a=Math.max(0,Math.min(t,R.b-.5));trimUi();}
 function setB(t){R.b=Math.min(R.dur,Math.max(t,R.a+.5));trimUi();}
 const span=()=>{if(!R.near)return[0,R.dur||1];const p=Math.max(2,len()*.25);return[Math.max(0,R.a-p),Math.min(R.dur,R.b+p)];};
 const pc=t=>{const[x,y]=span();return Math.max(0,Math.min(100,(t-x)/(y-x)*100));};
-function head(){if(R.v)$('tlHead').style.left=pc(R.v.currentTime)+'%';$('tNow').textContent=R.v?fmt(R.v.currentTime):'0:00.0';}
+function head(){if(R.v)$('tlHead').style.left=pc(R.v.currentTime)+'%';}
 function playUi(){const on=R.v&&!R.v.paused;$('tPlay').textContent=on?'❚❚ Παύση':'▶ Παίξε';}
 function trimUi(){$('tlA').style.left=pc(R.a)+'%';$('tlB').style.left=pc(R.b)+'%';$('tlSel').style.left=pc(R.a)+'%';$('tlSel').style.width=(pc(R.b)-pc(R.a))+'%';
   for(const[i,t]of[['tlA',R.a],['tlB',R.b]]){$(i).setAttribute('aria-valuenow',t.toFixed(1));$(i).setAttribute('aria-valuemax',R.dur.toFixed(1));$(i).setAttribute('aria-valuetext',fmt(t));}
   if(document.activeElement!==$('tA'))$('tA').value=fmt(R.a);if(document.activeElement!==$('tB'))$('tB').value=fmt(R.b);
-  const n=len();$('tLen').textContent=R.dur?`Διάρκεια ${fmt(n)}`:'';const w=$('tWarn');w.hidden=n<=180&&n>=3;wantLevels();w.textContent=n>180?'Πάνω από 3 λεπτά: το Instagram δεν το δέχεται ως Reel.':'Πολύ μικρό: το Instagram θέλει τουλάχιστον 3 δευτερόλεπτα.';head();}
+  const n=len();$('tLen').textContent=R.dur?`${fmt(R.a)} – ${fmt(R.b)} · ${n.toFixed(1).replace('.',',')} δευτ.`:'';const w=$('tWarn');w.hidden=n<=180&&n>=3;wantLevels();w.textContent=n>180?'Πάνω από 3 λεπτά: το Instagram δεν το δέχεται ως Reel.':'Πολύ μικρό: το Instagram θέλει τουλάχιστον 3 δευτερόλεπτα.';head();}
 let thRun=0;async function thumbs(){const run=++thRun,c=$('tlThumbs'),x=c.getContext('2d');c.width=640;c.height=56;x.fillStyle='#0a0418';x.fillRect(0,0,640,56);if(!R.file)return;
   try{const M=await lib(),i=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(R.file)}),t=await i.getPrimaryVideoTrack();if(!t||!await t.canDecode()){wave(x);return;}
     const n=8,w=640/n,sink=new M.CanvasSink(t,{width:w*2,height:112,fit:'cover'}),[p,q]=span();for(let k=0;k<n;k++){const g=await sink.getCanvas(p+(q-p)*(k+.5)/n);if(run!==thRun)return;if(g)x.drawImage(g.canvas,k*w,0,w,56);}}catch(e){console.warn('thumbs',e);}}
@@ -116,7 +116,7 @@ let thRun=0;async function thumbs(){const run=++thRun,c=$('tlThumbs'),x=c.getCon
 function wave(x){x.fillStyle='#3a2470';for(let i=0;i<80;i++){const q=8+34*Math.abs(Math.sin(i*1.7)*Math.cos(i*.43));x.fillRect(i*8+2,28-q/2,4,q);}}
 
 /* ---------- making the file ---------- */
-let libP=null;function lib(){return libP||(libP=(window.Mediabunny?Promise.resolve():loadScript(new URL('vendor/mediabunny.js',location.href).href)).then(()=>window.Mediabunny).catch(e=>{libP=null;throw e;}));}
+let libP=null;function lib(){return libP||(libP=(window.Mediabunny?Promise.resolve():loadScript(new URL('mediabunny.js',location.href).href)).then(()=>window.Mediabunny).catch(e=>{libP=null;throw e;}));}
 async function make(){if(!R.file||!R.dur)throw new Error('nofile');const M=await lib();
   if(!await M.canEncodeVideo('avc',{width:1080,height:1920}))throw new Error('noenc');
   const A=curCong(),who=A,a=R.a,b=R.b,d=b-a,g=R.gain,snap={...place()};leave();
@@ -124,7 +124,7 @@ async function make(){if(!R.file||!R.dur)throw new Error('nofile');const M=await
   if(viz==='audio')return makeSound(M,who,a,d,g,P,L);
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(R.file)}),at=await input.getPrimaryAudioTrack(),vt=await input.getPrimaryVideoTrack();
   if(!vt||!await vt.canDecode())throw new Error('nodec');
-  if(at&&!await M.canEncodeAudio('aac')){await loadScript(new URL('vendor/aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
+  if(at&&!await M.canEncodeAudio('aac')){await loadScript(new URL('aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
   let fps=30;try{fps=(await vt.computePacketStats(120)).averagePacketRate||30;}catch(e){}if(fps>31)fps=fps>49.5&&fps<50.5?25:30;else fps=null;   // 50 and 60 fps are halved, anything else keeps its own rate
   const vb=Math.round(Math.max(1.4e6,Math.min(8e6,(MAX_BYTES*8/d)-170e3)*.94));
   const c=mk(1080,1920),x=c.getContext('2d',{alpha:false});const[bg,fg]=layers(A),r={...box()};x.imageSmoothingQuality='high';const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
@@ -142,7 +142,7 @@ async function make(){if(!R.file||!R.dur)throw new Error('nofile');const M=await
   try{await conv.execute();}finally{R.busy=null;bar(null);try{wl&&wl.release();}catch(e){}render();}
   return{blob:new Blob([out.target.buffer],{type:'video/mp4'}),dur:d,who,noAudio:!at};}
 /* photo in front, hearts behind: drawn frame by frame, no video to decode, so it is the quickest */
-async function makeSound(M,who,a,d,g,P,L){if(!P)throw new Error('nosound');if(!await M.canEncodeAudio('aac')){await loadScript(new URL('vendor/aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
+async function makeSound(M,who,a,d,g,P,L){if(!P)throw new Error('nosound');if(!await M.canEncodeAudio('aac')){await loadScript(new URL('aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
   const c=mk(1080,1920),x=c.getContext('2d',{alpha:false}),[bg,fg]=layers(who),fps=30,N=Math.round(d*fps),out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
   const V=new M.CanvasSource(c,{codec:'avc',bitrate:Math.round(Math.max(1.4e6,Math.min(6e6,(MAX_BYTES*8/d)-170e3)*.94)),keyFrameInterval:2}),S=new M.AudioSampleSource({codec:'aac',bitrate:160e3});out.addVideoTrack(V,{frameRate:fps});out.addAudioTrack(S);
   let stop=false;R.busy={cancel:async()=>{stop=true;}};let wl=null;try{wl=await navigator.wakeLock.request('screen');}catch(e){}
@@ -169,11 +169,11 @@ function showVideo(src,name,A){const v=$('fbvid');lastBlob=src instanceof Blob?s
   $('fbcover').hidden=false;$('fbcover').onclick=()=>exportSet({mod:'cover',who:A});$('fbcap').hidden=false;$('fbcap').onclick=()=>copy(caption(st.ch==='x'?'clipx':'clip',A),$('fbcap'));$('fbsave').dataset.url=lastBlob?'':src;}
 
 /* ---------- controls ---------- */
-function ui(){const has=!!(R.file&&R.dur),v=R.show==='video';$('tl').hidden=!has||!v||st.mod!=='reel';$('vdrop').textContent=R.file?`${R.file.name} · πάτα για αλλαγή`:'Πάτα εδώ ή ρίξε το βίντεο ή τον ήχο (MP4, MOV, MP3)';
-  $('vidOpts').hidden=!has||!v;$('picOpts').hidden=R.viz==='audio';$('vizSeg').hidden=!v;setSeg('vizSeg',R.viz);$('vizSeg').children[0].disabled=!R.hasV;$('sndNote').hidden=!v||R.viz!=='audio';$('covOpts').hidden=v;$('reelMake').hidden=!v;$('reelMake').disabled=!has;$('covStill').hidden=!has;$('vz').value=R.z;$('vzOut').textContent=Math.round(R.z*100)+'%';$('vg').value=R.gain;$('vgOut').textContent=R.gain?Math.round(R.gain*100)+'%':'Σίγαση';
+function ui(){const has=!!(R.file&&R.dur),v=R.show==='video';$('tl').hidden=!has||!v||st.mod!=='reel';$('vdrop').textContent='Βάλε το βίντεο ή τον ήχο';$('vBox').hidden=!!R.file||!v;
+  $('vidOpts').hidden=!has||!v;$('picOpts').hidden=R.viz==='audio';$('vizSeg').hidden=!v;setSeg('vizSeg',R.viz);$('vizSeg').children[0].disabled=!R.hasV;$('covOpts').hidden=v;$('reelMake').hidden=!v;$('reelMake').disabled=!has;$('covStill').hidden=!has;$('vz').value=R.z;$('vzOut').textContent=Math.round(R.z*100)+'%';$('vg').value=R.gain;$('vgOut').textContent=R.gain?Math.round(R.gain*100)+'%':'Σίγαση';
   $('tNear').setAttribute('aria-pressed',String(R.near));if(has)trimUi();playUi();}
 function init(){
-  const pickV=()=>$('vfile').click(),d=$('vdrop');d.onclick=pickV;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickV();}};$('vfile').onchange=e=>{const f=e.target.files[0];e.target.value='';open(f);};
+  const pickV=()=>$('vfile').click(),d=$('vdrop');d.onclick=pickV;$('vAgain').onclick=pickV;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickV();}};$('vfile').onchange=e=>{const f=e.target.files[0];e.target.value='';open(f);};
   ['dragover','dragenter'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over');}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over');}));d.addEventListener('drop',e=>open(e.dataTransfer.files[0]));
   seg('vizSeg',v=>{R.viz=v;syncUI();render();});seg('frameSeg',v=>{R.frame=v;R.z=1;R.ox=R.oy=0;ui();render();});seg('showSeg',v=>{R.show=v;if(v==='cover')leave();syncUI();render();});
   seg('covSeg',v=>{R.cov=v;if(v==='frame'){if(!R.v){R.cov='photo';setSeg('covSeg','photo');status('Βάλε πρώτα ένα βίντεο.');}else grab();}render();});$('covGrab').onclick=()=>{R.show='video';setSeg('showSeg','video');syncUI();render();toast('Σταμάτα το βίντεο στο καρέ που θέλεις και γύρνα στο Cover.');R.cov='photo';setSeg('covSeg','photo');};
@@ -186,7 +186,7 @@ function init(){
   tl.addEventListener('pointerdown',e=>{if(!R.dur)return;leave();const r=tl.getBoundingClientRect(),px=e.clientX-r.left,da=Math.abs(px-pc(R.a)/100*r.width),db=Math.abs(px-pc(R.b)/100*r.width),lim=26;g=Math.min(da,db)>lim?'s':da<db||(da===db&&px<r.width/2)?'a':'b';tl.setPointerCapture(e.pointerId);mv(e);e.preventDefault();});
   tl.addEventListener('pointermove',e=>{if(g)mv(e);});const end=()=>{if(g&&R.near&&g!=='s'){trimUi();thumbs();}g=null;};tl.addEventListener('pointerup',end);tl.addEventListener('pointercancel',end);
   for(const[i,f,k]of[['tlA',setA,'a'],['tlB',setB,'b']])$(i).addEventListener('keydown',e=>{const s={ArrowLeft:-.1,ArrowRight:.1,PageDown:-1,PageUp:1}[e.key];if(!s)return;e.preventDefault();f(R[k]+s);seek(R[k]);});
-  $('reelMake').onclick=run;$('covSave').onclick=()=>exportSet({mod:'cover',who:curCong()});
+  $('reelMake').onclick=run;
   /* moving the picture inside its frame */
   let m=null;cv.addEventListener('pointerdown',e=>{if(st.mod!=='reel'||R.show!=='video')return;if(!R.file){m={tap:true};return;}const p=pt(e);m={x:p.x,y:p.y,ox:R.ox,oy:R.oy,mv:false};cv.setPointerCapture(e.pointerId);});
   cv.addEventListener('pointermove',e=>{if(!m||m.tap)return;const p=pt(e),r=box();if(Math.hypot(p.x-m.x,p.y-m.y)>12)m.mv=true;if(!m.mv||R.viz==='audio')return;R.ox=m.ox+(p.x-m.x)/r.w;R.oy=m.oy+(p.y-m.y)/r.h;render();});
