@@ -763,14 +763,15 @@ function drawGrid(c,preview){drawBack(c);const key=txKey();const top=drawHeader(
     if(list.length){const rects=gridRects(list.length,X,top,Wd,bottom-top,gap);list.forEach((a,j)=>{drawCard(c,rects[j],a,st.nums&&st.mod==='semi'&&(a.ph||plc(a)===j+1)?j+1:0);if(!a.ph)hs.push({r:rects[j],t:a});});}}
   drawFooter(c);if(preview)hits=hs;}
 
-/* the title in lime, the name on its own line, the song under it: three clearly different voices */
-let CV='A';function congrats(c,A,y,max,[S,N,G]){const song=A.song.trim(),nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',tl=st.tx.cong.title.split('\n').map(s=>up(s.trim())).filter(Boolean).slice(0,2);
-  c.save();c.textAlign='center';c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;
-  if(song){const f=fitText(c,'«'+song+'»',CV==='A'?600:700,G,28,max-40,false);font(c,CV==='A'?600:700,f.s);c.fillStyle=CV==='A'?'rgba(255,255,255,.92)':'#fff';c.fillText(f.lines[0],W/2,y);y-=f.s*1.42;}
-  let s=S;while(s>60&&!tl.every(l=>textW(c,l,800,s)<=max))s-=2;
-  if(CV==='A'){const f=fitText(c,nm,800,N,44,max,false);font(c,800,f.s);c.fillStyle=A.name.trim()?'#fff':'rgba(255,255,255,.5)';c.fillText(nm,W/2,y);y-=f.s*1.12;font(c,800,s);tl.slice().reverse().forEach((l,i)=>{c.fillStyle=LIME;c.fillText(l,W/2,y-i*s*.95);});}
-  else{const f=fitText(c,nm,800,N*.86,38,max-90,false),w=textW(c,nm,800,f.s)+76,h=f.s*1.42;c.fillStyle=LIME;rr(c,W/2-w/2,y-h+8,w,h,h/2);c.fill();noGlow(c);font(c,800,f.s);c.fillStyle=rel('#1a0548');c.textBaseline='middle';c.fillText(nm,W/2,y-h/2+8+f.s*.05);c.textBaseline='alphabetic';y-=h+20;c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;font(c,800,s);tl.slice().reverse().forEach((l,i)=>{c.fillStyle='#fff';c.fillText(l,W/2,y-i*s*.95);});}
-  c.restore();}
+/* title, then the name on a lime badge with hearts resting on its edges, then the song */
+function heartAt(c,x,y,s,turn,fill,line){c.save();c.translate(x,y);c.rotate(turn);c.translate(-s/2,-s*.48);c.beginPath();c.moveTo(s*.5,s*.95);c.bezierCurveTo(s*.1,s*.63,0,s*.45,0,s*.29);c.bezierCurveTo(0,s*.11,s*.13,0,s*.28,0);c.bezierCurveTo(s*.38,0,s*.46,s*.05,s*.5,s*.15);c.bezierCurveTo(s*.54,s*.05,s*.62,0,s*.72,0);c.bezierCurveTo(s*.87,0,s,s*.11,s,s*.29);c.bezierCurveTo(s,s*.45,s*.9,s*.63,s*.5,s*.95);c.closePath();
+  c.lineJoin='round';c.shadowColor='rgba(6,0,30,.55)';c.shadowBlur=s*.22;c.shadowOffsetY=s*.06;c.lineWidth=line*2;c.strokeStyle='#fff';c.stroke();noGlow(c);c.fillStyle=fill;c.fill();c.restore();}
+function congrats(c,A,y,max,[S,N,G]){const song=A.song.trim(),nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',tl=st.tx.cong.title.split('\n').map(s=>up(s.trim())).filter(Boolean).slice(0,2),drop=()=>{c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;};
+  c.save();c.textAlign='center';drop();if(song){const f=fitText(c,'«'+song+'»',700,G,28,max-40,false);font(c,700,f.s);c.fillStyle='#fff';c.fillText(f.lines[0],W/2,y);y-=f.s*1.7;}
+  let n=N;while(n>36&&textW(c,nm,800,n)>max-190)n-=1;const tw=textW(c,nm,800,n),h=n*1.5,big=h*1.12,L=big*.62,Rr=n*.62,w=L+tw+Rr,x0=W/2-w/2+big*.16,cy=y-h/2+8;
+  drop();c.fillStyle=LIME;rr(c,x0,cy-h/2,w,h,h/2);c.fill();noGlow(c);font(c,800,n);c.fillStyle=rel('#1a0548');c.textAlign='left';c.textBaseline='middle';c.fillText(nm,x0+L,cy+n*.05);c.textBaseline='alphabetic';c.textAlign='center';
+  heartAt(c,x0+big*.06,cy-h*.06,big,-.24,MAG,n*.075);heartAt(c,x0+w-h*.12,cy+h*.42,big*.42,.26,MAG,n*.055);
+  y=cy-h/2-46;let s=S;while(s>60&&!tl.every(l=>textW(c,l,800,s)<=max))s-=2;drop();font(c,800,s);tl.slice().reverse().forEach((l,i)=>{c.fillStyle=i===0?'#fff':LIME;c.fillText(l,W/2,y-i*s*.95);});c.restore();}
 /* ---------- congratulations story (1080×1920) ---------- */
 const SAFE_TOP=200,SAFE_BOTTOM=1690,PHOTO={x:120,y:400,w:840,h:930};
 function drawCong(c,preview,who){drawBack(c);const A=who||curCong(),p=A.p,cut=p&&st.pm==='cut'&&p.cut;
@@ -800,7 +801,7 @@ function drawX(c,preview,who){drawBack(c);const A=who||curCong(),p=A.p,cut=p&&st
   else{c.save();glow(c,1.6);c.fillStyle=rel('#1546d8');rr(c,F.x,F.y,F.w,F.h,38);c.fill();c.restore();c.save();rr(c,F.x,F.y,F.w,F.h,38);c.clip();if(p)placePhoto(c,p,F,{},p.x);else drawPerson(c,F);c.restore();}
   let g=c.createLinearGradient(0,780,0,H);g.addColorStop(0,hexA(d,0));g.addColorStop(.45,hexA(d,.8));g.addColorStop(1,hexA(d,.96));c.fillStyle=g;c.fillRect(0,780,W,H-780);
   row.forEach(([im,w],i)=>{const h=w*im.height/im.width;c.save();glow(c,1);c.drawImage(im,x,cy-h/2,w,h);c.restore();x+=w;if(i<row.length-1){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(x+gap,cy-40,3,80);x+=gap*2+3;}});
-  congrats(c,A,H-74,940,[134,82,50]);
+  congrats(c,A,H-74,920,[132,74,50]);
   if(preview)hits=[{r:{x:r.x,y:r.y,w:r.w,h:r.h},t:A,pk:'x',pr:r}];}
 
 /* size of each design */
