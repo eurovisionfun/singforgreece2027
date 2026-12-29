@@ -764,14 +764,17 @@ function drawGrid(c,preview){drawBack(c);const key=txKey();const top=drawHeader(
   drawFooter(c);if(preview)hits=hs;}
 
 /* title, then the name on a lime badge with hearts resting on its edges, then the song */
-function heartAt(c,x,y,s,turn,fill,line){c.save();c.translate(x,y);c.rotate(turn);c.translate(-s/2,-s*.48);c.beginPath();c.moveTo(s*.5,s*.95);c.bezierCurveTo(s*.1,s*.63,0,s*.45,0,s*.29);c.bezierCurveTo(0,s*.11,s*.13,0,s*.28,0);c.bezierCurveTo(s*.38,0,s*.46,s*.05,s*.5,s*.15);c.bezierCurveTo(s*.54,s*.05,s*.62,0,s*.72,0);c.bezierCurveTo(s*.87,0,s,s*.11,s,s*.29);c.bezierCurveTo(s,s*.45,s*.9,s*.63,s*.5,s*.95);c.closePath();
-  c.lineJoin='round';c.shadowColor='rgba(6,0,30,.55)';c.shadowBlur=s*.22;c.shadowOffsetY=s*.06;c.lineWidth=line*2;c.strokeStyle='#fff';c.stroke();noGlow(c);c.fillStyle=fill;c.fill();c.restore();}
+const hPath=(c,s)=>{c.beginPath();c.moveTo(s*.5,s*.95);c.bezierCurveTo(s*.1,s*.63,0,s*.45,0,s*.29);c.bezierCurveTo(0,s*.11,s*.13,0,s*.28,0);c.bezierCurveTo(s*.38,0,s*.46,s*.05,s*.5,s*.15);c.bezierCurveTo(s*.54,s*.05,s*.62,0,s*.72,0);c.bezierCurveTo(s*.87,0,s,s*.11,s,s*.29);c.bezierCurveTo(s,s*.45,s*.9,s*.63,s*.5,s*.95);c.closePath();};
+const hMix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join(''),hTone=t=>t<.55?hMix(rel('#5a49ff'),MAG,t/.55):hMix(MAG,'#ffd0ff',(t-.55)/.45);
+function heartAt(c,x,y,s,turn,k){c.save();c.translate(x,y);c.rotate(turn);c.save();c.translate(-s/2,-s*.46);c.shadowColor=hexA(MAG,.75);c.shadowBlur=s*.3;hPath(c,s);c.fillStyle=hTone(0);c.fill();noGlow(c);
+  c.restore();for(let i=1;i<k;i++){const q=s*(1-i/k);c.save();c.translate(-q/2,-q*.46);hPath(c,q);c.fillStyle=hTone(i/(k-1));c.fill();c.restore();}
+  c.restore();}
 function congrats(c,A,y,max,[S,N,G]){const song=A.song.trim(),nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',tl=st.tx.cong.title.split('\n').map(s=>up(s.trim())).filter(Boolean).slice(0,2),drop=()=>{c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;};
   c.save();c.textAlign='center';drop();if(song){const f=fitText(c,'«'+song+'»',700,G,28,max-40,false);font(c,700,f.s);c.fillStyle='#fff';c.fillText(f.lines[0],W/2,y);y-=f.s*1.7;}
   let n=N;while(n>36&&textW(c,nm,800,n)>max-190)n-=1;const tw=textW(c,nm,800,n),h=n*1.5,big=h*1.12,L=big*.62,Rr=n*.62,w=L+tw+Rr,x0=W/2-w/2+big*.16,cy=y-h/2+8;
   drop();c.fillStyle=LIME;rr(c,x0,cy-h/2,w,h,h/2);c.fill();noGlow(c);font(c,800,n);c.fillStyle=rel('#1a0548');c.textAlign='left';c.textBaseline='middle';c.fillText(nm,x0+L,cy+n*.05);c.textBaseline='alphabetic';c.textAlign='center';
-  heartAt(c,x0+big*.06,cy-h*.06,big,-.24,MAG,n*.075);heartAt(c,x0+w-h*.12,cy+h*.42,big*.42,.26,MAG,n*.055);
-  y=cy-h/2-46;let s=S;while(s>60&&!tl.every(l=>textW(c,l,800,s)<=max))s-=2;drop();font(c,800,s);tl.slice().reverse().forEach((l,i)=>{c.fillStyle=i===0?'#fff':LIME;c.fillText(l,W/2,y-i*s*.95);});c.restore();}
+  heartAt(c,x0+big*.06,cy-h*.04,big*1.08,-.24,5);heartAt(c,x0+w-h*.12,cy+h*.42,big*.44,.26,3);
+  y=cy-h/2-S*.34;let s=S;while(s>60&&!tl.every(l=>textW(c,l,800,s)<=max))s-=2;drop();font(c,800,s);tl.slice().reverse().forEach((l,i)=>{c.fillStyle=i===0?'#fff':LIME;c.fillText(l,W/2,y-i*s*.95);});c.restore();}
 /* ---------- congratulations story (1080×1920) ---------- */
 const SAFE_TOP=200,SAFE_BOTTOM=1690,PHOTO={x:120,y:400,w:840,h:930};
 function drawCong(c,preview,who){drawBack(c);const A=who||curCong(),p=A.p,cut=p&&st.pm==='cut'&&p.cut;
@@ -788,7 +791,7 @@ function drawCong(c,preview,who){drawBack(c);const A=who||curCong(),p=A.p,cut=p&
   const deep=rel('#150538');let g=c.createLinearGradient(0,1180,0,H);g.addColorStop(0,hexA(deep,0));g.addColorStop(.42,hexA(deep,.82));g.addColorStop(1,hexA(deep,.96));c.fillStyle=g;c.fillRect(0,1180,W,H-1180);
   // text, bottom up from the tag space
   const tagTop=st.tag?1598:SAFE_BOTTOM-10;let y=tagTop-34;
-  congrats(c,A,y,880,[128,76,48]);
+  congrats(c,A,y,860,[106,62,42]);
   if(preview&&st.tag){c.save();c.setLineDash([14,10]);c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.85)';c.fillStyle='rgba(255,255,255,.1)';rr(c,(W-600)/2,tagTop,600,82,18);c.fill();c.stroke();c.setLineDash([]);
     font(c,700,30);c.fillStyle='rgba(255,255,255,.92)';c.textAlign='center';c.textBaseline='middle';c.fillText('ΕΔΩ ΜΠΑΙΝΕΙ ΤΟ TAG',W/2,tagTop+41);c.restore();}
   if(preview&&st.safe){c.save();c.fillStyle='rgba(255,40,80,.28)';c.fillRect(0,0,W,SAFE_TOP);c.fillRect(0,SAFE_BOTTOM,W,H-SAFE_BOTTOM);c.restore();}
@@ -801,7 +804,7 @@ function drawX(c,preview,who){drawBack(c);const A=who||curCong(),p=A.p,cut=p&&st
   else{c.save();glow(c,1.6);c.fillStyle=rel('#1546d8');rr(c,F.x,F.y,F.w,F.h,38);c.fill();c.restore();c.save();rr(c,F.x,F.y,F.w,F.h,38);c.clip();if(p)placePhoto(c,p,F,{},p.x);else drawPerson(c,F);c.restore();}
   let g=c.createLinearGradient(0,780,0,H);g.addColorStop(0,hexA(d,0));g.addColorStop(.45,hexA(d,.8));g.addColorStop(1,hexA(d,.96));c.fillStyle=g;c.fillRect(0,780,W,H-780);
   row.forEach(([im,w],i)=>{const h=w*im.height/im.width;c.save();glow(c,1);c.drawImage(im,x,cy-h/2,w,h);c.restore();x+=w;if(i<row.length-1){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(x+gap,cy-40,3,80);x+=gap*2+3;}});
-  congrats(c,A,H-74,920,[132,74,50]);
+  congrats(c,A,H-74,880,[106,60,42]);
   if(preview)hits=[{r:{x:r.x,y:r.y,w:r.w,h:r.h},t:A,pk:'x',pr:r}];}
 
 /* size of each design */
