@@ -368,6 +368,9 @@ body:not(.m-list) .panel{background:var(--panel);border:1px solid var(--line);bo
 
       <section class="group" id="reelStep" hidden>
         <div class="seg" id="vizSeg"><button data-v="video">Με το βίντεο της εκπομπής</button><button data-v="audio">Με φωτογραφία και ήχο</button></div>
+        <div class="group" id="frameBox"><span class="zoomLbl">Πόσο χώρο πιάνει το βίντεο</span>
+          <div class="seg" id="frameSeg"><button data-v="full">Σε όλη την οθόνη</button><button data-v="wide">Ολόκληρο το πλάνο</button><button data-v="big">Μεγαλύτερο</button></div>
+          <p class="note" id="frameNote">Σύρε το βίντεο δεξιά ή αριστερά για να διαλέξεις ποιο κομμάτι του πλάνου θα φαίνεται.</p></div>
         <div class="group" id="vBox"><div class="drop" id="vdrop" tabindex="0" role="button"></div></div>
       </section>
 
@@ -392,9 +395,7 @@ body:not(.m-list) .panel{background:var(--panel);border:1px solid var(--line);bo
               <button class="sm" id="vAgain">Επιλογή άλλου αρχείου</button>
               <div class="two"><label class="fld">Αρχή<input type="text" id="tA" inputmode="decimal"></label><label class="fld">Τέλος<input type="text" id="tB" inputmode="decimal"></label></div>
               <button class="sm" id="tNear" aria-pressed="false">Μεγέθυνση γύρω από το απόσπασμα</button>
-              <div class="group" id="picOpts"><span class="zoomLbl">Πόσο χώρο πιάνει το βίντεο</span>
-              <div class="seg" id="frameSeg"><button data-v="wide">Ολόκληρο το πλάνο</button><button data-v="big">Μεγαλύτερο</button><button data-v="full">Σε όλη την οθόνη</button></div>
-              <span class="zoomLbl">Ζουμ στο βίντεο</span><div class="slider"><input type="range" id="vz" min="1" max="3" step="0.01" value="1" aria-label="Zoom βίντεο"><output id="vzOut"></output></div></div>
+              <div class="group" id="picOpts"><span class="zoomLbl">Ζουμ στο βίντεο</span><div class="slider"><input type="range" id="vz" min="1" max="3" step="0.01" value="1" aria-label="Zoom βίντεο"><output id="vzOut"></output></div></div>
               <span class="zoomLbl">Ένταση του ήχου</span><div class="slider"><input type="range" id="vg" min="0" max="2" step="0.05" value="1" aria-label="Ένταση ήχου"><output id="vgOut"></output></div>
             </div>
             <div class="group" id="covOpts" hidden>
@@ -527,7 +528,7 @@ const st={mod:'home',view:'both',pm:'cut',nums:false,hue:BASE_HUE,bd:'room1',fmt
       semi1:{title:'1ος\nΗΜΙΤΕΛΙΚΟΣ',sub:'ΤΡΙΤΗ 9 ΦΕΒΡΟΥΑΡΙΟΥ'},
       semi2:{title:'2ος\nΗΜΙΤΕΛΙΚΟΣ',sub:'ΠΕΜΠΤΗ 11 ΦΕΒΡΟΥΑΡΙΟΥ'},
       cong:{title:'ΣΥΓΧΑΡΗΤΗΡΙΑ!',sub:''},
-      reel:{title:'ΓΝΩΡΙΖΟΥΜΕ ΤΟΥΣ ΦΙΝΑΛΙΣΤ',sub:''}},
+      reel:{title:'',sub:''}},
   artists:[],custom:{id:'custom',name:'',song:'',semi:0,so:0,tags:{},done:{},clip:null,p:null}};
 Object.assign(st.cap,CAPS());
 const SKEY='evf-sfg-tool-v2',PREFS=['mod','view','pm','nums','hue','bd','fmt','tag','sel','ch','shape'];
@@ -561,7 +562,7 @@ async function copy(t,b){let ok=false;try{await navigator.clipboard.writeText(t)
 function toast(t){const d=document.createElement('div');d.textContent=t;const b=$('toasts');b.appendChild(d);while(b.children.length>3)b.firstChild.remove();setTimeout(()=>d.remove(),5200);}
 const OLDCAP=['{ΟΝΟΜΑ} με το «{ΤΡΑΓΟΥΔΙ}», απόσπασμα από την αποψινή εκπομπή «Sing for Greece – Οι Φιναλίστ». 🎶\n\n{TAG}\n\n#SingForGreece #Eurovision #Eurovision2027 #EurovisionFun','{ΟΝΟΜΑ} με το «{ΤΡΑΓΟΥΔΙ}» στο Sing for Greece 2027. 🎶\n\n{TAG}\n#SingForGreece #Eurovision'];
 function applyState(s,old){if(s.cap)for(const k in st.cap)if(typeof s.cap[k]==='string'&&!OLDCAP.includes(s.cap[k]))st.cap[k]=s.cap[k];PREFS.forEach(k=>{if(s[k]!==undefined)st[k]=s[k];});
-  if(s.tx)for(const k in st.tx)if(s.tx[k])Object.assign(st.tx[k],s.tx[k]);if(st.tx.fin.sub==='9, 11 & 13 ΦΕΒΡΟΥΑΡΙΟΥ · ΘΕΣΣΑΛΟΝΙΚΗ')st.tx.fin.sub='9, 11 & 13 ΦΕΒΡΟΥΑΡΙΟΥ';if(st.tx.both.sub==='ΜΕΓΑΡΟ ΜΟΥΣΙΚΗΣ ΘΕΣΣΑΛΟΝΙΚΗΣ')st.tx.both.sub='';
+  if(s.tx)for(const k in st.tx)if(s.tx[k])Object.assign(st.tx[k],s.tx[k]);if(st.tx.fin.sub==='9, 11 & 13 ΦΕΒΡΟΥΑΡΙΟΥ · ΘΕΣΣΑΛΟΝΙΚΗ')st.tx.fin.sub='9, 11 & 13 ΦΕΒΡΟΥΑΡΙΟΥ';if(st.tx.reel.title==='ΓΝΩΡΙΖΟΥΜΕ ΤΟΥΣ ΦΙΝΑΛΙΣΤ')st.tx.reel.title='';if(st.tx.both.sub==='ΜΕΓΑΡΟ ΜΟΥΣΙΚΗΣ ΘΕΣΣΑΛΟΝΙΚΗΣ')st.tx.both.sub='';
   if(Array.isArray(s.artists)&&s.artists.length)st.artists=s.artists.map(a=>{const n=artist(a.name,a.song);if(a.id)n.id=a.id;if(!old){n.semi=a.semi===1||a.semi===2?a.semi:0;n.so=a.so||0;n.tags=a.tags||{};n.done=a.done||{};}return n;});
   const c=s.custom||s.cong;if(c){st.custom.name=c.name||'';st.custom.song=c.song||'';}}
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null'),o=s?null:JSON.parse(localStorage.getItem('evf-sfg-tool-v1')||'null');if(s)applyState(s);else if(o)applyState(o,true);}catch(e){}
@@ -1126,7 +1127,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('fallback').h
   /* outside Claude the page saves files itself; on a phone through the share sheet, which offers «Save to Photos» */
   if(!(window.claude&&window.claude.use)){const touch=matchMedia('(pointer:coarse)').matches;dl={share:touch&&!!navigator.canShare,save:async o=>{const f=new File([o.data],o.filename,{type:o.data.type});if(o.ask&&touch&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return;}catch(e){if(e.name==='AbortError')throw{code:'declined'};}}
     const a=document.createElement('a');a.href=URL.createObjectURL(o.data);a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}};}
-  dlUi();$('gLogo').src=$('hLogo').src=ASSETS.ef;Reel.init();setSeg('frameSeg','wide');setSeg('showSeg','video');setSeg('covSeg','photo');capUi();
+  dlUi();$('gLogo').src=$('hLogo').src=ASSETS.ef;Reel.init();setSeg('frameSeg','full');setSeg('showSeg','video');setSeg('covSeg','photo');capUi();
   setMod('home');keep();
   try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dl=n;dlUi();}).catch(()=>{});}catch(e){}
   await restorePhotos();syncUI();render();await Share.begin();allPhotos().forEach(enqueue);
