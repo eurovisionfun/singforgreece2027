@@ -46,7 +46,7 @@ document.addEventListener('visibilitychange',()=>{if(!S.on)return;if(document.hi
 
 /* ---------- compare, send, receive ---------- */
 const r3=q=>({z:+q.z.toFixed(3),ox:+q.ox.toFixed(4),oy:+q.oy.toFixed(4)});
-function posOf(a){return a.p?{g:r3(a.p.g),c:r3(a.p.c),v:r3(a.p.v),x:r3(a.p.x)}:a.pos0||{};}
+function posOf(a){return a.p?{g:r3(a.p.g),c:r3(a.p.c),v:r3(a.p.v),x:r3(a.p.x),...(a.p.n?{n:a.p.n}:{})}:a.pos0||{};}
 function row(a,i){return{name:a.name.slice(0,120),song:a.song.slice(0,160),tags:a.tags||{},semi:a.semi,so:a.so,ord:i,pos:posOf(a)};}
 const same=(a,b)=>J(sortKeys(a))===J(sortKeys(b));function sortKeys(o){return o&&typeof o==='object'&&!Array.isArray(o)?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sortKeys(o[k])])):o;}
 const gone=new Set();
@@ -69,7 +69,7 @@ async function pull(){if(!S.on||!S.token)return;if(pulling)return pulling;
     catch(e){fail(e);}finally{pulling=null;}})();}
 function setRow(a,s,force){const old=a._o;for(const f of ['name','song','tags','semi','so'])if(force||!old||same(a[f],old[f]))a[f]=s[f]===undefined?a[f]:s[f];
   if(force||!old||same(posOf(a),old.pos||{})){a.pos0=s.pos||{};if(a.p){putPos(a);storePhoto(a.p,true);}}a.done=s.done||{};a.clip=s.clip||null;}
-function putPos(a){for(const k of 'gcvx')if(a.pos0&&a.pos0[k])Object.assign(a.p[k],a.pos0[k]);}
+function putPos(a){for(const k of 'gcvx')if(a.pos0&&a.pos0[k])Object.assign(a.p[k],a.pos0[k]);if(a.pos0)a.p.n=a.pos0.n||0;}
 function merge(rows,sets){let ch=false;const moved=st.artists.some((a,i)=>S.srv[a.id]&&S.srv[a.id].ord!==i);
   for(const s of rows){const old=S.srv[s.id];S.srv[s.id]=s;let a=st.artists.find(a=>a.id===s.id);ch=true;
     if(s.deleted){if(a){st.artists.splice(st.artists.indexOf(a),1);if(picked===a)picked=null;}continue;}if(gone.has(s.id))continue;
