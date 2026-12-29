@@ -2,7 +2,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 /* ---------- what the operator prepares; it never leaves this computer until it goes on air ---------- */
 const KEY='evfl-control';let D=null;try{D=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
 const demo=()=>({arts:[['Άννα Δοκιμή','Πρώτο τραγούδι'],['Νίκος Δείγμα','Μια νύχτα τεστ'],['The Demo Band','Second Song']].map(([name,song])=>({id:uid(),name,song,photo:'',cut:false,semi:0})),photos:{},votes:{},txt:{},total:20,poll:{id:uid(),text:'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;',opts:['Ο πρώτος','Ο δεύτερος','Είναι ισάξιοι']},news:{q:'',items:[],off:[]},social:{url:'',text:'Δες το απόσπασμα που ανέβασε η ομάδα μας'},msg:{text:'Επιστρέφουμε σε λίγο',sub:'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.',until:''}});
-D=D||demo();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){say('Ο χώρος αυτού του browser γέμισε. Αφαίρεσε κάποιες φωτογραφίες.');}};
+D=D||demo();if(D.ver!==2){D.txt={};D.live=null;D.ver=2;}D.out=D.out||[];const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){say('Ο χώρος αυτού του browser γέμισε. Αφαίρεσε κάποιες φωτογραφίες.');}};
 let sel={t:'wait',a:D.arts[0]&&D.arts[0].id},live=null,take=0,seen=new Map(),up=false,fileFor=null;const NOW=Date.now();
 const art=id=>D.arts.find(a=>a.id===id),say=t=>{$('msg').textContent=t||'';clearTimeout(say.t);if(t)say.t=setTimeout(()=>{$('msg').textContent='';},9000);};
 const FLOW=[['wait','Αναμονή'],['reveal','Αποκάλυψη'],['vote','Ψηφοφορία'],['result','Μέσος όρος']],GEN=[['board','Scoreboard'],['poll','Ερώτηση'],['semis','Ημιτελικοί'],['news','Άρθρα'],['social','Social'],['msg','Μήνυμα']];
@@ -13,14 +13,13 @@ function agg(q,m=5){const v=Object.values(D.votes[q]||{}),k=Array(m).fill(0);let
 const qOf=s=>s.t==='poll'?'p:'+D.poll.id:'a:'+s.a,avg=id=>{const g=agg('a:'+id);return g.n?g.s/g.n:0;};
 
 /* ---------- scenes ---------- */
-const who=a=>[a.name.trim()||'Νέος καλλιτέχνης',a.song.trim()?`«${a.song.trim()}»`:''].filter(Boolean).join('\n');
-function defText(s){const a=art(s.a),n=a?D.arts.indexOf(a)+1:0;return{wait:()=>`Αναμένουμε την ανακοίνωση του επόμενου καλλιτέχνη, που παίρνει την ${ord(n)} θέση στους ημιτελικούς του Sing for Greece 2027`,reveal:()=>'Το επόμενο όνομα του Sing for Greece 2027 είναι…',vote:()=>`${who(a)}\nΠόσες καρδιές δίνετε;`,result:()=>`${who(a)}\nΗ γνώμη του κοινού μας`,board:()=>'Η κατάταξη του κοινού',poll:()=>D.poll.text}[s.t]?.()||'';}
+function defText(s){const a=art(s.a),n=a?D.arts.indexOf(a)+1:0;return{wait:()=>`Αναμένουμε την ανακοίνωση του επόμενου καλλιτέχνη, που παίρνει την ${ord(n)} θέση στους ημιτελικούς του Sing for Greece 2027`,reveal:()=>'Το επόμενο όνομα του Sing for Greece 2027 είναι…',vote:()=>'Πόσες καρδιές δίνετε;',result:()=>'Η γνώμη του κοινού μας',board:()=>'Η κατάταξη του κοινού',poll:()=>D.poll.text}[s.t]?.()||'';}
 const textOf=s=>D.txt[keyOf(s)]??defText(s);
-function scene(s){const a=art(s.a),ph=a&&a.photo?{photo:a.photo,cut:a.cut}:{},x=textOf(s);switch(s.t){
+function scene(s){const a=art(s.a),ph=a&&a.photo?{photo:a.photo,cut:a.cut}:{},id=a?{n:D.arts.indexOf(a)+1,name:a.name.trim(),song:a.song.trim()}:{},x=textOf(s);switch(s.t){
   case'wait':return{type:'wait',n:D.arts.indexOf(a)+1,of:D.total,text:x};
   case'reveal':return{type:'reveal',n:D.arts.indexOf(a)+1,name:a.name.trim()||'Όνομα',song:a.song.trim(),pre:x,...ph};
-  case'vote':return{type:'vote',q:qOf(s),text:x,on:true,...ph};
-  case'result':return{type:'result',q:qOf(s),text:x};
+  case'vote':return{type:'vote',q:qOf(s),text:x,on:true,...id,...ph};
+  case'result':return{type:'result',q:qOf(s),text:x,...id,...ph};
   case'board':return{type:'board',text:x,rows:D.arts.map(a=>({name:a.name.trim(),song:a.song.trim(),v:avg(a.id),n:agg('a:'+a.id).n,photo:a.photo||''})).filter(r=>r.n).sort((p,q)=>q.v-p.v||q.n-p.n)};
   case'poll':return{type:'poll',q:qOf(s),text:x,opts:D.poll.opts.map(o=>o.trim()).filter(Boolean),on:true};
   case'semis':return{type:'semis',s1:D.arts.filter(a=>a.semi===1).sort((p,q)=>(p.so||99)-(q.so||99)).map(a=>a.name.trim()),s2:D.arts.filter(a=>a.semi===2).sort((p,q)=>(p.so||99)-(q.so||99)).map(a=>a.name.trim())};
@@ -40,11 +39,11 @@ const frames={pre:false,air:false};function toFrame(id,m){if(frames[id])$(id).co
 const both=m=>{Net.send(m);toFrame('air',m);};
 const photoMsg=(id)=>{const b=D.photos[id];if(!b)return[];const z=90000,n=Math.ceil(b.length/z);return Array.from({length:n},(_,i)=>({t:'photo',id,i,n,b:b.slice(i*z,(i+1)*z)}));};
 const allowed=()=>{const s=live&&live.sc;return s?[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean):[];};
-const stateMsg=()=>{const q=live&&live.sc.q;return{t:'state',now:Date.now(),sc:live?live.sc:null,agg:q?{[q]:agg(q,live.sc.type==='poll'?live.sc.opts.length:5)}:{}};};
-let lastState=0;function pushState(now){const t=Date.now();if(!live||(!now&&t-lastState<700))return;lastState=t;both(stateMsg());}
+const stateMsg=()=>{const q=live&&live.sc.q;return{t:'state',now:Date.now(),pg:prog(),sc:live?live.sc:null,agg:q?{[q]:agg(q,live.sc.type==='poll'?live.sc.opts.length:5)}:{}};};
+const prog=()=>({n:D.out.filter(i=>art(i)).length,of:D.total});let lastState=0;function pushState(now){const t=Date.now();if(!live||(!now&&t-lastState<700))return;lastState=t;both(stateMsg());}
 function goLive(s=sel){const w=ready(s);if(w){say(w);return;}const same=live&&live.key===keyOf(s)&&s.t!=='social'&&s.t!=='news',sc=scene(s);sc.k=same?live.sc.k:'k'+Date.now().toString(36)+(++take);
   if(sc.type==='vote'||sc.type==='poll'){const sec=+(D.sec||0);if(same&&live.sc.on){sc.end=live.sc.end;sc.len=live.sc.len;}else if(sec){sc.end=Date.now()+sec*1000+1900;sc.len=sec*1000;}if(!sc.end){delete sc.end;delete sc.len;}}
-  live={key:keyOf(s),s:{...s},sc};D.live=live;if(sc.photo)for(const m of photoMsg(sc.photo))both(m);pushState(true);save();paint();say(same?'Η αλλαγή βγήκε στον αέρα.':'');}
+  if(sc.type==='reveal'&&!D.out.includes(s.a))D.out.push(s.a);live={key:keyOf(s),s:{...s},sc};D.live=live;if(sc.photo)for(const m of photoMsg(sc.photo))both(m);pushState(true);save();paint();say(same?'Η αλλαγή βγήκε στον αέρα.':'');}
 function shut(on=false){if(!live||!live.sc.q)return;live.sc.on=on;delete live.sc.end;delete live.sc.len;pushState(true);save();paint();}
 setInterval(()=>{if(live&&live.sc.end&&live.sc.on&&Date.now()>live.sc.end)shut();},300);setInterval(()=>pushState(),4000);
 let dirty=false;function hear(m){if(!m||!m.t)return;if(m.t==='hi'){const nu=!seen.has(m.d)||!live||m.k!==live.sc.k;seen.set(m.d,Date.now());if(nu)pushState(Date.now()-lastState>250);count();}
@@ -55,7 +54,7 @@ const sent={};let love=0;setInterval(()=>{if(dirty&&live&&live.sc.q){dirty=false
 function count(){const t=Date.now();for(const[k,v]of seen)if(t-v>21000)seen.delete(k);const n=seen.size;$('viewers').textContent=n===1?'1 θεατής':n+' θεατές';}setInterval(count,3000);
 
 /* ---------- preview ---------- */
-let pt=0,pk='';function preview(){clearTimeout(pt);pt=setTimeout(()=>{const s=scene(sel),q=s.q;if(s.type==='vote'||s.type==='poll')s.on=true;const j=JSON.stringify(s);if(j===pk)return;pk=j;s.k='p';for(const id of[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean))photoMsg(id).forEach(m=>toFrame('pre',m));toFrame('pre',{t:'state',now:Date.now(),sc:s,agg:q?{[q]:agg(q,s.type==='poll'?s.opts.length:5)}:{}});},300);}
+let pt=0,pk='';function preview(){clearTimeout(pt);pt=setTimeout(()=>{const s=scene(sel),q=s.q;if(s.type==='vote'||s.type==='poll')s.on=true;const j=JSON.stringify(s);if(j===pk)return;pk=j;s.k='p';for(const id of[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean))photoMsg(id).forEach(m=>toFrame('pre',m));toFrame('pre',{t:'state',now:Date.now(),pg:prog(),sc:s,agg:q?{[q]:agg(q,s.type==='poll'?s.opts.length:5)}:{}});},300);}
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.evflReady)return;const id=e.data.evflReady==='pre'?'pre':'air';frames[id]=true;if(id==='pre'){pk='';preview();}else if(live){allowed().forEach(p=>photoMsg(p).forEach(m=>toFrame('air',m)));toFrame('air',stateMsg());}});
 
 /* ---------- interface ---------- */
@@ -93,9 +92,9 @@ addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]].find(f
 /* articles from the site */
 async function loadNews(){say('Φορτώνουν τα άρθρα…');try{const r=await fetch(`https://eurovisionfun.com/wp-json/wp/v2/posts?per_page=10&_embed=wp:featuredmedia${D.news.q.trim()?'&search='+encodeURIComponent(D.news.q.trim()):''}`);if(!r.ok)throw new Error(r.status);const t=document.createElement('textarea'),J=await r.json();D.news.items=J.map(p=>{t.innerHTML=p.title.rendered;const m=p._embedded&&p._embedded['wp:featuredmedia']&&p._embedded['wp:featuredmedia'][0],z=m&&m.media_details&&m.media_details.sizes||{};return{t:t.value,u:p.link,im:(z.large||z.medium_large||z.full||{}).source_url||(m&&m.source_url)||''};});save();say(D.news.items.length?'':'Δεν βρέθηκαν άρθρα με αυτή τη λέξη.');if(sel.t==='news')paint();}catch(e){console.warn(e);say('Τα άρθρα δεν φόρτωσαν από το eurovisionfun.com. Δοκίμασε ξανά σε λίγο.');}}
 $('take').onclick=()=>goLive();$('add').onclick=()=>{const a={id:uid(),name:'',song:'',photo:'',cut:false,semi:0};D.arts.push(a);sel={t:'wait',a:a.id};save();paint();$('who').querySelector('input').focus();};
-$('reset').onclick=e=>{const b=e.target;if(b.dataset.s){D.votes={};delete b.dataset.s;b.textContent='Μηδενισμός ψήφων';save();dirty=true;paint();say('Οι ψήφοι μηδενίστηκαν.');}else{b.dataset.s=1;b.textContent='Πάτα ξανά για μηδενισμό';setTimeout(()=>{if(b.dataset.s){delete b.dataset.s;b.textContent='Μηδενισμός ψήφων';}},4000);}};
+$('reset').onclick=e=>{const b=e.target;if(b.dataset.s){D.votes={};D.out=[];delete b.dataset.s;b.textContent='Μηδενισμός βραδιάς';save();dirty=true;paint();say('Μηδενίστηκαν οι ψήφοι και η πρόοδος της βραδιάς.');}else{b.dataset.s=1;b.textContent='Πάτα ξανά για μηδενισμό';setTimeout(()=>{if(b.dataset.s){delete b.dataset.s;b.textContent='Μηδενισμός βραδιάς';}},4000);}};
 const url=()=>{const u=new URL('./',location.href);for(const k of['local','room']){const v=new URLSearchParams(location.search).get(k);if(v!==null)u.searchParams.set(k,v);}return u.href;};
 $('share').onclick=()=>{const q=qrcode(0,'M');q.addData(url());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});$('lnk').textContent=url();$('dlg').showModal();};$('cl').onclick=()=>$('dlg').close();$('cp').onclick=()=>navigator.clipboard.writeText(url()).then(()=>{$('cp').textContent='Αντιγράφηκε';setTimeout(()=>{$('cp').textContent='Αντιγραφή link';},1500);});
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open||e.ctrlKey||e.metaKey)return;if(FLOW[+e.key-1]&&art(sel.a)){sel={t:FLOW[+e.key-1][0],a:sel.a};paint();}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')goLive();});
 if(D.live&&(D.live.key.indexOf(':')<0||art(D.live.s.a))){live=D.live;if(live.sc.end&&Date.now()>live.sc.end){live.sc.on=false;delete live.sc.end;}}
-$('pre').src='index.html?mon=pre';$('air').src='index.html?mon=air';paint();Net.open(hear,ok=>{up=ok;$('dot').classList.toggle('on',ok);$('net').textContent=ok?'Συνδεδεμένο':'Χωρίς σύνδεση';if(ok)pushState(true);});
+$('pre').src='index.html?v=6658da23&mon=pre';$('air').src='index.html?v=6658da23&mon=air';paint();Net.open(hear,ok=>{up=ok;$('dot').classList.toggle('on',ok);$('net').textContent=ok?'Συνδεδεμένο':'Χωρίς σύνδεση';if(ok)pushState(true);});
