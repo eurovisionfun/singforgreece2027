@@ -201,7 +201,7 @@ body.m-list #artStep,body.m-reel #reelStep,body.m-semi #semiStep{border-top:0;pa
 body{padding-block:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-bottom,0px));margin:0}
 .bar1{display:flex;align-items:center;gap:8px;width:100%;max-width:1040px;margin:0 auto 10px}
 .ttl{margin-right:auto;background:none;border:0;color:var(--fg);font:inherit;font-weight:800;font-size:18px;padding:8px 0;min-height:44px;display:flex;gap:9px;align-items:center;cursor:pointer}
-.ttl .arr{color:var(--accent);font-size:21px}body.m-home .ttl{display:none}@media (max-width:420px){.bar1{gap:6px}.bar1 .sm{padding-inline:9px;flex:none;min-width:40px;font-size:13.5px}#chPick{flex:1 1 90px!important}.bar1 #hLogo{height:30px;margin-right:2px}#chPick{padding-left:8px!important;padding-right:2px!important;font-size:14px!important}}#chPick{display:none;width:auto;flex:0 1 160px;min-width:0;margin-right:auto;font-weight:800;font-size:16px;min-height:44px;padding:8px 34px 8px 12px}body.m-home #chPick{display:block}
+.ttl .arr{color:var(--accent);font-size:21px}body.m-home .ttl{display:none}@media (max-width:420px){.bar1{gap:6px}.bar1 .sm{padding-inline:9px;flex:none;min-width:40px;font-size:13.5px}#chPick{flex:1 1 90px!important}.bar1 #hLogo{height:30px;margin-right:2px}#chPick{padding-left:8px!important;padding-right:2px!important;font-size:14px!important}}#chPick{width:auto;flex:0 1 160px;min-width:0;margin-right:auto;font-weight:800;font-size:16px;min-height:44px;padding:8px 34px 8px 12px}body.m-home #chPick{display:block}
 .bar1 #hLogo{height:34px;width:auto;flex:none;display:block;margin-right:6px}.bar1 .sm{min-height:44px;min-width:48px}#toMenu{font-size:18px;line-height:1}
 .status{width:100%;max-width:1040px;margin:0 auto 8px;min-height:0;text-align:left}.status:empty{display:none}
 #cutBar{max-width:1040px;margin:0 auto 6px}#retryCut{display:block;max-width:420px;margin:0 auto 10px}
@@ -237,6 +237,44 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
 #capEd textarea{min-height:200px;font-size:16px;line-height:1.45}
 #team{position:static;flex-direction:column;align-items:flex-start;gap:12px}#logBox{position:static;width:100%;max-height:none;background:none;border:0;box-shadow:none;padding:10px 0 0}
 .t3b{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px}.t3b .sm{padding:8px 4px}#tl{gap:9px!important}#tLen{text-align:center}
+/* ---------- picture on the left, editing on the right ---------- */
+#chPick{display:block!important}.ttl{display:none}body.m-list .ttl,body.m-mat .ttl{display:flex}body.m-list #chPick,body.m-mat #chPick{display:none!important}.ttl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(420px,56vw)}
+#art{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:30px;align-items:start}.artL{min-width:0}
+.prof{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:6px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+#aPic{width:104px;height:104px;border-radius:14px;border:1px dashed var(--line);background:#0a0418;padding:0;overflow:hidden;cursor:pointer;color:var(--muted);font:inherit;font-size:13px;font-weight:700;line-height:1.25}#aPic.has{border:0}#aPic canvas{width:100%;height:100%;display:block}
+.aTxt{min-width:0;display:flex;flex-direction:column;gap:3px}.aTxt h2{margin:0;font-size:25px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}.aTxt p{margin:0;font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}#aSong{color:var(--lime);font-size:16.5px}#aIg a{color:var(--fg);font-weight:700}
+.pen{width:46px;height:46px;border-radius:23px;border:1px solid var(--accent);background:#2b0d4a;color:#fff;cursor:pointer;display:grid;place-items:center;padding:0}.pen svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.pen[aria-expanded=true]{background:var(--accent)}.prof .pen{align-self:start}
+.matH{margin:16px 0 6px;font-size:17px;font-weight:800}.artR .matH{margin-top:0}
+.mats{display:flex;flex-wrap:wrap;gap:20px}.mat{width:max(164px,min(212px,calc((100dvh - 520px)*.5625)));display:flex;flex-direction:column;gap:8px}.mat.wide{width:400px}.mat h4{margin:0;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;line-height:1.15}
+.mat .box{position:relative;border-radius:12px;overflow:hidden;background:#0a0418;aspect-ratio:9/16}.mat.wide .box{aspect-ratio:16/9}.mat .box canvas,.mat .box video{width:100%;height:100%;display:block;object-fit:contain}
+.mat .pen{width:38px;height:38px;flex:none}.mat .pen svg{width:17px;height:17px}.aTxt .no{color:var(--muted)!important;font-size:14.5px!important}
+.mat .none{height:100%;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;text-align:center;font-size:14px;line-height:1.35;color:var(--muted)}.mat .none .btn{width:auto;padding:12px 16px;font-size:14px}
+.mat .btn.primary{padding:11px;font-size:14.5px}#art .tick{justify-content:flex-start;margin-top:14px}
+#sums{display:flex;flex-direction:column;gap:12px}.sum{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;color:var(--fg);font:inherit;cursor:pointer;width:100%}.sum:hover{border-color:#5a3f96}.sum canvas{width:88px;height:110px;border-radius:8px;display:block}
+.sum b{display:block;font-size:14.5px;font-weight:800}.sum span span{display:block;font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:3px}.sum .pr{height:5px;border-radius:3px;background:var(--field);margin-top:8px;overflow:hidden}.sum .pr i{display:block;height:100%;background:var(--accent)}.sum.ok{border-color:var(--lime)}.sum.ok .pr i{background:var(--lime)}.sum.ok span span{color:var(--lime);font-weight:700}
+#ready{max-width:1160px;margin:0 auto 14px;background:#172510;border:1px solid var(--lime);color:var(--lime);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#ready b{margin-right:auto;font-size:15px}
+body.m-art .wrap{display:none}
+.iEnd{display:grid;grid-template-columns:1fr 1fr;gap:8px}#infoStep{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+@media (min-width:861px){#infoStep{display:grid!important;grid-template-columns:1fr 1fr;gap:14px 18px!important}#infoStep[hidden]{display:none!important}#iDel{align-self:center}}
+.bar1,.status,#cutBar,#home,.wrap{max-width:1160px}
+#newA{width:auto;padding:11px 18px;font-size:14.5px;min-height:44px;white-space:nowrap}
+body.m-home{display:block;height:auto;overflow:visible}body.m-home .wrap{display:none}#noNames{margin:12vh auto 0;max-width:460px}
+.strip{max-width:1192px;margin:0 auto 14px;padding:3px 16px}@media (max-width:1192px){.strip{margin:0 -16px 12px}}
+.pz{width:78px}.pz .t{max-width:78px}
+body:not(.m-list) .wrap{grid-template-columns:minmax(0,1fr) 400px;gap:32px;justify-content:stretch}
+.stage{gap:12px}
+canvas#post,canvas#post.tall,canvas#post.xw{width:auto!important;height:auto!important;max-width:100%;max-height:calc(100dvh - 130px)}body.is-group canvas#post{max-height:calc(100dvh - 225px)!important}body.has-tl canvas#post{max-height:calc(100dvh - 265px)!important}
+#make{width:100%;max-width:420px;min-height:min(420px,48dvh);justify-content:center;align-items:center;text-align:center;gap:14px}#make b{font-size:18px;line-height:1.25}#make .btn{width:auto;padding:14px 22px}
+body:not(.m-list) .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;position:static;max-height:calc(100dvh - 185px)}body.m-mat .panel{max-height:calc(100dvh - 90px)!important}body:not(.m-list) .tabBody{padding:18px}body:not(.m-list) .foot{background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 14px 14px;padding:14px 18px}
+#pName{margin:0;font-size:20px;font-weight:800}#infoStep{display:flex;flex-direction:column;gap:13px}#infoStep .fld input{padding:11px 12px;font-size:16px}#infoStep .seg button{min-height:42px}#iDel{align-self:flex-start;font-size:13.5px;color:var(--muted)}
+.foot .sm{min-height:46px}.foot .tick{justify-content:flex-start;margin:0}#mainOpts:empty,#reelTop:empty{display:none}.addS{width:100%;flex:none;min-height:44px}
+@media (max-width:860px){
+  #newA{padding:9px 9px;font-size:12.5px}.bar1{gap:5px!important}.bar1 #hLogo{height:26px!important}#toMenu{min-width:38px!important;padding-inline:6px!important}#chPick{font-size:13px!important;padding-left:7px!important}
+  body:not(.m-list) .wrap{grid-template-columns:minmax(0,1fr);gap:12px}
+  body:not(.m-list) .panel{background:none;border:0;max-height:none!important}body:not(.m-list) .tabBody{padding:0 0 8px}body:not(.m-list) .foot{background:var(--bg);border:0;padding:8px 0}
+  canvas#post,canvas#post.tall,canvas#post.xw{max-height:46dvh!important}body.is-group canvas#post{max-height:50dvh!important}body.has-tl canvas#post{max-height:42dvh!important}
+  #art{grid-template-columns:minmax(0,1fr);gap:6px}.prof{grid-template-columns:76px minmax(0,1fr) auto;gap:4px 12px;padding:12px}#aPic{width:76px;height:76px;font-size:11.5px}.aTxt h2{font-size:19px}.aTxt p{font-size:13.5px}#aSong{font-size:15px}
+  .matH{margin:14px 0 9px;font-size:16px}.mats{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.mat,.mat.wide{width:auto;min-width:0}.mat.wide{grid-column:1/-1}.mat .btn.primary{font-size:14px;padding:11px 6px}.mat .sm{padding:8px 6px}}
 /* ---------- reel ---------- */
 #tl{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
 #tlBar{position:relative;height:56px;border-radius:9px;background:#0a0418;touch-action:none;cursor:pointer;margin:0 12px}
@@ -257,7 +295,7 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
   <button class="ttl" id="backBtn"><span class="arr">←</span><span class="nm">Sing for Greece</span></button>
   <select id="chPick" aria-label="Κανάλι"><option value="ig">Instagram</option><option value="x">X</option><option value="tt">TikTok</option></select>
   <span class="dot" id="teamDot" hidden></span>
-  <button class="sm" id="toList">Καλλιτέχνες</button>
+  <button class="btn primary" id="newA">+ Νέος καλλιτέχνης</button>
   <button class="sm" id="toMenu" aria-label="Περισσότερα" aria-expanded="false">⋯</button>
 </header>
 <div class="bar" id="cutBar" hidden><i></i></div>
@@ -265,21 +303,37 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
 <button class="btn cut" id="retryCut" hidden>Δοκίμασε ξανά να αφαιρέσεις το φόντο</button>
 
 <div id="home" hidden>
-  <div class="empty" id="noNames"><b>Ξεκίνα προσθέτοντας τους καλλιτέχνες</b><span class="note">Γράψε μία φορά τα ονόματα και τα τραγούδια και βάλε τις φωτογραφίες τους. Όλες οι εικόνες και τα captions θα ετοιμαστούν αυτόματα.</span><button class="btn primary" id="goList">Πρόσθεσε καλλιτέχνες</button></div>
-  <div class="strip" id="strip" role="listbox" aria-label="Καλλιτέχνες"></div>
-  <div class="focus" id="focus">
-    <button class="bigBox" id="bigBox"><canvas id="big"></canvas></button>
-    <div class="side">
-      <div class="who"><h2 id="fName"></h2><p id="fSong"></p></div>
-      <button class="btn primary" id="fGet"></button>
-      <div class="two"><button class="sm" id="fCap">Αντιγραφή caption</button><button class="sm" id="fClip"></button></div>
-      <label class="tick" id="fTick"><input type="checkbox" id="fDone"><span id="fDoneTxt"></span></label>
-    </div>
+  <div class="empty" id="noNames"><b>Ξεκίνα προσθέτοντας τον πρώτο καλλιτέχνη</b><span class="note">Γράψε το όνομα και το τραγούδι του και βάλε μια φωτογραφία. Το story, το cover και τα captions θα ετοιμαστούν αυτόματα.</span><button class="btn primary" id="goNew">+ Νέος καλλιτέχνης</button><button class="sm" id="goList">Προσθήκη πολλών μαζί</button></div>
+</div>
+<div class="strip" id="strip" role="listbox" aria-label="Εικόνες και καλλιτέχνες" hidden></div>
+<div id="ready" role="status" hidden><b></b><button class="sm" id="readyGo">Δες το</button><button class="sm" id="readyX">Κλείσιμο</button></div>
+<div id="art" hidden>
+  <div class="artL">
+    <section class="prof" id="prof">
+      <button id="aPic" aria-label="Αλλαγή φωτογραφίας"></button>
+      <div class="aTxt"><h2 id="aName"></h2><p id="aSong"></p><p id="aIg"></p><p id="aSemi"></p></div>
+      <button class="pen" id="aEdit" aria-label="Επεξεργασία στοιχείων" aria-expanded="false"></button>
+      <section id="infoStep" hidden>
+        <label class="fld">Όνομα καλλιτέχνη<input type="text" id="iName" maxlength="120" placeholder="π.χ. Όνομα Καλλιτέχνη" autocomplete="off"></label>
+        <label class="fld">Τίτλος τραγουδιού<input type="text" id="iSong" maxlength="160" placeholder="π.χ. Τίτλος τραγουδιού" autocomplete="off"></label>
+        <label class="fld">Instagram (όνομα χρήστη ή σύνδεσμος του προφίλ)<input type="text" id="iTag" placeholder="π.χ. @username" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+        <label class="fld" id="iTag2L"><span></span><input type="text" id="iTag2" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+        <label class="fld">Το όνομα στη γενική, για το caption του αποσπάσματος<input type="text" id="iGen" placeholder="π.χ. του καλλιτέχνη" autocomplete="off"></label>
+        <div class="fld"><span>Ημιτελικός</span><div class="seg" id="iSemi"><button data-v="0">Δεν έχει κληρωθεί</button><button data-v="1">1ος</button><button data-v="2">2ος</button></div></div>
+        <div class="iEnd"><button class="btn cut" id="iPhoto"></button><button class="btn primary" id="iOk">Τέλος</button></div>
+        <button class="linkbtn" id="iDel">Διαγραφή καλλιτέχνη</button>
+      </section>
+    </section>
+    <h3 class="matH">Υλικά</h3>
+    <div class="mats" id="mats"></div>
+    <label class="tick" id="fTick"><input type="checkbox" id="fDone"><span id="fDoneTxt"></span></label>
   </div>
+  <aside class="artR"><h3 class="matH">Συγκεντρωτικά posts</h3><div id="sums"></div></aside>
 </div>
 
 <div class="wrap">
   <div class="stage">
+    <div class="empty" id="make" hidden><b id="makeT"></b><span class="note" id="makeN"></span><button class="btn primary" id="makeB">Επιλογή αρχείου</button><button class="sm" id="makeSame" hidden>Χρήση του ίδιου βίντεο με πριν</button></div>
     <canvas id="post" width="1080" height="1350" aria-label="Προεπισκόπηση"></canvas>
     <div class="meta" id="meta"></div>
     <div id="tl" hidden>
@@ -292,6 +346,8 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
 
   <aside class="panel">
     <div class="tabBody">
+      <h2 id="pName" hidden></h2>
+      <section class="group" id="reelTop"></section>
       <section id="artStep">
         <div class="two">
           <button class="btn cut" id="pasteOpen">Επικόλληση ονομάτων</button>
@@ -308,12 +364,11 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
 
       <section class="group" id="reelStep" hidden>
         <div class="seg" id="vizSeg"><button data-v="video">Με το βίντεο της εκπομπής</button><button data-v="audio">Με φωτογραφία και ήχο</button></div>
-        <label class="fld" id="genBox">Το όνομα στη γενική, για το caption του αποσπάσματος<input type="text" id="capGen" placeholder="π.χ. του καλλιτέχνη"></label>
         <div class="group" id="vBox"><div class="drop" id="vdrop" tabindex="0" role="button"></div></div>
       </section>
 
       <section class="group" id="semiStep" hidden>
-        <div class="seg" id="viewSeg"><button data-v="both">Και οι δύο μαζί</button><button data-v="1">1ος ημιτελικός</button><button data-v="2">2ος ημιτελικός</button></div>
+        <div class="seg" id="viewSeg" hidden><button data-v="both">Και οι δύο μαζί</button><button data-v="1">1ος ημιτελικός</button><button data-v="2">2ος ημιτελικός</button></div>
         <div class="group" id="orderBox"></div>
       </section>
 
@@ -322,11 +377,13 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
         <div class="slider"><input type="range" id="zoom" min="0.4" max="3.5" step="0.01" value="1" aria-label="Zoom φωτογραφίας"><output id="zoomOut">100%</output></div>
       </div>
 
+      <div class="group" id="mainOpts"></div>
+
       <details class="more" id="more">
         <summary>Περισσότερες ρυθμίσεις</summary>
-        <div class="moreBody">
+        <div class="moreBody" id="moreBody">
           <div class="group" id="reelMore">
-            <div class="seg" id="showSeg"><button data-v="video">Βίντεο</button><button data-v="cover">Cover</button></div>
+            <div class="seg" id="showSeg" hidden><button data-v="video">Βίντεο</button><button data-v="cover">Cover</button></div>
             <div class="group" id="vidOpts" hidden>
               <button class="sm" id="vAgain">Επιλογή άλλου αρχείου</button>
               <div class="two"><label class="fld">Αρχή<input type="text" id="tA" inputmode="decimal"></label><label class="fld">Τέλος<input type="text" id="tB" inputmode="decimal"></label></div>
@@ -378,6 +435,7 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
     <div class="foot">
       <button class="btn primary" id="export">Λήψη</button>
       <button class="btn primary" id="reelMake" hidden>Δημιουργία βίντεο</button>
+      <button class="sm" id="fCap" hidden>Αντιγραφή caption</button>
       <button class="btn primary" id="listDone" hidden>Συνέχεια στις εικόνες</button>
     </div>
   </aside>
@@ -386,6 +444,7 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
 <div id="menu" hidden><div class="sheet" role="dialog" aria-label="Περισσότερα">
   <div class="shHead"><b>Περισσότερα</b><button class="sm" id="menuX">Κλείσιμο</button></div>
   <div class="seg chan" id="chSeg" hidden><button data-v="ig">Instagram</button><button data-v="x">X</button><button data-v="tt">TikTok</button></div>
+  <button class="sm" id="toList">Λίστα με όλους τους καλλιτέχνες</button>
   <button class="sm" id="exportAll">Λήψη όλων των εικόνων και των captions σε ένα αρχείο zip</button>
   <details class="more" id="capEd"><summary>Επεξεργασία των έτοιμων captions</summary><div class="moreBody" style="gap:10px">
     <select id="capSel" aria-label="Ποιο caption"></select>
@@ -508,7 +567,7 @@ function localGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function plainState(){const o={cap:st.cap};PREFS.forEach(k=>o[k]=st[k]);o.tx=st.tx;o.artists=st.artists.map(a=>({id:a.id,name:a.name,song:a.song,semi:a.semi,so:a.so,tags:a.tags,done:a.done}));o.custom={name:st.custom.name,song:st.custom.song};return o;}
 function keep(){try{localStorage.setItem(SKEY,JSON.stringify(plainState()));}catch(e){}}
 function save(){keep();Share.changed();}
-function txKey(){return st.mod==='reel'?'reel':st.mod==='fin'||st.mod==='home'||st.mod==='list'?'fin':st.mod==='cong'?'cong':st.view==='both'?'both':'semi'+st.view;}
+function txKey(){return st.mod==='reel'?'reel':st.mod==='fin'||st.mod==='home'||st.mod==='list'?'fin':st.mod==='cong'||st.mod==='art'?'cong':st.view==='both'?'both':'semi'+st.view;}
 function inSemi(k){return st.artists.filter(a=>a.semi===k).sort((a,b)=>a.so-b.so);}
 /* the draw in progress: announced artists first, then "?" cards up to half the line-up */
 function semiCards(k){const l=inSemi(k);if(!st.artists.some(a=>!a.semi))return l;const half=Math.ceil(st.artists.length/2);while(l.length<half)l.push({ph:true,name:'',song:'',p:null});return l;}
@@ -571,7 +630,11 @@ async function buildCut(p,mask){const n=1024,m=cleanMask(mask),mc=mk(n,n),mx=mc.
   const w=c.width,h=c.height,all=x.getImageData(0,0,w,h);cleanEdge(all.data,w,h);x.globalCompositeOperation='source-over';x.putImageData(all,0,0);
   p.cutBlob=await toBlob(c,'image/png');p.cut=await fromBlob(p.cutBlob);if(!p.cut)throw new Error('encode');
   p.box={x0:x0*d.w/n,y0:y0*d.h/n,x1:(x1+1)*d.w/n,y1:(y1+1)*d.h/n};p.small=null;c.width=c.height=1;}
-function small(p){if(p.small)return p.small;const d=dims(p.cut),k=Math.min(1,760/Math.max(d.w,d.h)),c=mk(d.w*k,d.h*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(p.cut,0,0,c.width,c.height);return p.small=c;}
+/* where the figure runs into the edge of its photo, it fades out instead of ending in a straight line */
+function feather(p){if(p.fe&&p.fe.of===p.cut)return p.fe.c;const d=dims(p.cut),b=p.box,k=Math.min(1,1600/Math.max(d.w,d.h)),w=Math.round(d.w*k),q=Math.round(d.h*k),L=b.x0<=d.w*.015,Rr=b.x1>=d.w*.985,Bt=b.y1>=d.h*.97;let c=p.cut;
+  if(L||Rr||Bt){c=mk(w,q);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(p.cut,0,0,w,q);x.globalCompositeOperation='destination-out';const fade=(x0,y0,x1,y1)=>{const g=x.createLinearGradient(x0,y0,x1,y1);[[0,1],[.12,.97],[.4,.62],[.7,.2],[1,0]].forEach(([s,o])=>g.addColorStop(s,`rgba(0,0,0,${o})`));x.fillStyle=g;x.fillRect(0,0,w,q);};
+    if(Bt)fade(0,q,0,q-(b.y1-b.y0)*k*.24);if(L)fade(0,0,(b.x1-b.x0)*k*.09,0);if(Rr)fade(w,0,w-(b.x1-b.x0)*k*.09,0);}p.fe={of:p.cut,c};p.small=null;return c;}
+function small(p){feather(p);if(p.small)return p.small;const d=dims(p.cut),k=Math.min(1,760/Math.max(d.w,d.h)),c=mk(d.w*k,d.h*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(feather(p),0,0,c.width,c.height);return p.small=c;}
 function bar(v){$('cutBar').hidden=v===null;$('cutBar').firstElementChild.style.width=(v||0)+'%';}
 
 /* the model runs in a worker, so the page stays usable; if a worker cannot start here, it runs in the page */
@@ -662,7 +725,7 @@ function placePhoto(c,p,r,cfg,q){const d=dims(p.img);
   if(st.pm==='cut'&&p.cut){const b=p.box,bw=b.x1-b.x0,bh=b.y1-b.y0;const s=Math.min((r.h*cfg.fillH)/bh,(r.w*cfg.fillW)/bw)*q.z;
     const cx=r.x+r.w/2+q.ox*r.w,rest=b.y1>=d.h*.97?Math.max(0,r.h*cfg.bot-(r.h*cfg.top+bh*s)):0,top=r.y+r.h*cfg.top+rest+q.oy*r.h; // a figure cropped by its photo stands on the text, never floats
     c.save();c.shadowColor='rgba(6,0,24,.5)';c.shadowBlur=r.w*.06;c.shadowOffsetY=r.w*.015;c.imageSmoothingQuality='high';
-    const src=Math.max(d.w,d.h)*s<=900?small(p):p.cut;c.drawImage(src,cx-((b.x0+b.x1)/2)*s,top-b.y0*s,d.w*s,d.h*s);c.restore();return;}
+    const src=Math.max(d.w,d.h)*s<=900?small(p):feather(p);c.drawImage(src,cx-((b.x0+b.x1)/2)*s,top-b.y0*s,d.w*s,d.h*s);c.restore();return;}
   const z=Math.max(1,q.z),s=Math.max(r.w/d.w,r.h/d.h)*z,dw=d.w*s,dh=d.h*s,bx=r.x+(r.w-dw)/2,by=r.y-(dh-r.h)*.2;
   let x=bx+q.ox*r.w,y=by+q.oy*r.h;x=Math.min(r.x,Math.max(r.x+r.w-dw,x));y=Math.min(r.y,Math.max(r.y+r.h-dh,y));
   c.imageSmoothingQuality='high';c.drawImage(p.img,x,y,dw,dh);}
@@ -735,7 +798,7 @@ function drawX(c,preview,who){drawBack(c);const A=who||curCong(),p=A.p,cut=p&&st
 function sizeOf(m,shape){return m==='x'||(m==='cong'&&shape==='x')?[1600,900]:m==='cong'||m==='reel'||m==='cover'?[1080,1920]:[1080,1350];}
 function drawAll(c,preview){c.fillStyle='#000';c.fillRect(0,0,W,H);if(st.mod==='cong')(st.shape==='x'?drawX:drawCong)(c,preview);else if(st.mod==='reel')Reel.draw(c,preview);else drawGrid(c,preview);}
 function drawPicked(){if(st.mod==='cong'||st.mod==='reel'||!picked||!picked.p)return;const h=hits.find(h=>h.t===picked);if(!h)return;const r=h.r;ctx.save();rr(ctx,r.x-3,r.y-3,r.w+6,r.h+6,Math.max(10,r.w*.09)+3);ctx.lineWidth=5;ctx.strokeStyle=MAG;ctx.stroke();ctx.restore();}
-function render(){if(st.mod==='list')return;if(st.mod==='home'){gallery();return;}drawAll(ctx,true);drawPicked();syncZoom();cv.style.touchAction=hits.some(h=>h.t.p)||(st.mod==='reel'&&Reel.R.v)?'none':'pan-y';}
+function render(){if(st.mod==='list')return;if(st.mod==='home')return;stripUi();if(st.mod==='art')return;drawAll(ctx,true);drawPicked();syncZoom();cv.style.touchAction=hits.some(h=>h.t.p)||(st.mod==='reel'&&Reel.R.v)?'none':'pan-y';}
 
 /* ---------- artist list ---------- */
 function thumb(cnv,p){const x=cnv.getContext('2d');x.fillStyle='#0a0418';x.fillRect(0,0,cnv.width,cnv.height);if(!p)return;const isCut=st.pm==='cut'&&p.cut,src=isCut?small(p):p.img,d=dims(p.img);
@@ -772,9 +835,11 @@ function syncCount(){const t=st.tx.fin;if(/^ΟΙ \d+\n/.test(t.title)){t.title=t
 /* running order of each semi-final */
 function moveTo(a,to){const l=inSemi(a.semi),from=l.indexOf(a);to=Math.max(0,Math.min(l.length-1,to));if(from===to)return;const h=l.find(x=>Share.holder(x.id));if(h){toast(`Αυτή τη στιγμή κάποιος άλλος επεξεργάζεται ${h.name?`τα στοιχεία: ${h.name}`:'έναν καλλιτέχνη'}. Δοκίμασε ξανά σε λίγο.`);orderUi();return;}
   l.splice(to,0,l.splice(from,1)[0]);const b=a.semi*100;l.forEach((x,i)=>{x.so=b+i+1;});if(!st.nums){st.nums=true;$('nums').checked=true;}orderUi();render();save();}
-function orderUi(){const box=$('orderBox');box.replaceChildren();if(st.mod!=='semi')return;for(const k of st.view==='both'?[1,2]:[+st.view]){const l=inSemi(k);const t=document.createElement('span');t.className='zoomLbl';t.textContent=`${k}ος ημιτελικός`;box.append(t);if(!l.length){const n=document.createElement('p');n.className='note';n.textContent='Δεν έχεις βάλει ακόμα κανέναν καλλιτέχνη σε αυτόν τον ημιτελικό. Μπορείς να το κάνεις από τους «Καλλιτέχνες».';box.append(n);continue;}
+function orderUi(){const box=$('orderBox');box.replaceChildren();if(st.mod!=='semi')return;for(const k of st.view==='both'?[1,2]:[+st.view]){const l=inSemi(k);const t=document.createElement('span');t.className='zoomLbl';t.textContent=`${k}ος ημιτελικός`;box.append(t);if(!l.length){const n=document.createElement('p');n.className='note';n.textContent='Δεν έχει μπει ακόμα κανένας καλλιτέχνης σε αυτόν τον ημιτελικό.';box.append(n);}
     l.forEach((a,i)=>{const r=document.createElement('div');r.className='orow';r.dataset.lock=a.id;const s=document.createElement('select');s.setAttribute('aria-label',`Θέση: ${a.name}`);l.forEach((_,j)=>{const o=document.createElement('option');o.value=j;o.textContent=j+1;s.append(o);});s.value=i;s.onchange=()=>moveTo(a,+s.value);
-      const n=document.createElement('span');n.textContent=a.name.trim()||'Χωρίς όνομα';const u=btn('↑','sm',()=>moveTo(a,i-1)),d=btn('↓','sm',()=>moveTo(a,i+1));u.disabled=i===0;d.disabled=i===l.length-1;u.setAttribute('aria-label','Πιο πάνω');d.setAttribute('aria-label','Πιο κάτω');r.append(s,n,u,d);box.append(r);});}}
+      const n=document.createElement('span');n.textContent=a.name.trim()||'Χωρίς όνομα';const u=btn('↑','sm',()=>moveTo(a,i-1)),d=btn('↓','sm',()=>moveTo(a,i+1));u.disabled=i===0;d.disabled=i===l.length-1;u.setAttribute('aria-label','Πιο πάνω');d.setAttribute('aria-label','Πιο κάτω');r.append(s,n,u,d);box.append(r);});
+    const free=st.artists.filter(a=>a.name.trim()&&a.semi!==k&&!Share.holder(a.id));if(free.length){const s=document.createElement('select');s.className='addS';s.setAttribute('aria-label',`Προσθήκη στον ${k}ο ημιτελικό`);s.add(new Option(`+ Προσθήκη καλλιτέχνη στον ${k}ο ημιτελικό`,''));free.forEach(a=>s.add(new Option(a.name.trim()+(a.semi?` (τώρα στον ${a.semi}ο)`:''),a.id)));s.onchange=()=>{const a=st.artists.find(a=>a.id===s.value);if(a)setSemi(a,k);};box.append(s);}}}
+function setSemi(a,k){if(heldBy(a))return;a.semi=k;a.so=k?1+Math.max(0,...st.artists.map(x=>x.so)):0;syncUI();render();save();}
 $('addA').onclick=()=>{let a=st.artists.find(a=>!a.name.trim()&&!a.song.trim()&&!a.p&&a.id!==openRow&&!Share.holder(a.id));if(!a){if(st.artists.length>=30){toast('Η λίστα χωράει μέχρι 30 καλλιτέχνες.');return;}a=artist();st.artists.push(a);syncCong();syncCount();save();}openRow=a.id;buildList();const r=[...$('alist').children].find(r=>r.dataset.lock===a.id);r.querySelector('.nm').focus();r.scrollIntoView({block:'nearest'});};
 $('pasteBtn').onclick=()=>{const rows=$('paste').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{l=l.replace(/^\d+\s*[.)]\s*/,'');
     let m=l.split(/\s+[-–—|]\s+|\t/);if(m.length<2){const q=l.match(/^(.*?)[\s,:]*[«"“](.+?)[»"”]\s*$/);if(q)m=[q[1],q[2]];}
@@ -842,8 +907,8 @@ $('resetPos').onclick=()=>{allPhotos().forEach(p=>{for(const k of'gcvx')Object.a
 function setSeg(id,v){document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v)===String(v)?'true':'false'));}
 function seg(id,fn){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener('click',()=>{setSeg(id,b.dataset.v);fn(b.dataset.v);}));}
 document.querySelectorAll('#modTabs button').forEach(b=>b.onclick=()=>setMod(b.dataset.m));
-function setMod(m){if(st.mod==='reel'&&m!=='reel')Reel.leave();if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body)document.activeElement.blur();
-  st.mod=m;for(const k of['home','list','semi','reel'])document.body.classList.toggle('m-'+k,m===k);const flat=m==='home'||m==='list';if(m==='list')openRow='';$('more').open=false;cv.hidden=$('meta').hidden=flat;$('home').hidden=m!=='home';
+function setMod(m){if(m==='home'&&st.artists.some(a=>a.name.trim()||a.p||a.id===foc)){openItem();return;}document.body.classList.toggle('m-mat',mat&&(m==='cong'||m==='reel'));if(st.mod==='reel'&&m!=='reel')Reel.leave();if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body)document.activeElement.blur();
+  st.mod=m;for(const k of['home','list','semi','reel','art'])document.body.classList.toggle('m-'+k,m===k);const flat=m==='home'||m==='list'||m==='art';if(m==='list')openRow='';$('more').open=false;cv.hidden=$('meta').hidden=flat;$('home').hidden=m!=='home';
   if(!flat)[W,H]=sizeOf(m,st.shape);cv.width=W;cv.height=H;cv.style.aspectRatio=`${W}/${H}`;cv.classList.toggle('tall',H===1920);cv.classList.toggle('xw',W===1600);syncUI();render();save();}
 seg('shapeSeg',v=>{st.shape=v;setMod('cong');});
 seg('viewSeg',v=>{st.view=v;syncUI();render();save();});
@@ -864,8 +929,8 @@ $('hue').oninput=e=>setHue(e.target.value);$('hue').onchange=()=>save();
 document.querySelectorAll('#hueQuick button').forEach(b=>b.onclick=()=>setHue(b.dataset.v,true));
 $('hueReset').onclick=()=>setHue(BASE_HUE,true);
 function syncUI(){const m=st.mod,k=txKey();
-  document.querySelectorAll('#modTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));const edit=m==='fin'||m==='semi'||m==='cong',reel=m==='reel',vid=reel&&Reel.R.show==='video',snd=vid&&Reel.R.viz==='audio',xs=m==='cong'&&st.shape==='x';document.querySelector('.ttl .nm').textContent=m==='home'?'Sing for Greece':m==='list'?'Καλλιτέχνες':reel?(vid?'Απόσπασμα':'Cover'):'Επεξεργασία';$('toList').hidden=m!=='home';$('toMenu').hidden=m!=='home';$('titleStep').dataset.lock='tx.'+k;$('lk1').dataset.lock='tx.semi1';$('lk2').dataset.lock='tx.semi2';
-  $('semiStep').hidden=m!=='semi';$('datesRow').hidden=m!=='semi'||st.view!=='both';const L1=m==='list';$('artStep').hidden=!L1;$('moveStep').hidden=Share.on;$('colorStep').hidden=L1;$('titleStep').hidden=L1||(reel&&!vid);$('photoStep').hidden=L1||(vid&&!snd);$('pmNote').hidden=reel;$('export').hidden=!edit&&!(reel&&!vid);$('listDone').hidden=!L1;$('fmtRow').hidden=L1||vid;$('exportAll').hidden=!dl;$('more').hidden=L1;$('zoomGroup').hidden=L1||(vid&&!snd);$('reelMore').hidden=!reel;$('numsRow').hidden=m!=='semi';$('congStep').hidden=m!=='cong'&&!reel;$('reelStep').hidden=!reel;$('shapeSeg').hidden=true;$('ctagRow').hidden=reel||xs;$('safeRow').hidden=xs;setSeg('shapeSeg',st.shape);setSeg('chSeg',st.ch||'ig');if(m==='semi')orderUi();if(reel){const a=curCong();$('genBox').hidden=a===st.custom;$('genBox').dataset.lock=a.id;if(document.activeElement!==$('capGen'))$('capGen').value=genFor(a);Reel.ui();}else{$('tl').hidden=$('reelMake').hidden=true;}
+  document.querySelectorAll('#modTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===m)));const edit=m==='fin'||m==='semi'||m==='cong',reel=m==='reel',vid=reel&&Reel.R.show==='video',snd=vid&&Reel.R.viz==='audio',xs=m==='cong'&&st.shape==='x';document.querySelector('.ttl .nm').textContent=m==='list'?'Καλλιτέχνες':curCong().name.trim()||'Καλλιτέχνης';$('toMenu').hidden=$('newA').hidden=m==='list'||document.body.classList.contains('m-mat');$('titleStep').dataset.lock='tx.'+k;$('lk1').dataset.lock='tx.semi1';$('lk2').dataset.lock='tx.semi2';
+  $('semiStep').hidden=m!=='semi';$('datesRow').hidden=m!=='semi'||st.view!=='both';const L1=m==='list';$('artStep').hidden=!L1;$('moveStep').hidden=Share.on;$('colorStep').hidden=L1;$('titleStep').hidden=L1||(reel&&!vid);$('photoStep').hidden=L1||(vid&&!snd);$('pmNote').hidden=reel;$('export').hidden=!edit&&!(reel&&!vid);$('listDone').hidden=!L1;$('fmtRow').hidden=L1||vid;$('exportAll').hidden=!dl;$('more').hidden=L1;$('zoomGroup').hidden=L1||(vid&&!snd);$('reelMore').hidden=!reel;$('numsRow').hidden=m!=='semi';$('congStep').hidden=m!=='cong'&&!reel;$('reelStep').hidden=!reel;$('shapeSeg').hidden=true;$('ctagRow').hidden=reel||xs;$('safeRow').hidden=xs;setSeg('shapeSeg',st.shape);setSeg('chSeg',st.ch||'ig');if(m==='semi')orderUi();if(reel)Reel.ui();else{$('tl').hidden=$('reelMake').hidden=true;}
   document.querySelectorAll('.gridOnly').forEach(el=>el.hidden=m==='cong'||reel);
   $('title').value=st.tx[k].title;$('sub').value=st.tx[k].sub;$('sub').hidden=m==='cong'||reel;
   $('titleNote').textContent=reel?'Ο τίτλος εμφανίζεται πάνω από το βίντεο. Αν δεν θέλεις τίτλο, άφησε το πεδίο κενό.':m==='cong'?'Αν πατήσεις Enter και γράψεις δεύτερη γραμμή, θα εμφανιστεί με πράσινο χρώμα.':st.mod==='semi'&&st.view!=='both'?'Η πρώτη γραμμή εμφανίζεται με πράσινο χρώμα και στον υπότιτλο γράφεις την ημερομηνία του ημιτελικού.':'Η πρώτη γραμμή εμφανίζεται με πράσινο χρώμα.';
@@ -875,7 +940,7 @@ function syncUI(){const m=st.mod,k=txKey();
   $('meta').textContent=reel?'':m==='cong'?(curCong().p?'Σύρε τη φωτογραφία με το δάχτυλο ή το ποντίκι για να τη μετακινήσεις.':'Πάτα πάνω στην εικόνα για να προσθέσεις φωτογραφία.'):'Πάτα πάνω σε έναν καλλιτέχνη και σύρε τη φωτογραφία του για να τη μετακινήσεις.';
   $('export').textContent=reel?'Λήψη cover':xs?'Λήψη εικόνας για X':m==='cong'?'Λήψη story':'Λήψη post';
   $('retryCut').hidden=busy||st.pm!=='cut'||!waiting().length;
-  syncCong();buildList();}
+  syncCong();stripUi(true);pageUi();buildList();}
 function fillSel(){const s=$('csel'),cur=curCong();s.innerHTML='';st.artists.forEach((a,i)=>{const o=document.createElement('option');o.value=a.id;o.textContent=`${i+1}. ${a.name.trim()||'(χωρίς όνομα)'}`;s.appendChild(o);});
   const o=document.createElement('option');o.value='custom';o.textContent='Άλλος, εκτός λίστας';s.appendChild(o);s.value=cur.id;}
 function syncCong(){fillSel();const a=curCong();if(document.activeElement!==$('cname'))$('cname').value=a.name;if(document.activeElement!==$('csong'))$('csong').value=a.song;
@@ -883,7 +948,7 @@ function syncCong(){fillSel();const a=curCong();if(document.activeElement!==$('c
   cdrop.textContent=a.p?(a.p.name||'Φωτογραφία')+' (πάτα για να την αλλάξεις)':'Πάτα εδώ ή ρίξε τη φωτογραφία';}
 function chooseCong(id){st.sel=id;syncCong();if(st.mod==='reel')Reel.ui();render();save();}
 /* after a change that came from someone else */
-function syncAll(){const f=document.activeElement,ed=f&&/INPUT|TEXTAREA/.test(f.tagName);if(ed&&f.closest('#alist')||st.mod==='list')syncRows();else if(ed){syncRows();for(const[i,k,p]of[['title',txKey(),'title'],['sub',txKey(),'sub']])if($(i)!==f&&$(i).value!==st.tx[k][p])$(i).value=st.tx[k][p];syncCong();}else syncUI();capUi();render();}
+function syncAll(){if(st.mod!=='list'){const ok=st.artists.some(a=>a.name.trim()||a.p);if(st.mod==='home'?ok:!items().L.some(x=>x.id===foc)){setMod('home');capUi();return;}}const f=document.activeElement,ed=f&&/INPUT|TEXTAREA/.test(f.tagName);if(ed&&f.closest('#alist')||st.mod==='list')syncRows();else if(ed){syncRows();for(const[i,k,p]of[['title',txKey(),'title'],['sub',txKey(),'sub']])if($(i)!==f&&$(i).value!==st.tx[k][p])$(i).value=st.tx[k][p];syncCong();stripUi();pageUi();}else syncUI();capUi();render();}
 $('csel').onchange=e=>chooseCong(e.target.value);
 function stepCong(d){const ids=st.artists.map(a=>a.id).concat('custom'),i=ids.indexOf(curCong().id);chooseCong(ids[(i+d+ids.length)%ids.length]);}
 $('cprev').onclick=()=>stepCong(-1);$('cnext').onclick=()=>stepCong(1);
@@ -917,44 +982,100 @@ function setName(s){return s.mod==='fin'?'finalist':s.mod==='semi'?(s.view==='bo
 function capFor(s){const x=st.ch==='x'?'x':'';return s.mod==='fin'?'fin'+x:s.mod==='semi'?'semi'+x:s.mod==='cong'?'ig':s.mod==='x'?'x':'';}
 function btn(t,c,f){const b=document.createElement('button');b.className=c;b.textContent=t;b.onclick=()=>f(b);return b;}
 function openSet(s){if(s.view)st.view=s.view;if(s.who)st.sel=s.who.id;if(s.mod==='cover'){Reel.R.show='cover';setSeg('showSeg','cover');setMod('reel');}else if(s.mod==='x'||s.mod==='cong'){st.shape=s.mod==='x'?'x':'story';setMod('cong');}else setMod(s.mod);scrollTo(0,0);}
-/* one card per artist, showing only what this channel needs */
 function mainOf(a){const c=st.ch||'ig';return{mod:c==='x'?'x':c==='tt'?'cover':'cong',who:a};}
 function clipOf(a){return a.clip?{url:Share.clipUrl(a.clip.path),by:a.clip.by,dur:a.clip.dur}:a.local?{blob:a.local.blob,by:'',dur:a.local.dur}:null;}
-/* home: one picture at a time, chosen from the row on top */
-let foc='';
-function items(){const A=st.artists.filter(a=>a.name.trim()||a.p),G=st.ch==='tt'?[]:POSTS.filter(s=>s.mod==='fin'||st.artists.some(a=>a.semi)).map(s=>({id:s.mod+(s.view||''),set:s,t:s.mod==='fin'?'Φιναλίστ':s.view==='both'?'Ημιτελικοί':s.view+'ος',n:s.mod==='fin'?String(st.artists.length):s.view==='both'?'1+2':s.view+'ος'}));return{A,L:[...G,...A.map(a=>({id:a.id,a,set:mainOf(a),t:a.name.trim().split(/\s+/)[0]||'?'}))]};}
-function curItem(L){return L.find(x=>x.id===foc)||L.find(x=>x.a)||L[0];}
-function go(id){foc=id;gallery(true);}
-function cardStates(){$('chPick').value=st.ch||'ig';const{A,L}=items();if(!A.length)return;const it=curItem(L),c=st.ch||'ig',a=it.a;for(const b of $('strip').children){const x=L.find(x=>x.id===b.dataset.id);if(!x)continue;const on=x.id===it.id;b.setAttribute('aria-selected',String(on));b.querySelector('i').textContent=x.a?(x.a.done&&x.a.done[c]?'✓':clipOf(x.a)?'▶':''):'';}
-  $('fName').textContent=a?a.name.trim()||'Χωρίς όνομα':it.set.cap;$('fSong').textContent=a&&a.song.trim()?`«${a.song.trim()}»`:'';$('fGet').textContent=!a?'Λήψη post':c==='x'?'Λήψη εικόνας':c==='tt'?'Λήψη cover':'Λήψη story';
-  $('fClip').hidden=$('fTick').hidden=!a;$('fCap').parentElement.style.gridTemplateColumns=a?'':'1fr';if(!a)return;const k=clipOf(a),w=Share.holder('clip:'+a.id),d=a.done&&a.done[c],n=A.filter(a=>a.done&&a.done[c]).length;
-  const f=$('fClip');f.className='sm'+(k?' ready':'');f.disabled=!!w&&!k;f.textContent=k?'▶ Δες το απόσπασμα':w?`Το ετοιμάζει: ${w}`:'Δημιουργία αποσπάσματος';
-  $('fDone').checked=!!d;$('fTick').classList.toggle('on',!!d);$('fDoneTxt').textContent=d?`Ανέβηκε στο ${CH[c]}${d.by?' από: '+d.by:''}${d.at?', '+new Date(d.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false}):''}`:`Το ανέβασα στο ${CH[c]} (έχουν ανέβει ${n} από ${A.length})`;}
-function gallery(now){clearTimeout(galT);const run=()=>{if(st.mod!=='home')return;const{A,L}=items();$('noNames').hidden=!!A.length;$('strip').hidden=$('focus').hidden=!A.length;if(!A.length)return;const it=curItem(L);foc=it.id;if(it.a)st.sel=it.a.id;
-    const box=$('strip'),have=new Map([...box.children].map(b=>[b.dataset.id,b]));const els=L.map(x=>{let b=have.get(x.id);if(!b){b=document.createElement('button');b.className='pz';b.dataset.id=x.id;b.setAttribute('role','option');b.innerHTML='<span class="av"></span><span class="t"></span>';b.onclick=()=>go(x.id);}
-      const av=b.firstChild,key=x.a?(x.a.p?x.a.p.img.src+(x.a.p.cut?'c':'')+st.pm:'-'+x.t[0]):x.n;b.lastChild.textContent=x.t;b.setAttribute('aria-label',x.a?x.a.name:x.set.cap);if(av.dataset.k!==key){av.dataset.k=key;av.textContent='';if(x.a&&x.a.p){const c=mk(112,112);thumb(c,x.a.p);av.append(c);}else av.append(x.a?x.t[0]:x.n);av.append(document.createElement('i'));}return b;});
-    if(els.length!==box.children.length||els.some((e,i)=>box.children[i]!==e))box.replaceChildren(...els);const sel=els[L.indexOf(it)];if(run.last!==it.id||now){run.last=it.id;const l=sel.offsetLeft-(box.clientWidth-sel.offsetWidth)/2;box.scrollTo({left:l,behavior:now===true&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});}
-    const[w,q]=sizeOf(it.set.mod),k=w>1200?.75:.62,c=$('big');if(c.width!==Math.round(w*k)||c.height!==Math.round(q*k)){c.width=Math.round(w*k);c.height=Math.round(q*k);}paint(c.getContext('2d'),it.set,k);$('bigBox').setAttribute('aria-label','Αλλαγή: '+(it.a?it.a.name:it.set.cap));cardStates();};
-  if(now===true)run();else galT=setTimeout(run,140);}
+/* the row on top: the group posts first, then one round picture per artist */
+let foc='',mat=false,edit=false,redo='',stripT=0;
+const PEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 0l.5.5a2.1 2.1 0 010 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>';
+function items(){const A=st.artists.filter(a=>a.name.trim()||a.p||a.id===foc),G=POSTS.map(s=>({id:s.mod+(s.view||''),set:s,t:s.mod==='fin'?'Φιναλίστ':s.view==='both'?'Ημιτελικοί':s.view+'ος ημιτ.',n:s.mod==='fin'?String(st.artists.length):s.view==='both'?'1+2':s.view+'ος'}));return{A,L:[...G,...A.map(a=>({id:a.id,a,t:a.name.trim().split(/\s+/)[0]||'Νέος'}))]};}
+function nowItem(){const{L}=items();return L.find(x=>x.id===foc)||L.find(x=>x.a)||L[0];}
+function go(id){if(foc!==id)edit=false;foc=id;openItem();scrollTo(0,0);}
+function openItem(){const it=nowItem();foc=it.id;mat=false;if(!it.a){if(it.set.view)st.view=it.set.view;seenReady(it.id);setMod(it.set.mod);return;}st.sel=it.a.id;setMod('art');}
+/* the large editor of one material */
+function openMat(k){const a=A0();if(!a)return;mat=true;st.sel=a.id;if(k==='clip'||k==='cover'){Reel.R.show=k==='clip'?'video':'cover';setSeg('showSeg',Reel.R.show);setMod('reel');}else{st.shape=k==='x'?'x':'story';setMod('cong');}scrollTo(0,0);}
+const A0=()=>st.artists.find(a=>a.id===foc);
+/* what is still missing before a group post is complete */
+const real=s=>/[\p{L}\p{N}]/u.test(s),short=l=>l.slice(0,3).map(a=>a.name.trim()||'χωρίς όνομα').join(', ')+(l.length>3?` και άλλοι ${l.length-3}`:'');
+const full=a=>real(a.name)&&real(a.song)&&!!a.p&&(st.pm!=='cut'||!!a.p.cut||!!a.p.bad);
+function stateOf(id){const all=st.artists,T=all.length,named=all.filter(a=>real(a.name)||a.p),semi=id!=='fin',k=id==='semi1'?1:id==='semi2'?2:0,out=[];const mine=!semi?named:k?all.filter(a=>a.semi===k):all.filter(a=>a.semi);
+  const nm=mine.filter(a=>!real(a.name)),sg=mine.filter(a=>!real(a.song)),ph=mine.filter(a=>!a.p),un=semi?T-all.filter(a=>a.semi).length:0;
+  if(!semi&&T-named.length)out.push(T-named.length===1?'Λείπει 1 καλλιτέχνης':`Λείπουν ${T-named.length} καλλιτέχνες`);if(un)out.push(un===T?'Περιμένουμε την κλήρωση':un===1?'Δεν έχει κληρωθεί ακόμα 1 καλλιτέχνης':`Δεν έχουν κληρωθεί ακόμα ${un} καλλιτέχνες`);
+  if(nm.length)out.push(nm.length===1?'Λείπει ένα όνομα':`Λείπουν ${nm.length} ονόματα`);if(sg.length)out.push(`Λείπει το τραγούδι από: ${short(sg)}`);if(ph.length)out.push(`Λείπει η φωτογραφία από: ${short(ph)}`);
+  const done=mine.filter(full).length,of=semi?(k?Math.max(1,mine.length+(un?Math.ceil(un/2):0)):T):T;return{ok:T>0&&!un&&mine.length>0&&done===mine.length&&(semi||mine.length===T),out,done,of};}
+const RK='evf-ready-v1',ready=(()=>{try{return JSON.parse(localStorage.getItem(RK)||'{}');}catch(e){return{};}})();
+function seenReady(id){if(stateOf(id).ok){ready[id]=1;try{localStorage.setItem(RK,JSON.stringify(ready));}catch(e){}}}
+function readyUi(){const b=$('ready');let f=null;for(const s of POSTS){const id=s.mod+(s.view||''),r=stateOf(id);if(!r.ok){if(ready[id]&&Share.on!==undefined&&st.artists.length){delete ready[id];try{localStorage.setItem(RK,JSON.stringify(ready));}catch(e){}}continue;}if(!ready[id]&&!f)f={id,s};}
+  b.hidden=!f||st.mod==='list'||st.mod==='home';if(f){b.dataset.id=f.id;b.firstChild.textContent=f.id==='fin'?`Έχουμε τα στοιχεία από όλους! Το post με τους ${st.artists.length} φιναλίστ είναι έτοιμο.`:f.id==='semiboth'?'Έχουμε τα στοιχεία από όλους! Το post με τους δύο ημιτελικούς είναι έτοιμο.':`Το post για τον ${f.s.view}ο ημιτελικό είναι έτοιμο.`;}}
+$('readyGo').onclick=()=>go($('ready').dataset.id);$('readyX').onclick=()=>{seenReady($('ready').dataset.id);readyUi();};
+function stripUi(now){clearTimeout(stripT);if(!now){stripT=setTimeout(()=>{stripUi(true);pageUi();},110);return;}
+  const box=$('strip');box.hidden=st.mod==='list'||st.mod==='home'||document.body.classList.contains('m-mat');if(box.hidden)return;const{L}=items(),it=nowItem(),c=st.ch||'ig',have=new Map([...box.children].map(b=>[b.dataset.id,b]));
+  const els=L.map(x=>{let b=have.get(x.id);if(!b){b=document.createElement('button');b.className='pz';b.dataset.id=x.id;b.setAttribute('role','option');b.innerHTML='<span class="av"></span><span class="t"></span>';b.onclick=()=>go(x.id);}
+    const av=b.firstChild,key=x.a?(x.a.p?x.a.p.img.src+(x.a.p.cut?'c':'')+st.pm:'-'+x.t[0]):x.n;b.lastChild.textContent=x.t;b.setAttribute('aria-label',x.a?x.a.name.trim()||'Νέος καλλιτέχνης':x.set.cap);if(av.dataset.k!==key){av.dataset.k=key;av.textContent='';if(x.a&&x.a.p){const c=mk(112,112);thumb(c,x.a.p);av.append(c);}else av.append(x.a?x.t[0]:x.n);av.append(document.createElement('i'));}
+    b.setAttribute('aria-selected',String(x.id===it.id));b.querySelector('i').textContent=x.a?(x.a.done&&x.a.done[c]?'✓':clipOf(x.a)?'▶':''):stateOf(x.id).ok?'✓':'';return b;});
+  if(els.length!==box.children.length||els.some((e,i)=>box.children[i]!==e))box.replaceChildren(...els);
+  if(stripUi.last!==it.id){stripUi.last=it.id;const sel=els[L.findIndex(x=>x.id===it.id)];box.scrollTo({left:sel.offsetLeft-(box.clientWidth-sel.offsetWidth)/2});}}
+/* everything around the picture; what shows depends on where we are */
+function pageUi(){const m=st.mod,list=m==='list',home=m==='home',B=document.body.classList;$('chPick').value=st.ch||'ig';$('art').hidden=m!=='art';readyUi();if(m==='art'){artUi();return;}$('mats').querySelectorAll('video').forEach(v=>v.pause());
+  const it=list||home?null:nowItem(),a=mat?A0():null,grp=it&&!mat;B.toggle('is-group',!!grp);$('pName').hidden=!it;if(it)$('pName').textContent=!a?it.set?it.set.cap:'':m==='reel'?(Reel.R.show==='video'?'Απόσπασμα':'Cover για το βίντεο'):st.shape==='x'?'Εικόνα για το X':'Story';
+  const host=grp?$('mainOpts'):$('moreBody');if($('titleStep').parentNode!==host)host.append($('titleStep'),$('datesRow'),$('numsRow'),$('colorStep'));
+  const vid=!!a&&m==='reel'&&Reel.R.show==='video',noVid=vid&&(!Reel.R.file||Reel.R.forId!==a.id);if(it)cv.hidden=noVid;$('meta').hidden=!it||vid;$('make').hidden=!noVid;
+  if(noVid){$('makeT').textContent='Διάλεξε το βίντεο ή τον ήχο';$('makeN').textContent='Μπορεί να είναι το βίντεο της εκπομπής ή ένα αρχείο ήχου. Μετά κόβεις το κομμάτι που θέλεις.';$('makeSame').hidden=!Reel.R.file;$('tl').hidden=true;}
+  B.toggle('has-tl',vid&&!$('tl').hidden);if(it){$('reelStep').hidden=!vid||noVid;$('vBox').hidden=true;$('reelMake').hidden=!vid||noVid;$('more').hidden=noVid;$('zoomGroup').hidden=noVid||(vid&&Reel.R.viz!=='audio');$('export').hidden=vid;}
+  $('fCap').hidden=!it||m==='reel';}
+/* one artist: who they are, their materials, and the group posts filling up */
+const MATS={story:{t:'Story',set:{mod:'cong'},cap:'ig',get:'Λήψη story'},x:{t:'Εικόνα για το X',set:{mod:'x'},cap:'x',get:'Λήψη εικόνας'},cover:{t:'Cover για το βίντεο',set:{mod:'cover'},get:'Λήψη cover'},clip:{t:'Απόσπασμα',get:'Λήψη βίντεο'}};
+const matsFor=c=>c==='x'?['x','clip']:c==='tt'?['clip','cover']:['story','clip','cover'];
+function artUi(){const a=A0();if(!a)return;const c=st.ch||'ig',tg=a.tags||{},ig=(tg.ig||'').trim(),P=$('prof');P.dataset.lock=a.id;
+  $('aName').textContent=a.name.trim()||'Νέος καλλιτέχνης';$('aSong').textContent=a.song.trim()?`«${a.song.trim()}»`:'Δεν έχει συμπληρωθεί το τραγούδι';$('aSong').classList.toggle('no',!a.song.trim());
+  const g=$('aIg'),hs=ig.split(/\s+/).filter(Boolean).map(t=>t.replace(/^@/,''));if(g.dataset.k!==ig){g.dataset.k=ig;g.replaceChildren();if(!hs.length)g.textContent='Δεν έχει συμπληρωθεί το Instagram';hs.forEach((t,i)=>{const l=document.createElement('a');l.textContent='@'+t;l.href='https://www.instagram.com/'+encodeURIComponent(t)+'/';l.target='_blank';l.rel='noopener noreferrer';if(i)g.append(' ');g.append(l);});}
+  const day=a.semi?st.tx['semi'+a.semi].sub.trim().toLowerCase():'';$('aSemi').textContent=a.semi?`${a.semi}ος ημιτελικός`+(day?`, ${day.replace('τριτη','Τρίτη').replace('πεμπτη','Πέμπτη').replace('φεβρουαριου','Φεβρουαρίου')}`:'')+(st.nums?`, θέση ${inSemi(a.semi).indexOf(a)+1}`:''):'Δεν έχει κληρωθεί ακόμα σε ημιτελικό';
+  const pk=a.p?a.p.img.src+(a.p.cut?'c':'')+st.pm:'',pb=$('aPic');if(pb.dataset.k!==pk||!pb.childNodes.length){pb.dataset.k=pk;pb.classList.toggle('has',!!a.p);if(a.p){const t=mk(208,208);thumb(t,a.p);pb.replaceChildren(t);}else pb.textContent='Προσθήκη φωτογραφίας';}
+  $('aEdit').setAttribute('aria-expanded',String(edit));$('infoStep').hidden=!edit;if(edit)infoUi(a);
+  const K=matsFor(c),box=$('mats');if(box.dataset.k!==a.id+K){box.dataset.k=a.id+K;box.replaceChildren(...K.map(k=>matCard(k,a)));}
+  [...box.children].forEach(e=>e.fill());
+  const d=a.done&&a.done[c],N=st.artists.filter(a=>a.name.trim()),n=N.filter(a=>a.done&&a.done[c]).length;$('fDone').checked=!!d;$('fTick').classList.toggle('on',!!d);
+  $('fDoneTxt').textContent=d?`Ανέβηκε στο ${CH[c]}${d.by?' από: '+d.by:''}${d.at?', '+new Date(d.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false}):''}`:`Το ανέβασα στο ${CH[c]} (έχουν ανέβει ${n} από ${N.length})`;
+  sumsUi();}
+function matCard(k,a){const M=MATS[k],e=document.createElement('article'),h=document.createElement('h4'),b=document.createElement('div'),acts=document.createElement('div');e.className='mat'+(k==='x'?' wide':'');e.dataset.k=k;h.textContent=M.t;b.className='box';acts.className='group';e.append(h,b,acts);h.textContent='';const ht=document.createElement('span');ht.textContent=M.t;h.append(ht);
+  const pen=btn('','pen',()=>{if(k==='clip'){redo=a.id;if(Reel.R.forId===a.id&&!Reel.R.file)Reel.R.forId='';}openMat(k);});pen.innerHTML=PEN;pen.setAttribute('aria-label','Επεξεργασία: '+M.t);
+  const make=()=>{if(k==='clip'){openMat('clip');if(!Reel.R.file)$('vfile').click();}else if(!heldBy(a))pick(a);};let was='';
+  e.fill=()=>{const has=k==='clip'?clipOf(a):a.p,w=k==='clip'?Share.holder('clip:'+a.id):'',src=k==='clip'&&has?(has.url?has.url+'#t=0.1':(a.local.url=a.local.url||URL.createObjectURL(has.blob))):'',key=has?'y'+src:'n'+w;
+    if(key!==was){was=key;if(has){const get=btn(M.get,'btn primary',()=>{if(k!=='clip'){exportSet({...M.set,who:a});return;}const q=clipOf(a);Reel.showVideo(q.blob||q.url,`sfg2027-reel-${slug(a.name)||'video'}.mp4`,a);$('fbsave').click();});
+        const cap=k==='clip'?btn('Αντιγραφή caption','sm',b=>copy(caption((st.ch||'ig')==='x'?'clipx':'clip',a),b)):M.cap?btn('Αντιγραφή caption','sm',b=>copy(caption(M.cap,a),b)):null;
+        if(k==='clip'){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.src=src;b.replaceChildren(v);h.append(pen);}else{const cn=k==='x'?mk(800,450):mk(486,864);cn.onclick=()=>openMat(k);cn.style.cursor='pointer';b.replaceChildren(cn);h.append(pen);}acts.replaceChildren(...[get,cap].filter(Boolean));}
+      else{const q=document.createElement('div'),t=document.createElement('span');q.className='none';t.textContent=w?`Το ετοιμάζει τώρα: ${w}`:k==='clip'?'Δεν υπάρχει ακόμα απόσπασμα':'Χρειάζεται φωτογραφία';q.append(t);if(!w)q.append(btn('Δημιούργησε','btn primary',make));b.replaceChildren(q);pen.remove();acts.replaceChildren();}}
+    if(has&&k!=='clip'){const cn=b.querySelector('canvas');paint(cn.getContext('2d'),{...M.set,who:a},cn.width/sizeOf(M.set.mod)[0]);}};return e;}
+function sumsUi(){const box=$('sums');if(!box.children.length)POSTS.forEach(s=>{const e=btn('','sum',()=>go(s.mod+(s.view||'')));e.innerHTML='<canvas width="216" height="270"></canvas><span><b></b><span></span><i class="pr"><i></i></i></span>';e.querySelector('.pr').style.display='block';e.querySelector('b').textContent=s.cap;box.append(e);});
+  POSTS.forEach((s,i)=>{const e=box.children[i],r=stateOf(s.mod+(s.view||''));e.classList.toggle('ok',r.ok);e.querySelector('span span').textContent=r.ok?'Είναι έτοιμο για ανέβασμα ✓':r.out.join('. ')+'.';e.querySelector('.pr i').style.width=Math.min(100,r.done/r.of*100)+'%';paint(e.firstChild.getContext('2d'),s,.2);});}
+/* a pasted link becomes the plain account name */
+function handle(v){const m=/(?:instagram\.com|(?:^|[/.])x\.com|twitter\.com|tiktok\.com)\/(?:_u\/)?@?([A-Za-z0-9._]+)/i.exec(v);if(!m)return v;if(/^(p|reel|reels|stories|explore|tv|share|i|status|video)$/i.test(m[1])){toast('Αυτός ο σύνδεσμος δεν οδηγεί σε προφίλ. Αντίγραψε τον σύνδεσμο από το προφίλ του καλλιτέχνη.');return'';}return'@'+m[1];}
+const tidy=v=>v.trim().split(/[\s,]+/).filter(Boolean).map(t=>t[0]==='@'?t:'@'+t).join(' ');
+const FI=[['iName',a=>a.name],['iSong',a=>a.song],['iTag',a=>(a.tags||{}).ig||''],['iTag2',a=>(a.tags||{})[st.ch||'ig']||''],['iGen',a=>genFor(a)]];
+function infoUi(a){const c=st.ch||'ig';for(const[i,f]of FI){const e=$(i),v=f(a);if(document.activeElement!==e&&e.value!==v)e.value=v;}$('iTag2L').hidden=c==='ig';$('iTag2L').firstChild.textContent=`${CH[c]} (όνομα χρήστη ή σύνδεσμος του προφίλ)`;$('iPhoto').textContent=a.p?'Αλλαγή φωτογραφίας':'Προσθήκη φωτογραφίας';setSeg('iSemi',a.semi);}
+{const put=(i,f)=>{$(i).oninput=e=>{const a=A0();if(!a)return;f(a,e.target.value,e.target);render();save();};};
+  put('iName',(a,v)=>{a.name=v;Share.typing(a.id,'name',v);if(!((a.tags||{}).gen||'').trim())$('iGen').value=genOf(v);});put('iSong',(a,v)=>{a.song=v;Share.typing(a.id,'song',v);});put('iGen',(a,v)=>{a.tags={...a.tags,gen:v};Share.typing(a.id,'tag.gen',v);});
+  for(const[i,ch]of[['iTag',()=>'ig'],['iTag2',()=>st.ch||'ig']]){const set=(a,v)=>{a.tags={...a.tags,[ch()]:v};Share.typing(a.id,'tag.'+ch(),v);};put(i,(a,v,e)=>{const q=/\.com\//i.test(v)?handle(v):v;if(q!==v)e.value=q;set(a,q.trim());});$(i).onblur=e=>{const a=A0();if(!a)return;const q=tidy(e.target.value);e.target.value=q;if(((a.tags||{})[ch()]||'')!==q){set(a,q);render();save();}};}
+  $('iGen').onblur=()=>{const a=A0();if(a)$('iGen').value=genFor(a);};[['iName','iSong'],['iSong','iTag']].forEach(([p,q])=>{$(p).onkeydown=e=>{if(e.key==='Enter')$(q).focus();};});
+  $('aEdit').innerHTML=PEN;$('aEdit').onclick=()=>{edit=!edit;pageUi();if(edit)$('iName').focus();else if(document.activeElement)document.activeElement.blur();};$('iOk').onclick=()=>{edit=false;document.activeElement.blur();pageUi();scrollTo(0,0);};
+  $('iPhoto').onclick=$('aPic').onclick=()=>{const a=A0();if(a&&!heldBy(a))pick(a);};seg('iSemi',v=>{const a=A0();if(a&&a.semi!==+v)setSemi(a,+v);setSeg('iSemi',a?a.semi:0);});
+  $('iDel').onclick=()=>{const b=$('iDel'),a=A0();if(!a||heldBy(a))return;if(b.dataset.sure!==a.id){b.dataset.sure=a.id;b.textContent='Θα διαγραφούν όλα τα στοιχεία και τα υλικά του. Πάτα ξανά για επιβεβαίωση.';setTimeout(()=>{b.dataset.sure='';b.textContent='Διαγραφή καλλιτέχνη';},4500);return;}
+    b.dataset.sure='';b.textContent='Διαγραφή καλλιτέχνη';st.artists.splice(st.artists.indexOf(a),1,artist());dropPhoto(a.id);foc='';edit=false;syncCong();setMod('home');save();};
+  $('makeB').onclick=()=>$('vfile').click();$('makeSame').onclick=()=>{const a=A0();if(!a)return;const r=Reel.R;r.forId=a.id;r.a=0;r.b=r.dur;syncUI();render();};
+  $('fDone').onchange=e=>{const a=A0(),c=st.ch||'ig',on=e.target.checked;if(!a)return;Share.mark(a,c,on);if(on&&!Share.on)a.done[c]={by:'',at:new Date().toISOString()};save();stripUi(true);pageUi();};
+  $('fCap').onclick=()=>copy(mat?caption(st.shape==='x'?'x':'ig',A0()):caption(capFor(nowItem().set)),$('fCap'));}
+function newArtist(){let a=st.artists.find(a=>!a.name.trim()&&!a.song.trim()&&!a.p&&!Share.holder(a.id));if(!a){if(st.artists.length>=30){toast('Η λίστα χωράει μέχρι 30 καλλιτέχνες.');return;}a=artist();st.artists.push(a);syncCount();save();}
+  foc=a.id;edit=true;openItem();scrollTo(0,0);$('iName').focus();}
+$('newA').onclick=$('goNew').onclick=newArtist;
 $('chPick').onchange=e=>$('chSeg').querySelector(`[data-v=${e.target.value}]`).click();
-const nowItem=()=>curItem(items().L);
-$('fGet').onclick=()=>exportSet(nowItem().set);$('fCap').onclick=()=>{const x=nowItem();copy(caption(x.a?(st.ch==='x'?'x':st.ch==='tt'?'clip':'ig'):capFor(x.set),x.a),$('fCap'));};$('fClip').onclick=()=>openClip(nowItem().a);
-$('fDone').onchange=e=>{const a=nowItem().a,c=st.ch||'ig',on=e.target.checked;Share.mark(a,c,on);if(on&&!Share.on)a.done[c]={by:'',at:new Date().toISOString()};save();cardStates();};
-function step(d){const{L}=items(),i=L.findIndex(x=>x.id===foc)+d;if(L[i])go(L[i].id);}
-{let sx=null,sy=0,sw=false;const b=$('bigBox');b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;sw=false;});b.addEventListener('pointermove',e=>{if(sx!==null&&!sw&&Math.abs(e.clientX-sx)>45&&Math.abs(e.clientX-sx)>Math.abs(e.clientY-sy)*1.4){sw=true;step(e.clientX<sx?1:-1);}});b.addEventListener('click',()=>{sx=null;if(!sw)openSet(nowItem().set);});}
-document.addEventListener('keydown',e=>{if(st.mod==='home'&&$('menu').hidden&&$('fallback').hidden&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);}});
 const menu=on=>{$('menu').hidden=!on;$('toMenu').setAttribute('aria-expanded',String(on));if(on){capUi();Share.head();}};$('toMenu').onclick=()=>menu(true);$('menuX').onclick=()=>menu(false);$('menu').onclick=e=>{if(e.target===$('menu'))menu(false);};
-function openClip(a){const k=clipOf(a);st.sel=a.id;if(!k){Reel.R.show='video';setSeg('showSeg','video');setMod('reel');scrollTo(0,0);return;}
-  Reel.showVideo(k.blob||k.url,`sfg2027-reel-${slug(a.name)||'video'}.mp4`,a);const r=$('fbredo');r.hidden=false;r.onclick=()=>{$('fbclose').click();Reel.R.show='video';setSeg('showSeg','video');setMod('reel');scrollTo(0,0);};}
 /* captions */
 let capK='';function capKeys(){return st.ch==='x'?['x','clipx','finx','semix']:st.ch==='tt'?['clip']:['ig','clip','fin','semi'];}
 function capUi(){const K=capKeys(),s=$('capSel');if(!K.includes(capK))capK=K[0];if(s.dataset.k!==K.join()){s.dataset.k=K.join();s.replaceChildren(...K.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=CAPN[k];return o;}));}s.value=capK;$('capBox').dataset.lock='cap.'+capK;
   if(document.activeElement!==$('capTxt'))$('capTxt').value=st.cap[capK];$('capHelp').textContent=/^(fin|semi)/.test(capK)?'Οι λέξεις μέσα σε αγκύλες συμπληρώνονται αυτόματα: {ΠΛΗΘΟΣ}, {ΛΙΣΤΑ}, {ΗΜΙΤΕΛΙΚΟΙ}.':'Οι λέξεις μέσα σε αγκύλες συμπληρώνονται αυτόματα για κάθε καλλιτέχνη. Μπορείς να χρησιμοποιήσεις: {ΟΝΟΜΑ}, {ΤΡΑΓΟΥΔΙ}, {ΟΝΟΜΑ ΚΕΦΑΛΑΙΑ}, {ΤΡΑΓΟΥΔΙ ΚΕΦΑΛΑΙΑ}, {ΤΟΥ/ΤΗΣ}, {TAG}, {ΠΛΗΘΟΣ}.';
   const x=/x$/.test(capK);$('capCount').hidden=!x;if(x){const L=/^(fin|semi)/.test(capK)?[null]:st.artists.filter(a=>a.name.trim());let m=0,w='';(L.length?L:[null]).forEach(a=>{const n=xLen(caption(capK,a));if(n>m){m=n;w=a?a.name.trim():'';}});$('capCount').textContent=`Το μεγαλύτερο caption${w?` (${w})`:''} έχει ${m} χαρακτήρες και το όριο του X είναι 280.${m>280?' Χρειάζεται να μικρύνεις λίγο το κείμενο.':''}`;$('capCount').className=m>280?'warn':'note';}Share.paint();}
 $('capSel').onchange=e=>{capK=e.target.value;capUi();};$('capTxt').oninput=e=>{st.cap[capK]=e.target.value;Share.typing('cap.'+capK,'v',e.target.value);save();capUi();};$('capReset').onclick=()=>{if(Share.holder('cap.'+capK))return;st.cap[capK]=CAPS()[capK];save();$('capTxt').value=st.cap[capK];capUi();};
-seg('chSeg',v=>{st.ch=v;save();$('alist').replaceChildren();buildList();capUi();render();});seg('gCh',v=>{st.ch=v;keep();setSeg('chSeg',v);});
-$('capGen').oninput=e=>{const a=curCong();a.tags={...a.tags,gen:e.target.value};Share.typing(a.id,'tag.gen',e.target.value);save();};$('capGen').onblur=()=>{$('capGen').value=genFor(curCong());};
-$('goList').onclick=$('toList').onclick=()=>{setMod('list');scrollTo(0,0);};$('listDone').onclick=()=>{setMod('home');scrollTo(0,0);};$('backBtn').onclick=()=>{if(st.mod==='home')return;setMod('home');scrollTo(0,0);};
+seg('chSeg',v=>{st.ch=v;save();$('alist').replaceChildren();buildList();capUi();if(st.mod!=='list')setMod('home');});seg('gCh',v=>{st.ch=v;keep();setSeg('chSeg',v);});
+$('goList').onclick=$('toList').onclick=()=>{menu(false);setMod('list');scrollTo(0,0);};$('listDone').onclick=()=>{setMod('home');scrollTo(0,0);};$('backBtn').onclick=()=>{if(st.mod==='home')return;setMod('home');scrollTo(0,0);};
 function saveErr(e){const c=e&&e.code;return c==='declined'?'Η λήψη ακυρώθηκε.':c==='rate_limited'?'Υπάρχει ήδη ένα ανοιχτό παράθυρο λήψης. Ολοκλήρωσέ το και δοκίμασε ξανά.':'Η λήψη δεν λειτουργεί σε αυτό το παράθυρο.';}
 $('exportAll').onclick=async()=>{const b=$('exportAll');b.disabled=true;try{const ext=st.fmt==='jpg'?'jpg':'png',jobs=[],c=st.ch||'ig';if(c!=='tt'){jobs.push({mod:'fin',n:'01-finalist'});
     if(st.artists.some(a=>a.semi))jobs.push({mod:'semi',view:'both',n:'02-imitelikoi'},{mod:'semi',view:'1',n:'03-imitelikos-1'},{mod:'semi',view:'2',n:'04-imitelikos-2'});}

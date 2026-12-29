@@ -85,7 +85,7 @@ function cover(c,A,preview){drawBack(c);const p=A.p,cut=p&&st.pm==='cut'&&p.cut,
 async function open(f){if(!f)return;if(R.busy){toast('Περίμενε να ολοκληρωθεί το προηγούμενο βίντεο.');return;}
   if(!/^(video|audio)\//.test(f.type)&&!/\.(mp4|mov|m4v|webm|mkv|mp3|m4a|wav|aac)$/i.test(f.name)){status('Αυτό το αρχείο δεν είναι βίντεο ή ήχος. Δοκίμασε με αρχείο MP4, MOV ή MP3.');return;}
   if(R.url)URL.revokeObjectURL(R.url);R.file=f;R.url=URL.createObjectURL(f);R.dur=0;R.lv=null;lvK='';R.hasA=R.hasV=true;R.still=null;if(R.cov==='frame'){R.cov='photo';setSeg('covSeg','photo');}
-  const v=R.v=document.createElement('video');v.playsInline=true;v.muted=false;v.preload='auto';v.src=R.url;v.setAttribute('playsinline','');v.volume=Math.min(1,R.gain);
+  R.forId=curCong().id;const v=R.v=document.createElement('video');v.playsInline=true;v.muted=false;v.preload='auto';v.src=R.url;v.setAttribute('playsinline','');v.volume=Math.min(1,R.gain);
   R.show='video';setSeg('showSeg','video');status('Ανοίγει το βίντεο…');ui();render();
   const ok=await new Promise(r=>{const t=setTimeout(()=>r(false),20000);v.onloadeddata=()=>{clearTimeout(t);r(true);};v.onerror=()=>{clearTimeout(t);r(false);};v.load();});
   if(v!==R.v)return;
@@ -158,8 +158,8 @@ async function run(){const btn=$('reelMake');if(R.busy){const k=R.busy;R.busy=nu
   const A=curCong(),shared=A!==st.custom&&Share.on;if(shared&&!await Share.claim('clip:'+A.id)){toast(`Αυτό το απόσπασμα το ετοιμάζει ήδη: ${Share.holder('clip:'+A.id)}`);return;}
   btn.textContent='Ακύρωση';btn.classList.add('ghosted');
   try{const r=await make();const name=`sfg2027-reel-${slug(r.who.name)||'video'}.mp4`;status(`Το βίντεο είναι έτοιμο (${(r.blob.size/1e6).toFixed(1).replace('.',',')}MB).${r.noAudio?' Δεν έχει ήχο, επειδή δεν είχε ούτε το αρχικό.':''}`);
-    if(r.who!==st.custom){r.who.local={blob:r.blob,dur:r.dur};}
-    showVideo(r.blob,name,r.who);
+    redo='';if(r.who!==st.custom){r.who.local={blob:r.blob,dur:r.dur};}
+    if(r.who===st.custom)showVideo(r.blob,name,r.who);else if(mat&&foc===r.who.id)setMod('home');else toast('Το απόσπασμα είναι έτοιμο.');
     if(shared)Share.sendClip(r.who,r.blob,r.dur);else render();}
   catch(e){if(/cancel/i.test(e&&(e.name+e.message))){status('Η δημιουργία του βίντεο ακυρώθηκε.');}else{console.error(e);status(WHY[e.message]||'Το βίντεο δεν ολοκληρώθηκε. Δοκίμασε ξανά ή διάλεξε μικρότερο απόσπασμα.');}if(shared)Share.free('clip:'+A.id);}
   finally{btn.textContent='Δημιουργία βίντεο';btn.classList.remove('ghosted');}}
@@ -171,7 +171,7 @@ function showVideo(src,name,A){const v=$('fbvid');lastBlob=src instanceof Blob?s
 /* ---------- controls ---------- */
 function ui(){const has=!!(R.file&&R.dur),v=R.show==='video';$('tl').hidden=!has||!v||st.mod!=='reel';$('vdrop').textContent='Πάτα εδώ για να προσθέσεις το βίντεο ή τον ήχο';$('vBox').hidden=!!R.file||!v;
   $('vidOpts').hidden=!has||!v;$('picOpts').hidden=R.viz==='audio';$('vizSeg').hidden=!v;setSeg('vizSeg',R.viz);$('vizSeg').children[0].disabled=!R.hasV;$('covOpts').hidden=v;$('reelMake').hidden=!v;$('reelMake').disabled=!has;$('covStill').hidden=!has;$('vz').value=R.z;$('vzOut').textContent=Math.round(R.z*100)+'%';$('vg').value=R.gain;$('vgOut').textContent=R.gain?Math.round(R.gain*100)+'%':'Σίγαση';
-  $('tNear').setAttribute('aria-pressed',String(R.near));if(has)trimUi();playUi();}
+  $('tNear').setAttribute('aria-pressed',String(R.near));if(has)trimUi();playUi();pageUi();}
 function init(){
   const pickV=()=>$('vfile').click(),d=$('vdrop');d.onclick=pickV;$('vAgain').onclick=pickV;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickV();}};$('vfile').onchange=e=>{const f=e.target.files[0];e.target.value='';open(f);};
   ['dragover','dragenter'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over');}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over');}));d.addEventListener('drop',e=>open(e.dataTransfer.files[0]));
