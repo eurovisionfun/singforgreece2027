@@ -17,7 +17,8 @@ const FLOW=[['wait','Αναμονή'],['reveal','Αποκάλυψη'],['vote','�
 const keyOf=s=>s.t+(FLOW.some(f=>f[0]===s.t)?':'+s.a:'');
 
 /* ---------- votes ---------- */
-function agg(q,m=5){const v=Object.values(D.votes[q]||{}),k=Array(m).fill(0);let s=0,n=0;for(const x of v)if(x>=1&&x<=m){k[x-1]++;s+=x;n++;}return{n,s,k};}
+let tot={};
+function agg(q,m=5){if(Net.CF){const g=tot[q]||{n:0,s:0,k:[]};return{n:g.n,s:g.s,k:Array.from({length:m},(_,i)=>g.k[i]||0)};}const v=Object.values(D.votes[q]||{}),k=Array(m).fill(0);let s=0,n=0;for(const x of v)if(x>=1&&x<=m){k[x-1]++;s+=x;n++;}return{n,s,k};}
 const ep=()=>D.ep?'~'+D.ep:'',qOf=s=>(s.t==='poll'?'p:'+D.poll.id:'a:'+s.a)+ep(),avg=id=>{const g=agg('a:'+id+ep());return g.n?g.s/g.n:0;};
 
 /* ---------- scenes ---------- */
@@ -44,7 +45,7 @@ const ready=s=>{if(FLOW.some(f=>f[0]===s.t)){const a=art(s.a);if(!a)return'Πρ�
 
 /* ---------- on air ---------- */
 const frames={pre:false,air:false};function toFrame(id,m){if(frames[id])$(id).contentWindow.postMessage({evfl:m},location.origin);}
-const both=m=>{if(idle)return;Net.send(m);toFrame('air',m);},CID=uid()+uid();
+const both=m=>{if(idle)return;Net.send(m);toFrame('air',m);},CID=Net.cid;
 const photoMsg=(id)=>{const b=D.photos[id];if(!b)return[];const z=90000,n=Math.ceil(b.length/z);return Array.from({length:n},(_,i)=>({t:'photo',id,i,n,b:b.slice(i*z,(i+1)*z)}));};
 const allowed=()=>{const s=live&&live.sc;return s?[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean):[];};
 const stateMsg=()=>{const q=live&&live.sc.q;return{t:'state',c:CID,ver:VER,now:Date.now(),pg:prog(),sc:live?live.sc:null,agg:q?{[q]:agg(q,live.sc.type==='poll'?live.sc.opts.length:5)}:{}};};
@@ -55,13 +56,17 @@ function goLive(s=sel){const w=ready(s);if(w){say(w);return;}const same=live&&li
   live={key:keyOf(s),s:{...s},sc};D.live=live;if(sc.photo)for(const m of photoMsg(sc.photo))both(m);pushState(true);save();paint();say(same?'Η αλλαγή βγήκε στον αέρα.':'');}
 function shut(on=false){if(!live||!live.sc.q)return;live.sc.on=on;delete live.sc.end;delete live.sc.len;pushState(true);save();paint();}
 every(400,()=>{if(live&&live.sc.end&&live.sc.on&&Date.now()>live.sc.end)shut();});every(4000,()=>pushState());
-let dirty=false;let other=0;function hear(m){if(!m||!m.t||idle)return;if(m.t==='state'){if(m.c&&m.c!==CID){if(Date.now()-other>20000)say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');other=Date.now();}return;}
+let dirty=false;let other=0,lvWas=-1,totWas='';
+/* what our server counted */
+function counted(m){$('viewers').textContent=m.n===1?'1 θεατής':m.n.toLocaleString('el-GR')+' θεατές';if(m.other&&Date.now()-other>20000){other=Date.now();say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');}
+  if(lvWas>=0&&m.lv>lvWas)toFrame('air',{t:'love',n:Math.min(14,m.lv-lvWas)});lvWas=m.lv;const j=JSON.stringify(m.tot);if(j===totWas)return;totWas=j;tot=m.tot;const s=live&&live.sc;if(s&&s.q)toFrame('air',{t:'agg',agg:{[s.q]:agg(s.q,s.type==='poll'?s.opts.length:5)}});votes();lists();if(sel.t==='board'||sel.t==='result')preview();}
+function hear(m){if(!m||!m.t||idle)return;if(m.t==='tot'){counted(m);return;}if(m.t==='lock'){lock(m.why);return;}if(m.t==='state'){if(m.c&&m.c!==CID){if(Date.now()-other>20000)say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');other=Date.now();}return;}
   if(m.t==='hi'){if(typeof m.d!=='string'||m.d.length>40)return;if(m.q&&m.v)hear({t:'vote',q:m.q,d:m.d,v:m.v});const nu=!seen.has(m.d)||!live||m.k!==live.sc.k;seen.set(m.d,Date.now());if(nu)pushState(Date.now()-lastState>250);count();}
   else if(m.t==='vote'){seen.set(m.d,Date.now());const s=live&&live.sc;if(!s||s.q!==m.q||!s.on||typeof m.d!=='string'||m.d.length>40)return;const max=s.type==='poll'?s.opts.length:5,v=Math.round(m.v);if(!(v>=1&&v<=max))return;const V=D.votes[m.q]=D.votes[m.q]||{};if(V[m.d]!==v){V[m.d]=v;dirty=true;}}
   else if(m.t==='need'){if(allowed().includes(m.id)&&Date.now()-(sent[m.id]||0)>1200){sent[m.id]=Date.now();photoMsg(m.id).forEach(x=>Net.send(x));}}
   else if(m.t==='love'){love+=Math.min(20,Math.max(1,m.n|0));}}
 const sent={};let love=0;every(800,()=>{if(dirty&&live&&live.sc.q){dirty=false;const q=live.sc.q;both({t:'agg',agg:{[q]:agg(q,live.sc.type==='poll'?live.sc.opts.length:5)}});save();votes();lists();}if(love){both({t:'love',n:love});love=0;}});
-function count(){const t=Date.now();for(const[k,v]of seen)if(t-v>21000)seen.delete(k);const n=seen.size;$('viewers').textContent=n===1?'1 θεατής':n+' θεατές';}every(3000,count);
+function count(){if(Net.CF)return;const t=Date.now();for(const[k,v]of seen)if(t-v>21000)seen.delete(k);const n=seen.size;$('viewers').textContent=n===1?'1 θεατής':n+' θεατές';}every(3000,count);
 
 /* ---------- preview ---------- */
 let pt=0,pk='';function preview(){clearTimeout(pt);pt=setTimeout(()=>{const s=scene(sel),q=s.q;if(s.type==='vote'||s.type==='poll')s.on=true;const j=JSON.stringify(s);if(j===pk)return;pk=j;s.k='p';for(const id of[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean))photoMsg(id).forEach(m=>toFrame('pre',m));toFrame('pre',{t:'state',now:Date.now(),pg:prog(),sc:s,agg:q?{[q]:agg(q,s.type==='poll'?s.opts.length:5)}:{}});},300);}
@@ -107,12 +112,16 @@ const url=()=>{const u=new URL('./',location.href);for(const k of['local','room'
 $('share').onclick=()=>{const q=qrcode(0,'M');q.addData(url());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});$('lnk').textContent=url();$('dlg').showModal();};$('cl').onclick=()=>$('dlg').close();$('cp').onclick=()=>navigator.clipboard.writeText(url()).then(()=>{$('cp').textContent='Αντιγράφηκε';setTimeout(()=>{$('cp').textContent='Αντιγραφή link';},1500);});
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open||e.ctrlKey||e.metaKey)return;if(FLOW[+e.key-1]&&art(sel.a)){sel={t:FLOW[+e.key-1][0],a:sel.a};paint();}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')goLive();});
 if(D.live&&(D.live.key.indexOf(':')<0||art(D.live.s.a))){live=D.live;if(live.sc.end&&Date.now()>live.sc.end){live.sc.on=false;delete live.sc.end;}}
+/* the code of the operator; it stays in this browser only */
+const KK='evfl-key';function lock(why){$('lock').hidden=false;$('lockMsg').textContent=why==='nokey'?'Ο server δεν έχει ακόμα κωδικό. Βάλε πρώτα το CONTROL_KEY στο Cloudflare.':why==='key'?'Ο κωδικός δεν είναι σωστός.':why==='net'?'Ο server δεν απαντάει. Δοκίμασε ξανά.':'';setTimeout(()=>$('code').focus(),50);}
+async function enter(k){const r=await Net.login(k);if(r===true){try{localStorage.setItem(KK,k);}catch(e){}$('lock').hidden=true;return true;}if(r===false)try{localStorage.removeItem(KK);}catch(e){}lock(r==='nokey'?'nokey':r===false?'key':'net');return false;}
+let opened=false;async function admit(){if(!Net.CF){boot();return;}$('lockForm').onsubmit=async e=>{e.preventDefault();const b=$('lockGo');b.disabled=true;if(await enter($('code').value.trim())){$('code').value='';if(!opened){opened=true;boot();}else pushState(true);}b.disabled=false;};let k='';try{k=localStorage.getItem(KK)||'';}catch(e){}if(!k){lock('');return;}if(await enter(k)){opened=true;boot();}}
 /* one control at a time in this browser: a second tab waits, or takes over */
-function boot(){$('pre').src='index.html?v=ac165b93&mon=pre'+(Net.LOCAL?'&local':'');$('air').src='index.html?v=ac165b93&mon=air'+(Net.LOCAL?'&local':'');paint();photosLoad();Net.open(hear,ok=>{up=ok;$('dot').classList.toggle('on',ok);$('net').textContent=ok?'Συνδεδεμένο':'Χωρίς σύνδεση, ξαναπροσπαθεί';if(ok)pushState(true);});}
+function boot(){$('pre').src='index.html?v=d3e6bfe8&mon=pre'+(Net.LOCAL?'&local':'');$('air').src='index.html?v=d3e6bfe8&mon=air'+(Net.LOCAL?'&local':'');paint();photosLoad();Net.open(hear,ok=>{up=ok;$('dot').classList.toggle('on',ok);$('net').textContent=ok?'Συνδεδεμένο':'Χωρίς σύνδεση, ξαναπροσπαθεί';if(ok&&!Net.CF)pushState(true);},'control');if(Net.CF)pushState(true);}
 function asleep(){idle=true;clearTimeout(saveT);$('busy').hidden=false;}
 $('mine').onclick=()=>{try{sessionStorage.setItem('evfl-take','1');}catch(e){}location.reload();};
 (async()=>{const name='evfl-control-'+Net.ROOM,hold=o=>new Promise(got=>{navigator.locks.request(name,o,l=>{got(!!l);return l?new Promise(()=>{}):0;}).catch(()=>{got(false);asleep();});});
-  if(!navigator.locks){boot();return;}let steal=false;try{steal=!!sessionStorage.getItem('evfl-take');sessionStorage.removeItem('evfl-take');}catch(e){}
-  if(steal){await hold({steal:true});boot();return;}for(let i=0;i<8;i++){if(await hold({ifAvailable:true})){boot();return;}await new Promise(r=>setTimeout(r,250));}asleep();})();
+  if(!navigator.locks){admit();return;}let steal=false;try{steal=!!sessionStorage.getItem('evfl-take');sessionStorage.removeItem('evfl-take');}catch(e){}
+  if(steal){await hold({steal:true});admit();return;}for(let i=0;i<8;i++){if(await hold({ifAvailable:true})){admit();return;}await new Promise(r=>setTimeout(r,250));}asleep();})();
 /* a newer upload of the page */
 if(VER)every(60000,async()=>{try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'}),j=await r.json();if(j.v&&j.v!==VER)$('fresh').hidden=false;}catch(e){}});$('fresh').onclick=()=>{flush();const u=new URL(location.href);u.searchParams.set('b',Date.now().toString(36));location.replace(u);};awake();

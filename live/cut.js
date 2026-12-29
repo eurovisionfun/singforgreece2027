@@ -1,5 +1,5 @@
 /* Background removal on the operator's own computer. It uses the model that is already in the team platform. */
-const Cut=(()=>{const BASE=new URL(new URLSearchParams(location.search).get('base')||'/singforgreece2027/',location.href).href,PARTS=11;
+const Cut=(()=>{const BASE=new URL(new URLSearchParams(location.search).get('base')||(Net.CF?'https://eurovisionfun.github.io/singforgreece2027/':'/singforgreece2027/'),location.href).href,PARTS=11;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;};
 function cleanMask(m){const n=1024,N=n*n,lab=new Int32Array(N),stack=new Int32Array(N),area=[0];let k=0;
   const flood=(seed,test)=>{k++;let sp=0,c=0;stack[sp++]=seed;lab[seed]=k;while(sp){const i=stack[--sp],x=i%n;c++;

@@ -1,0 +1,11 @@
+{
+  // Ο server της ζωντανής σελίδας. Ο κωδικός του control δεν γράφεται ποτέ εδώ: μπαίνει ως Secret με όνομα CONTROL_KEY.
+  "name": "singforgreece2027",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "assets": { "directory": "./live", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "SHOW", "class_name": "Show" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Show"] }],
+  "keep_vars": true
+}
