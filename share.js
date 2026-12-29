@@ -34,14 +34,14 @@ function cast(m){if(chan&&rt)chan.send({type:'broadcast',event:'m',payload:{...m
 let typeT=0,typeQ=null;function typing(k,f,v){if(!S.on)return;typeQ={t:'type',k,f,v};if(typeT)return;typeT=setTimeout(()=>{typeT=0;if(typeQ)cast(typeQ);typeQ=null;},110);}
 function hear(m){if(!m||m.c===S.client)return;
   if(m.t==='rev'){pull();return;}
-  if(m.t==='lock'){S.locks=S.locks.filter(l=>l.key!==m.k);if(m.on)S.locks.push({key:m.k,client:m.c,name:m.n});paint();if(!m.on)pull();return;}
+  if(m.t==='lock'){S.locks=S.locks.filter(l=>l.key!==m.k);if(m.on)S.locks.push({key:m.k,client:m.c,name:m.n});paint();if(!m.on)pull().then(changed);return;}
   if(m.t==='type'){if(S.mine.has(m.k))return;if(!other(m.k)){S.locks.push({key:m.k,client:m.c,name:m.n});paint();}const v=String(m.v).slice(0,2000);
     const a=st.artists.find(a=>a.id===m.k);if(a){if(m.f==='name'||m.f==='song')a[m.f]=v;else if(/^tag\./.test(m.f))a.tags={...a.tags,[m.f.slice(4)]:v};S.live.add(m.k);}
     else if(m.k.startsWith('tx.')&&st.tx[m.k.slice(3)]){st.tx[m.k.slice(3)][m.f==='sub'?'sub':'title']=v;S.live.add(m.k);}else if(m.k.startsWith('cap.')){st.cap[m.k.slice(4)]=v;S.live.add(m.k);}else return;
     fresh();}}
 async function live(){try{if(!window.supabase)await loadScript(new URL('supabase.js',location.href).href);sb=sb||window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});
     if(chan)sb.removeChannel(chan);chan=sb.channel('evf-'+S.topic,{config:{broadcast:{self:false,ack:false}}});chan.on('broadcast',{event:'m'},x=>hear(x.payload)).subscribe(s=>{rt=s==='SUBSCRIBED';if(rt)pull();plan();});}catch(e){console.warn('live',e);}}
-function plan(){clearTimeout(pollT);if(!S.on)return;pollT=setTimeout(async()=>{if(!document.hidden||S.mine.size)await pull();plan();},!S.online?5000:rt?9000:2500);}
+function plan(){clearTimeout(pollT);if(!S.on)return;pollT=setTimeout(async()=>{if(!document.hidden||S.mine.size){await pull();changed();}plan();},!S.online?5000:rt?9000:2500);}
 document.addEventListener('visibilitychange',()=>{if(!S.on)return;if(document.hidden)push();else pull();});addEventListener('online',()=>S.on&&pull());
 
 /* ---------- compare, send, receive ---------- */
