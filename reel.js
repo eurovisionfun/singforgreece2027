@@ -161,7 +161,7 @@ async function run(){const btn=$('reelMake');if(R.busy){const k=R.busy;R.busy=nu
   const A=curCong(),shared=A!==st.custom&&Share.on;if(shared&&!await Share.claim('clip:'+A.id)){toast(`Αυτό το απόσπασμα το ετοιμάζει ήδη: ${Share.holder('clip:'+A.id)}`);return;}
   btn.textContent='Ακύρωση';btn.classList.add('ghosted');
   try{const r=await make();const name=`sfg2027-reel-${slug(r.who.name)||'video'}.mp4`;status(`Το βίντεο είναι έτοιμο (${(r.blob.size/1e6).toFixed(1).replace('.',',')}MB).${r.noAudio?' Δεν έχει ήχο, επειδή δεν είχε ούτε το αρχικό.':''}`);
-    redo='';if(r.who!==st.custom){r.who.local={blob:r.blob,dur:r.dur};}
+    redo='';if(r.who!==st.custom){r.who.local={blob:r.blob,dur:r.dur,over:r.who.clip?r.who.clip.path:'',state:shared?'up':''};}
     if(r.who===st.custom)showVideo(r.blob,name,r.who);else if(mat&&foc===r.who.id)setMod('home');else toast('Το απόσπασμα είναι έτοιμο.');
     if(shared)Share.sendClip(r.who,r.blob,r.dur);else render();}
   catch(e){if(/cancel/i.test(e&&(e.name+e.message))){status('Η δημιουργία του βίντεο ακυρώθηκε.');}else{console.error(e);status(WHY[e.message]||'Το βίντεο δεν ολοκληρώθηκε. Δοκίμασε ξανά ή διάλεξε μικρότερο απόσπασμα.');}if(shared)Share.free('clip:'+A.id);}
