@@ -77,7 +77,7 @@ function merge(rows,sets){let ch=false;const moved=st.artists.some((a,i)=>S.srv[
   if(ch&&!moved)st.artists.sort((a,b)=>(S.srv[a.id]?S.srv[a.id].ord:99)-(S.srv[b.id]?S.srv[b.id].ord:99));
   const now=SETS();for(const k in sets){const mineDirty=S.sets[k]!==undefined&&!same(now[k],S.sets[k]);S.sets[k]=sets[k];if(!mineDirty||other(k)){putSet(k,sets[k]);ch=true;}}
   if(ch)keep();return ch;}
-function putSet(k,v){if(k==='look'){for(const f of['hue','bd','nums','tag','pm'])if(v[f]!==undefined)st[f]=v[f];}else if(k.startsWith('tx.')&&st.tx[k.slice(3)])Object.assign(st.tx[k.slice(3)],{title:String(v.title||''),sub:String(v.sub||'')});else if(k.startsWith('cap.'))st.cap[k.slice(4)]=String(v);}
+function putSet(k,v){if(k==='look'){for(const f of['hue','bd','nums','tag','pm'])if(v[f]!==undefined)st[f]=v[f];}else if(k.startsWith('tx.')&&st.tx[k.slice(3)])Object.assign(st.tx[k.slice(3)],{title:String(v.title||''),sub:String(v.sub||'').replace(' ΦΕΒΡΟΥΑΡΙΟΥ · ΘΕΣΣΑΛΟΝΙΚΗ',' ΦΕΒΡΟΥΑΡΙΟΥ')});else if(k.startsWith('cap.'))st.cap[k.slice(4)]=String(v);}
 function restore(k){const a=st.artists.find(a=>a.id===k);if(a&&S.srv[k])setRow(a,S.srv[k],true);else if(S.sets[k]!==undefined)putSet(k,S.sets[k]);keep();fresh();}
 let freshT=0;function fresh(){clearTimeout(freshT);freshT=setTimeout(()=>{syncAll();paint();},40);}
 
