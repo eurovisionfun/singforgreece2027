@@ -770,7 +770,7 @@ function heartAt(c,x,y,s,turn,k){c.save();c.translate(x,y);c.rotate(turn);c.save
   c.restore();}
 /* the lime badge with the visualizer's hearts; the same one everywhere. left: x is the edge, otherwise the centre */
 function badge(c,text,x,cy,n,left){const tw=textW(c,text,800,n),h=n*1.5,big=h*1.12,L=big*.62,w=L+tw+n*.62,x0=left?x+big*.42:x-w/2+big*.16;c.save();c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;c.fillStyle=LIME;rr(c,x0,cy-h/2,w,h,h/2);c.fill();noGlow(c);
-  font(c,800,n);c.fillStyle=rel('#1a0548');c.textAlign='left';c.textBaseline='middle';c.fillText(text,x0+L,cy+n*.05);heartAt(c,x0+big*.06,cy-h*.04,big*1.08,-.24,5);heartAt(c,x0+w-h*.12,cy+h*.42,big*.44,.26,3);c.restore();return h;}
+  font(c,800,n);c.fillStyle=rel('#1a0548');c.textAlign='left';c.textBaseline='middle';c.fillText(text,x0+L,cy+n*.05);badge.at=[[x0+big*.06,cy-h*.04,big*1.08,-.24,5],[x0+w-h*.12,cy+h*.42,big*.44,.26,3]];if(!badge.bare)badge.at.forEach(p=>heartAt(c,...p));c.restore();return h;}
 function congrats(c,A,y,max,[S,N,G]){const song=A.song.trim(),nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',tl=st.tx.cong.title.split('\n').map(s=>up(s.trim())).filter(Boolean).slice(0,2),drop=()=>{c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;};
   c.save();c.textAlign='center';drop();if(song){const f=fitText(c,'«'+song+'»',700,G,28,max-40,false);font(c,700,f.s);c.fillStyle='#fff';c.fillText(f.lines[0],W/2,y);y-=f.s*1.7;}
   let n=N;while(n>36&&textW(c,nm,800,n)>max-190)n-=1;const h=n*1.5,cy=y-h/2+8;badge(c,nm,W/2,cy,n);
