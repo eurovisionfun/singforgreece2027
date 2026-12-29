@@ -1,127 +1,1203 @@
-const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>Math.random().toString(36).slice(2,9),num=v=>v.toFixed(1).replace('.',','),ord=n=>n===20?'20ή':n+'η';
+const $ = (i) => document.getElementById(i),
+  esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]),
+  uid = () => Math.random().toString(36).slice(2, 9),
+  num = (v) => v.toFixed(1).replace('.', ','),
+  ord = (n) => (n === 20 ? '20ή' : n + 'η');
 /* ---------- what the operator prepares; it never leaves this computer until it goes on air ---------- */
-const KEY='evfl-control',read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};let D=read(KEY)||read(KEY+'-safe');
-const demo=()=>({arts:[['Άννα Δοκιμή','Πρώτο τραγούδι'],['Νίκος Δείγμα','Μια νύχτα τεστ'],['The Demo Band','Second Song']].map(([name,song])=>({id:uid(),name,song,photo:'',cut:false,semi:0})),photos:{},votes:{},txt:{},total:20,poll:{id:uid(),text:'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;',opts:['Ο πρώτος','Ο δεύτερος','Είναι ισάξιοι']},news:{q:'',items:[],off:[]},social:{url:'',text:'Δες το απόσπασμα που ανέβασε η ομάδα μας'},msg:{text:'Επιστρέφουμε σε λίγο',sub:'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.',until:''}});
-D=D?{...demo(),...D}:demo();if(D.ver!==2){D.txt={};D.live=null;D.ver=2;}D.out=D.out||[];D.ep=D.ep||0;
+const KEY = 'evfl-control',
+  read = (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || 'null');
+    } catch (e) {
+      return null;
+    }
+  };
+let D = read(KEY) || read(KEY + '-safe');
+const demo = () => ({
+  arts: [
+    ['Άννα Δοκιμή', 'Πρώτο τραγούδι'],
+    ['Νίκος Δείγμα', 'Μια νύχτα τεστ'],
+    ['The Demo Band', 'Second Song'],
+  ].map(([name, song]) => ({ id: uid(), name, song, photo: '', cut: false, semi: 0 })),
+  photos: {},
+  votes: {},
+  txt: {},
+  total: 20,
+  poll: { id: uid(), text: 'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;', opts: ['Ο πρώτος', 'Ο δεύτερος', 'Είναι ισάξιοι'] },
+  news: { q: '', items: [], off: [] },
+  social: { url: '', text: 'Δες το απόσπασμα που ανέβασε η ομάδα μας' },
+  msg: { text: 'Επιστρέφουμε σε λίγο', sub: 'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.', until: '' },
+});
+D = D ? { ...demo(), ...D } : demo();
+if (D.ver !== 2) {
+  D.txt = {};
+  D.live = null;
+  D.ver = 2;
+}
+D.out = D.out || [];
+D.ep = D.ep || 0;
 /* saving: texts and votes in localStorage a moment after the change, photos in their own database so they never fill it */
-let idle=false,saveT=0,phReady=false,phDb=null;const stored=new Set();
-const flush=()=>{clearTimeout(saveT);saveT=0;if(idle)return;try{localStorage.setItem(KEY,JSON.stringify(phDb||!phReady?{...D,photos:undefined}:D));}catch(e){say('Ο χώρος αυτού του browser γέμισε. Αφαίρεσε κάποιες φωτογραφίες.');}photosSave();},save=()=>{if(!saveT)saveT=setTimeout(flush,250);};
-addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
-const tx=(m,f)=>new Promise((ok,no)=>{const t=phDb.transaction('ph',m),r=f(t.objectStore('ph'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error);});
-function photosSave(){if(!phDb||!phReady)return;for(const id in D.photos)if(!stored.has(id)){stored.add(id);tx('readwrite',s=>s.put(D.photos[id],id)).catch(e=>{stored.delete(id);console.warn('photo',e);say('Μια φωτογραφία δεν αποθηκεύτηκε. Θα χαθεί αν ανανεώσεις τη σελίδα.');});}for(const id of[...stored])if(!D.photos[id]){stored.delete(id);tx('readwrite',s=>s.delete(id)).catch(()=>{});}}
-async function photosLoad(){const had={...(D.photos||{})};D.photos=had;try{phDb=await new Promise((ok,no)=>{const r=indexedDB.open('evfl-photos-'+Net.ROOM,1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);setTimeout(()=>no(new Error('slow')),4000);});const ids=await tx('readonly',s=>s.getAllKeys()),vals=await tx('readonly',s=>s.getAll());ids.forEach((id,i)=>{stored.add(id);if(D.arts.some(a=>a.photo===id))D.photos[id]=vals[i];});}catch(e){console.warn('photos',e);phDb=null;}
-  phReady=true;save();paint();pk='';preview();if(live)allowed().forEach(p=>photoMsg(p).forEach(both));try{localStorage.setItem(KEY+'-safe',JSON.stringify({...D,photos:undefined}));navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}}
-let sel={t:'wait',a:D.arts[0]&&D.arts[0].id},live=null,take=0,seen=new Map(),up=false,fileFor=null;const NOW=Date.now();
-const art=id=>D.arts.find(a=>a.id===id),say=t=>{$('msg').textContent=t||'';clearTimeout(say.t);if(t)say.t=setTimeout(()=>{$('msg').textContent='';},9000);};
-const FLOW=[['wait','Αναμονή'],['reveal','Αποκάλυψη'],['vote','Ψηφοφορία'],['result','Μέσος όρος']],GEN=[['board','Scoreboard'],['poll','Ερώτηση'],['semis','Ημιτελικοί'],['news','Άρθρα'],['social','Social'],['msg','Μήνυμα']];
-const keyOf=s=>s.t+(FLOW.some(f=>f[0]===s.t)?':'+s.a:'');
+let idle = false,
+  saveT = 0,
+  phReady = false,
+  phDb = null;
+const stored = new Set();
+const flush = () => {
+    clearTimeout(saveT);
+    saveT = 0;
+    if (idle) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(phDb || !phReady ? { ...D, photos: undefined } : D));
+    } catch (e) {
+      say('Ο χώρος αυτού του browser γέμισε. Αφαίρεσε κάποιες φωτογραφίες.');
+    }
+    photosSave();
+  },
+  save = () => {
+    if (!saveT) saveT = setTimeout(flush, 250);
+  };
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flush();
+});
+const tx = (m, f) =>
+  new Promise((ok, no) => {
+    const t = phDb.transaction('ph', m),
+      r = f(t.objectStore('ph'));
+    t.oncomplete = () => ok(r && r.result);
+    t.onerror = t.onabort = () => no(t.error);
+  });
+function photosSave() {
+  if (!phDb || !phReady) return;
+  for (const id in D.photos)
+    if (!stored.has(id)) {
+      stored.add(id);
+      tx('readwrite', (s) => s.put(D.photos[id], id)).catch((e) => {
+        stored.delete(id);
+        console.warn('photo', e);
+        say('Μια φωτογραφία δεν αποθηκεύτηκε. Θα χαθεί αν ανανεώσεις τη σελίδα.');
+      });
+    }
+  for (const id of [...stored])
+    if (!D.photos[id]) {
+      stored.delete(id);
+      tx('readwrite', (s) => s.delete(id)).catch(() => {});
+    }
+}
+async function photosLoad() {
+  const had = { ...(D.photos || {}) };
+  D.photos = had;
+  try {
+    phDb = await new Promise((ok, no) => {
+      const r = indexedDB.open('evfl-photos-' + Net.ROOM, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('ph');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+      setTimeout(() => no(new Error('slow')), 4000);
+    });
+    const ids = await tx('readonly', (s) => s.getAllKeys()),
+      vals = await tx('readonly', (s) => s.getAll());
+    ids.forEach((id, i) => {
+      stored.add(id);
+      if (D.arts.some((a) => a.photo === id)) D.photos[id] = vals[i];
+    });
+  } catch (e) {
+    console.warn('photos', e);
+    phDb = null;
+  }
+  phReady = true;
+  save();
+  paint();
+  pk = '';
+  preview();
+  if (live) allowed().forEach((p) => photoMsg(p).forEach(both));
+  try {
+    localStorage.setItem(KEY + '-safe', JSON.stringify({ ...D, photos: undefined }));
+    navigator.storage && navigator.storage.persist && navigator.storage.persist();
+  } catch (e) {}
+}
+let sel = { t: 'wait', a: D.arts[0] && D.arts[0].id },
+  live = null,
+  take = 0,
+  seen = new Map(),
+  up = false,
+  fileFor = null;
+const NOW = Date.now();
+const art = (id) => D.arts.find((a) => a.id === id),
+  say = (t) => {
+    $('msg').textContent = t || '';
+    clearTimeout(say.t);
+    if (t)
+      say.t = setTimeout(() => {
+        $('msg').textContent = '';
+      }, 9000);
+  };
+const FLOW = [
+    ['wait', 'Αναμονή'],
+    ['reveal', 'Αποκάλυψη'],
+    ['vote', 'Ψηφοφορία'],
+    ['result', 'Μέσος όρος'],
+  ],
+  GEN = [
+    ['board', 'Scoreboard'],
+    ['poll', 'Ερώτηση'],
+    ['semis', 'Ημιτελικοί'],
+    ['news', 'Άρθρα'],
+    ['social', 'Social'],
+    ['msg', 'Μήνυμα'],
+  ];
+const keyOf = (s) => s.t + (FLOW.some((f) => f[0] === s.t) ? ':' + s.a : '');
 
 /* ---------- votes ---------- */
-let tot={};
-function agg(q,m=5){if(Net.CF){const g=tot[q]||{n:0,s:0,k:[]};return{n:g.n,s:g.s,k:Array.from({length:m},(_,i)=>g.k[i]||0)};}const v=Object.values(D.votes[q]||{}),k=Array(m).fill(0);let s=0,n=0;for(const x of v)if(x>=1&&x<=m){k[x-1]++;s+=x;n++;}return{n,s,k};}
-const ep=()=>D.ep?'~'+D.ep:'',qOf=s=>(s.t==='poll'?'p:'+D.poll.id:'a:'+s.a)+ep(),avg=id=>{const g=agg('a:'+id+ep());return g.n?g.s/g.n:0;};
+let tot = {};
+function agg(q, m = 5) {
+  if (Net.CF) {
+    const g = tot[q] || { n: 0, s: 0, k: [] };
+    return { n: g.n, s: g.s, k: Array.from({ length: m }, (_, i) => g.k[i] || 0) };
+  }
+  const v = Object.values(D.votes[q] || {}),
+    k = Array(m).fill(0);
+  let s = 0,
+    n = 0;
+  for (const x of v)
+    if (x >= 1 && x <= m) {
+      k[x - 1]++;
+      s += x;
+      n++;
+    }
+  return { n, s, k };
+}
+const ep = () => (D.ep ? '~' + D.ep : ''),
+  qOf = (s) => (s.t === 'poll' ? 'p:' + D.poll.id : 'a:' + s.a) + ep(),
+  avg = (id) => {
+    const g = agg('a:' + id + ep());
+    return g.n ? g.s / g.n : 0;
+  };
 
 /* ---------- scenes ---------- */
-function defText(s){const a=art(s.a),n=a?D.arts.indexOf(a)+1:0;return{wait:()=>`Αναμένουμε την ανακοίνωση του επόμενου καλλιτέχνη, που παίρνει την ${ord(n)} θέση στους ημιτελικούς του Sing for Greece 2027`,reveal:()=>'Το επόμενο όνομα του Sing for Greece 2027 είναι…',vote:()=>'Πόσες καρδιές δίνετε;',result:()=>'Η γνώμη του κοινού μας',board:()=>'Η κατάταξη του κοινού',poll:()=>D.poll.text}[s.t]?.()||'';}
-const textOf=s=>D.txt[keyOf(s)]??defText(s);
-function scene(s){const a=art(s.a),ph=a&&a.photo?{photo:a.photo,cut:a.cut}:{},id=a?{n:D.arts.indexOf(a)+1,name:a.name.trim(),song:a.song.trim()}:{},x=textOf(s);switch(s.t){
-  case'wait':return{type:'wait',n:D.arts.indexOf(a)+1,of:D.total,text:x};
-  case'reveal':return{type:'reveal',n:D.arts.indexOf(a)+1,name:a.name.trim()||'Όνομα',song:a.song.trim(),pre:x,...ph};
-  case'vote':return{type:'vote',q:qOf(s),text:x,on:true,...id,...ph};
-  case'result':return{type:'result',q:qOf(s),text:x,...id,...ph};
-  case'board':return{type:'board',text:x,rows:D.arts.map(a=>({id:a.id,cut:!!a.cut,name:a.name.trim(),song:a.song.trim(),v:avg(a.id),n:agg('a:'+a.id+ep()).n,photo:a.photo||''})).filter(r=>r.n).sort((p,q)=>q.v-p.v||q.n-p.n)};
-  case'poll':return{type:'poll',q:qOf(s),text:x,opts:D.poll.opts.map(o=>o.trim()).filter(Boolean),on:true};
-  case'semis':return{type:'semis',s1:D.arts.filter(a=>a.semi===1).sort((p,q)=>(p.so||99)-(q.so||99)).map(a=>a.name.trim()),s2:D.arts.filter(a=>a.semi===2).sort((p,q)=>(p.so||99)-(q.so||99)).map(a=>a.name.trim())};
-  case'news':return{type:'news',items:D.news.items.filter(i=>!D.news.off.includes(i.u)).slice(0,5)};
-  case'social':{const e=embed(D.social.url);return e?{type:'social',text:D.social.text,...e}:{type:'msg',text:'Επικόλλησε ένα link',sub:'Instagram, X, TikTok ή YouTube'};}
-  default:{const u=D.msg.until?untilOf(D.msg.until):0;return{type:'msg',text:D.msg.text,sub:D.msg.sub,...(u?{until:u}:{})};}}}
-function untilOf(t){const v=new Date(t).getTime();return v>Date.now()?v:0;}
-function embed(u){u=(u||'').trim();let m;if(m=u.match(/instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)/i)){const r=/^reel/i.test(m[1]);return{src:`https://www.instagram.com/${r?'reel':'p'}/${m[2]}/embed/`,url:u,site:'Instagram',ar:r?'9/15.6':'4/5.7'};}
-  if(m=u.match(/(?:twitter|x)\.com\/\w+\/status\/(\d+)/i))return{src:`https://platform.twitter.com/embed/Tweet.html?id=${m[1]}&theme=light&lang=el&dnt=true`,url:u,site:'X',ar:'3/4.4'};
-  if(m=u.match(/tiktok\.com\/.*\/video\/(\d+)/i))return{src:`https://www.tiktok.com/player/v1/${m[1]}?rel=0&description=0`,url:u,site:'TikTok',ar:'9/16'};
-  if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/i))return{src:`https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1`,url:u,site:'YouTube',ar:/shorts\//.test(u)?'9/16':'16/9'};return null;}
-const ready=s=>{if(FLOW.some(f=>f[0]===s.t)){const a=art(s.a);if(!a)return'Πρόσθεσε πρώτα έναν καλλιτέχνη.';if(s.t!=='wait'&&!a.name.trim())return'Γράψε πρώτα το όνομα του καλλιτέχνη.';if(s.t==='result'&&!agg(qOf(s)).n)return'Δεν υπάρχουν ακόμα ψήφοι για αυτόν τον καλλιτέχνη.';}
-  if(s.t==='board'&&!scene(s).rows.length)return'Δεν υπάρχουν ακόμα ψήφοι για να βγει κατάταξη.';if(s.t==='poll'&&scene(s).opts.length<2)return'Γράψε τουλάχιστον δύο απαντήσεις.';if(s.t==='news'&&!scene(s).items.length)return'Φόρτωσε πρώτα τα άρθρα.';if(s.t==='social'&&!embed(D.social.url))return'Αυτό το link δεν αναγνωρίζεται. Αντίγραψέ το από την ίδια την ανάρτηση (όχι σύντομο link).';return'';};
+function defText(s) {
+  const a = art(s.a),
+    n = a ? D.arts.indexOf(a) + 1 : 0;
+  return (
+    {
+      wait: () =>
+        `Αναμένουμε την ανακοίνωση του επόμενου καλλιτέχνη, που παίρνει την ${ord(n)} θέση στους ημιτελικούς του Sing for Greece 2027`,
+      reveal: () => 'Το επόμενο όνομα του Sing for Greece 2027 είναι…',
+      vote: () => 'Πόσες καρδιές δίνετε;',
+      result: () => 'Η γνώμη του κοινού μας',
+      board: () => 'Η κατάταξη του κοινού',
+      poll: () => D.poll.text,
+    }[s.t]?.() || ''
+  );
+}
+const textOf = (s) => D.txt[keyOf(s)] ?? defText(s);
+function scene(s) {
+  const a = art(s.a),
+    ph = a && a.photo ? { photo: a.photo, cut: a.cut } : {},
+    id = a ? { n: D.arts.indexOf(a) + 1, name: a.name.trim(), song: a.song.trim() } : {},
+    x = textOf(s);
+  switch (s.t) {
+    case 'wait':
+      return { type: 'wait', n: D.arts.indexOf(a) + 1, of: D.total, text: x };
+    case 'reveal':
+      return { type: 'reveal', n: D.arts.indexOf(a) + 1, name: a.name.trim() || 'Όνομα', song: a.song.trim(), pre: x, ...ph };
+    case 'vote':
+      return { type: 'vote', q: qOf(s), text: x, on: true, ...id, ...ph };
+    case 'result':
+      return { type: 'result', q: qOf(s), text: x, ...id, ...ph };
+    case 'board':
+      return {
+        type: 'board',
+        text: x,
+        rows: D.arts
+          .map((a) => ({
+            id: a.id,
+            cut: !!a.cut,
+            name: a.name.trim(),
+            song: a.song.trim(),
+            v: avg(a.id),
+            n: agg('a:' + a.id + ep()).n,
+            photo: a.photo || '',
+          }))
+          .filter((r) => r.n)
+          .sort((p, q) => q.v - p.v || q.n - p.n),
+      };
+    case 'poll':
+      return { type: 'poll', q: qOf(s), text: x, opts: D.poll.opts.map((o) => o.trim()).filter(Boolean), on: true };
+    case 'semis':
+      return {
+        type: 'semis',
+        s1: D.arts
+          .filter((a) => a.semi === 1)
+          .sort((p, q) => (p.so || 99) - (q.so || 99))
+          .map((a) => a.name.trim()),
+        s2: D.arts
+          .filter((a) => a.semi === 2)
+          .sort((p, q) => (p.so || 99) - (q.so || 99))
+          .map((a) => a.name.trim()),
+      };
+    case 'news':
+      return { type: 'news', items: D.news.items.filter((i) => !D.news.off.includes(i.u)).slice(0, 5) };
+    case 'social': {
+      const e = embed(D.social.url);
+      return e
+        ? { type: 'social', text: D.social.text, ...e }
+        : { type: 'msg', text: 'Επικόλλησε ένα link', sub: 'Instagram, X, TikTok ή YouTube' };
+    }
+    default: {
+      const u = D.msg.until ? untilOf(D.msg.until) : 0;
+      return { type: 'msg', text: D.msg.text, sub: D.msg.sub, ...(u ? { until: u } : {}) };
+    }
+  }
+}
+function untilOf(t) {
+  const v = new Date(t).getTime();
+  return v > Date.now() ? v : 0;
+}
+function embed(u) {
+  u = (u || '').trim();
+  let m;
+  if ((m = u.match(/instagram\.com\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)/i))) {
+    const r = /^reel/i.test(m[1]);
+    return { src: `https://www.instagram.com/${r ? 'reel' : 'p'}/${m[2]}/embed/`, url: u, site: 'Instagram', ar: r ? '9/15.6' : '4/5.7' };
+  }
+  if ((m = u.match(/(?:twitter|x)\.com\/\w+\/status\/(\d+)/i)))
+    return { src: `https://platform.twitter.com/embed/Tweet.html?id=${m[1]}&theme=light&lang=el&dnt=true`, url: u, site: 'X', ar: '3/4.4' };
+  if ((m = u.match(/tiktok\.com\/.*\/video\/(\d+)/i)))
+    return { src: `https://www.tiktok.com/player/v1/${m[1]}?rel=0&description=0`, url: u, site: 'TikTok', ar: '9/16' };
+  if ((m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/i)))
+    return {
+      src: `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1`,
+      url: u,
+      site: 'YouTube',
+      ar: /shorts\//.test(u) ? '9/16' : '16/9',
+    };
+  return null;
+}
+const ready = (s) => {
+  if (FLOW.some((f) => f[0] === s.t)) {
+    const a = art(s.a);
+    if (!a) return 'Πρόσθεσε πρώτα έναν καλλιτέχνη.';
+    if (s.t !== 'wait' && !a.name.trim()) return 'Γράψε πρώτα το όνομα του καλλιτέχνη.';
+    if (s.t === 'result' && !agg(qOf(s)).n) return 'Δεν υπάρχουν ακόμα ψήφοι για αυτόν τον καλλιτέχνη.';
+  }
+  if (s.t === 'board' && !scene(s).rows.length) return 'Δεν υπάρχουν ακόμα ψήφοι για να βγει κατάταξη.';
+  if (s.t === 'poll' && scene(s).opts.length < 2) return 'Γράψε τουλάχιστον δύο απαντήσεις.';
+  if (s.t === 'news' && !scene(s).items.length) return 'Φόρτωσε πρώτα τα άρθρα.';
+  if (s.t === 'social' && !embed(D.social.url))
+    return 'Αυτό το link δεν αναγνωρίζεται. Αντίγραψέ το από την ίδια την ανάρτηση (όχι σύντομο link).';
+  return '';
+};
 
 /* ---------- on air ---------- */
-const frames={pre:false,air:false};function toFrame(id,m){if(frames[id])$(id).contentWindow.postMessage({evfl:m},location.origin);}
-const both=m=>{if(idle)return;Net.send(m);toFrame('air',m);},CID=Net.cid;
-const photoMsg=(id)=>{const b=D.photos[id];if(!b)return[];const z=90000,n=Math.ceil(b.length/z);return Array.from({length:n},(_,i)=>({t:'photo',id,i,n,b:b.slice(i*z,(i+1)*z)}));};
-const allowed=()=>{const s=live&&live.sc;return s?[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean):[];};
-const stateMsg=()=>{const q=live&&live.sc.q;return{t:'state',c:CID,ver:VER,now:Date.now(),pg:prog(),sc:live?live.sc:null,agg:q?{[q]:agg(q,live.sc.type==='poll'?live.sc.opts.length:5)}:{}};};
-const prog=()=>({n:D.out.filter(i=>art(i)).length,of:D.total});let lastState=0;function pushState(now){const t=Date.now();if(!live||(!now&&t-lastState<700))return;lastState=t;both(stateMsg());}
-function goLive(s=sel){const w=ready(s);if(w){say(w);return;}const same=live&&live.key===keyOf(s)&&s.t!=='social'&&s.t!=='news',sc=scene(s);sc.k=same?live.sc.k:'k'+Date.now().toString(36)+(++take);
-  if(sc.type==='vote'||sc.type==='poll'){const sec=+(D.sec||0);if(same&&live.sc.on){sc.end=live.sc.end;sc.len=live.sc.len;}else if(sec){sc.end=Date.now()+sec*1000+1900;sc.len=sec*1000;}if(!sc.end){delete sc.end;delete sc.len;}}
-  if(sc.type==='reveal'&&!D.out.includes(s.a))D.out.push(s.a);if(sc.type==='board'){const now=JSON.stringify(sc.rows.map(r=>[r.id,r.v]));if(same&&now===JSON.stringify(live.sc.rows.map(r=>[r.id,r.v])))sc.prev=live.sc.prev;else sc.prev=(same?live.sc.rows:D.rank||[]).map(r=>({id:r.id,v:r.v}));D.rank=sc.rows.map(r=>({id:r.id,v:r.v}));}
-  live={key:keyOf(s),s:{...s},sc};D.live=live;if(sc.photo)for(const m of photoMsg(sc.photo))both(m);pushState(true);save();paint();say(same?'Η αλλαγή βγήκε στον αέρα.':'');}
-function shut(on=false){if(!live||!live.sc.q)return;live.sc.on=on;delete live.sc.end;delete live.sc.len;pushState(true);save();paint();}
-every(400,()=>{if(live&&live.sc.end&&live.sc.on&&Date.now()>live.sc.end)shut();});every(4000,()=>pushState());
-let dirty=false;let other=0,lvWas=-1,totWas='';
+const frames = { pre: false, air: false };
+function toFrame(id, m) {
+  if (frames[id]) $(id).contentWindow.postMessage({ evfl: m }, location.origin);
+}
+const both = (m) => {
+    if (idle) return;
+    Net.send(m);
+    toFrame('air', m);
+  },
+  CID = Net.cid;
+const photoMsg = (id) => {
+  const b = D.photos[id];
+  if (!b) return [];
+  const z = 90000,
+    n = Math.ceil(b.length / z);
+  return Array.from({ length: n }, (_, i) => ({ t: 'photo', id, i, n, b: b.slice(i * z, (i + 1) * z) }));
+};
+const allowed = () => {
+  const s = live && live.sc;
+  return s ? [s.photo, ...(s.rows || []).map((r) => r.photo)].filter(Boolean) : [];
+};
+const stateMsg = () => {
+  const q = live && live.sc.q;
+  return {
+    t: 'state',
+    c: CID,
+    ver: VER,
+    now: Date.now(),
+    pg: prog(),
+    sc: live ? live.sc : null,
+    agg: q ? { [q]: agg(q, live.sc.type === 'poll' ? live.sc.opts.length : 5) } : {},
+  };
+};
+const prog = () => ({ n: D.out.filter((i) => art(i)).length, of: D.total });
+let lastState = 0;
+function pushState(now) {
+  const t = Date.now();
+  if (!live || (!now && t - lastState < 700)) return;
+  lastState = t;
+  both(stateMsg());
+}
+function goLive(s = sel) {
+  const w = ready(s);
+  if (w) {
+    say(w);
+    return;
+  }
+  const same = live && live.key === keyOf(s) && s.t !== 'social' && s.t !== 'news',
+    sc = scene(s);
+  sc.k = same ? live.sc.k : 'k' + Date.now().toString(36) + ++take;
+  if (sc.type === 'vote' || sc.type === 'poll') {
+    const sec = +(D.sec || 0);
+    if (same && live.sc.on) {
+      sc.end = live.sc.end;
+      sc.len = live.sc.len;
+    } else if (sec) {
+      sc.end = Date.now() + sec * 1000 + 1900;
+      sc.len = sec * 1000;
+    }
+    if (!sc.end) {
+      delete sc.end;
+      delete sc.len;
+    }
+  }
+  if (sc.type === 'reveal' && !D.out.includes(s.a)) D.out.push(s.a);
+  if (sc.type === 'board') {
+    const now = JSON.stringify(sc.rows.map((r) => [r.id, r.v]));
+    if (same && now === JSON.stringify(live.sc.rows.map((r) => [r.id, r.v]))) sc.prev = live.sc.prev;
+    else sc.prev = (same ? live.sc.rows : D.rank || []).map((r) => ({ id: r.id, v: r.v }));
+    D.rank = sc.rows.map((r) => ({ id: r.id, v: r.v }));
+  }
+  live = { key: keyOf(s), s: { ...s }, sc };
+  D.live = live;
+  if (sc.photo) for (const m of photoMsg(sc.photo)) both(m);
+  pushState(true);
+  save();
+  paint();
+  say(same ? 'Η αλλαγή βγήκε στον αέρα.' : '');
+}
+function shut(on = false) {
+  if (!live || !live.sc.q) return;
+  live.sc.on = on;
+  delete live.sc.end;
+  delete live.sc.len;
+  pushState(true);
+  save();
+  paint();
+}
+every(400, () => {
+  if (live && live.sc.end && live.sc.on && Date.now() > live.sc.end) shut();
+});
+every(4000, () => pushState());
+let dirty = false;
+let other = 0,
+  lvWas = -1,
+  totWas = '';
 /* what our server counted */
-function counted(m){$('viewers').textContent=m.n===1?'1 θεατής':m.n.toLocaleString('el-GR')+' θεατές';if(m.other&&Date.now()-other>20000){other=Date.now();say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');}
-  if(lvWas>=0&&m.lv>lvWas)toFrame('air',{t:'love',n:Math.min(14,m.lv-lvWas)});lvWas=m.lv;const j=JSON.stringify(m.tot);if(j===totWas)return;totWas=j;tot=m.tot;const s=live&&live.sc;if(s&&s.q)toFrame('air',{t:'agg',agg:{[s.q]:agg(s.q,s.type==='poll'?s.opts.length:5)}});votes();lists();if(sel.t==='board'||sel.t==='result')preview();}
-function hear(m){if(!m||!m.t||idle)return;if(m.t==='tot'){counted(m);return;}if(m.t==='lock'){lock(m.why);return;}if(m.t==='state'){if(m.c&&m.c!==CID){if(Date.now()-other>20000)say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');other=Date.now();}return;}
-  if(m.t==='hi'){if(typeof m.d!=='string'||m.d.length>40)return;if(m.q&&m.v)hear({t:'vote',q:m.q,d:m.d,v:m.v});const nu=!seen.has(m.d)||!live||m.k!==live.sc.k;seen.set(m.d,Date.now());if(nu)pushState(Date.now()-lastState>250);count();}
-  else if(m.t==='vote'){seen.set(m.d,Date.now());const s=live&&live.sc;if(!s||s.q!==m.q||!s.on||typeof m.d!=='string'||m.d.length>40)return;const max=s.type==='poll'?s.opts.length:5,v=Math.round(m.v);if(!(v>=1&&v<=max))return;const V=D.votes[m.q]=D.votes[m.q]||{};if(V[m.d]!==v){V[m.d]=v;dirty=true;}}
-  else if(m.t==='need'){if(allowed().includes(m.id)&&Date.now()-(sent[m.id]||0)>1200){sent[m.id]=Date.now();photoMsg(m.id).forEach(x=>Net.send(x));}}
-  else if(m.t==='love'){love+=Math.min(20,Math.max(1,m.n|0));}}
-const sent={};let love=0;every(800,()=>{if(dirty&&live&&live.sc.q){dirty=false;const q=live.sc.q;both({t:'agg',agg:{[q]:agg(q,live.sc.type==='poll'?live.sc.opts.length:5)}});save();votes();lists();}if(love){both({t:'love',n:love});love=0;}});
-function count(){if(Net.CF)return;const t=Date.now();for(const[k,v]of seen)if(t-v>21000)seen.delete(k);const n=seen.size;$('viewers').textContent=n===1?'1 θεατής':n+' θεατές';}every(3000,count);
+function counted(m) {
+  $('viewers').textContent = m.n === 1 ? '1 θεατής' : m.n.toLocaleString('el-GR') + ' θεατές';
+  if (m.other && Date.now() - other > 20000) {
+    other = Date.now();
+    say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');
+  }
+  if (lvWas >= 0 && m.lv > lvWas) toFrame('air', { t: 'love', n: Math.min(14, m.lv - lvWas) });
+  lvWas = m.lv;
+  const j = JSON.stringify(m.tot);
+  if (j === totWas) return;
+  totWas = j;
+  tot = m.tot;
+  const s = live && live.sc;
+  if (s && s.q) toFrame('air', { t: 'agg', agg: { [s.q]: agg(s.q, s.type === 'poll' ? s.opts.length : 5) } });
+  votes();
+  lists();
+  if (sel.t === 'board' || sel.t === 'result') preview();
+}
+function hear(m) {
+  if (!m || !m.t || idle) return;
+  if (m.t === 'tot') {
+    counted(m);
+    return;
+  }
+  if (m.t === 'lock') {
+    lock(m.why);
+    return;
+  }
+  if (m.t === 'state') {
+    if (m.c && m.c !== CID) {
+      if (Date.now() - other > 20000)
+        say('Προσοχή: βγάζει σκηνές και ένα δεύτερο control, σε άλλη συσκευή ή browser. Κλείσε το ένα από τα δύο.');
+      other = Date.now();
+    }
+    return;
+  }
+  if (m.t === 'hi') {
+    if (typeof m.d !== 'string' || m.d.length > 40) return;
+    if (m.q && m.v) hear({ t: 'vote', q: m.q, d: m.d, v: m.v });
+    const nu = !seen.has(m.d) || !live || m.k !== live.sc.k;
+    seen.set(m.d, Date.now());
+    if (nu) pushState(Date.now() - lastState > 250);
+    count();
+  } else if (m.t === 'vote') {
+    seen.set(m.d, Date.now());
+    const s = live && live.sc;
+    if (!s || s.q !== m.q || !s.on || typeof m.d !== 'string' || m.d.length > 40) return;
+    const max = s.type === 'poll' ? s.opts.length : 5,
+      v = Math.round(m.v);
+    if (!(v >= 1 && v <= max)) return;
+    const V = (D.votes[m.q] = D.votes[m.q] || {});
+    if (V[m.d] !== v) {
+      V[m.d] = v;
+      dirty = true;
+    }
+  } else if (m.t === 'need') {
+    if (allowed().includes(m.id) && Date.now() - (sent[m.id] || 0) > 1200) {
+      sent[m.id] = Date.now();
+      photoMsg(m.id).forEach((x) => Net.send(x));
+    }
+  } else if (m.t === 'love') {
+    love += Math.min(20, Math.max(1, m.n | 0));
+  }
+}
+const sent = {};
+let love = 0;
+every(800, () => {
+  if (dirty && live && live.sc.q) {
+    dirty = false;
+    const q = live.sc.q;
+    both({ t: 'agg', agg: { [q]: agg(q, live.sc.type === 'poll' ? live.sc.opts.length : 5) } });
+    save();
+    votes();
+    lists();
+  }
+  if (love) {
+    both({ t: 'love', n: love });
+    love = 0;
+  }
+});
+function count() {
+  if (Net.CF) return;
+  const t = Date.now();
+  for (const [k, v] of seen) if (t - v > 21000) seen.delete(k);
+  const n = seen.size;
+  $('viewers').textContent = n === 1 ? '1 θεατής' : n + ' θεατές';
+}
+every(3000, count);
 
 /* ---------- preview ---------- */
-let pt=0,pk='';function preview(){clearTimeout(pt);pt=setTimeout(()=>{const s=scene(sel),q=s.q;if(s.type==='vote'||s.type==='poll')s.on=true;const j=JSON.stringify(s);if(j===pk)return;pk=j;s.k='p';for(const id of[s.photo,...(s.rows||[]).map(r=>r.photo)].filter(Boolean))photoMsg(id).forEach(m=>toFrame('pre',m));toFrame('pre',{t:'state',now:Date.now(),pg:prog(),sc:s,agg:q?{[q]:agg(q,s.type==='poll'?s.opts.length:5)}:{}});},300);}
-addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.evflReady)return;const id=e.data.evflReady==='pre'?'pre':'air';frames[id]=true;if(id==='pre'){pk='';preview();}else if(live){allowed().forEach(p=>photoMsg(p).forEach(m=>toFrame('air',m)));toFrame('air',stateMsg());}});
+let pt = 0,
+  pk = '';
+function preview() {
+  clearTimeout(pt);
+  pt = setTimeout(() => {
+    const s = scene(sel),
+      q = s.q;
+    if (s.type === 'vote' || s.type === 'poll') s.on = true;
+    const j = JSON.stringify(s);
+    if (j === pk) return;
+    pk = j;
+    s.k = 'p';
+    for (const id of [s.photo, ...(s.rows || []).map((r) => r.photo)].filter(Boolean)) photoMsg(id).forEach((m) => toFrame('pre', m));
+    toFrame('pre', {
+      t: 'state',
+      now: Date.now(),
+      pg: prog(),
+      sc: s,
+      agg: q ? { [q]: agg(q, s.type === 'poll' ? s.opts.length : 5) } : {},
+    });
+  }, 300);
+}
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || !e.data.evflReady) return;
+  const id = e.data.evflReady === 'pre' ? 'pre' : 'air';
+  frames[id] = true;
+  if (id === 'pre') {
+    pk = '';
+    preview();
+  } else if (live) {
+    allowed().forEach((p) => photoMsg(p).forEach((m) => toFrame('air', m)));
+    toFrame('air', stateMsg());
+  }
+});
 
 /* ---------- interface ---------- */
-function lists(){$('list').replaceChildren(...D.arts.map((a,i)=>{const b=document.createElement('button'),v=avg(a.id);b.className='a'+(live&&live.s.a===a.id&&FLOW.some(f=>f[0]===live.s.t)?' air':'');b.setAttribute('aria-pressed',String(sel.a===a.id&&FLOW.some(f=>f[0]===sel.t)));b.innerHTML=`<b>${i+1}</b><span class="im">${a.photo&&D.photos[a.photo]?`<img src="${D.photos[a.photo]}" alt="">`:''}</span><span class="nm">${esc(a.name.trim()||'Χωρίς όνομα')}</span><em>${v?num(v)+' ♥':''}</em>`;b.onclick=()=>{sel={t:FLOW.some(f=>f[0]===sel.t)&&sel.a===a.id?sel.t:'wait',a:a.id};paint();};return b;}));
-  $('gen').replaceChildren(...GEN.map(([t,n])=>{const b=document.createElement('button');b.className='b s'+(live&&live.key===t?' air':'');b.textContent=n;b.setAttribute('aria-pressed',String(sel.t===t));b.onclick=()=>{sel={t,a:sel.a};paint();if(t==='news'&&!D.news.items.length)loadNews();};return b;}));}
-const field=(l,tag,val,on,o={})=>{const L=document.createElement('label'),e=document.createElement(tag);L.className='f '+(o.c||'');L.append(l,e);if(tag==='select')for(const[v,t]of o.opts)e.add(new Option(t,v));for(const k of['type','placeholder','rows','min','max'])if(o[k]!==undefined)e[k]=o[k];e.value=val??'';e[tag==='select'?'onchange':'oninput']=()=>{on(e.value);save();preview();btns();};return L;};
-function paint(){lists();const f=FLOW.some(x=>x[0]===sel.t),a=f&&art(sel.a),W=$('who'),F=$('form');W.replaceChildren();F.replaceChildren();
-  if(a){const w=document.createElement('div');w.className='who';const p=document.createElement('button');p.className='ph';p.innerHTML=a.photo&&D.photos[a.photo]?`<img src="${D.photos[a.photo]}" alt="Αλλαγή φωτογραφίας">`:'Προσθήκη φωτογραφίας';p.onclick=()=>{fileFor=a.id;$('file').click();};p.ondragover=e=>{e.preventDefault();p.classList.add('over');};p.ondragleave=()=>p.classList.remove('over');p.ondrop=e=>{e.preventDefault();p.classList.remove('over');addPhoto(a,e.dataTransfer.files[0]);};
-    const g=document.createElement('div');g.className='g2';g.append(field('Όνομα','input',a.name,v=>{a.name=v;lists();},{c:'w2'}),field('Τραγούδι','input',a.song,v=>{a.song=v;},{c:'w2'}),field('Θέση στη σειρά','select',D.arts.indexOf(a)+1,v=>{D.arts.splice(D.arts.indexOf(a),1);D.arts.splice(v-1,0,a);paint();},{opts:D.arts.map((_,i)=>[i+1,i+1])}),field('Ημιτελικός','select',a.semi,v=>{a.semi=+v;a.so=v>0?1+Math.max(0,...D.arts.filter(x=>x!==a&&x.semi===+v).map(x=>x.so||0)):0;},{opts:[[0,'Δεν έχει κληρωθεί'],[1,'1ος'],[2,'2ος']]}));w.append(p,g);W.append(w);
-    const fl=document.createElement('div');fl.className='flow';FLOW.forEach(([t,n],i)=>{const b=document.createElement('button');b.className='b'+(live&&live.key===t+':'+a.id?' air':'');b.textContent=`${i+1}. ${n}`;b.setAttribute('aria-pressed',String(sel.t===t));b.onclick=()=>{sel={t,a:a.id};paint();};fl.append(b);});W.append(fl);
-    F.append(field(sel.t==='reveal'?'Τι γράφει πριν εμφανιστεί το όνομα':'Κείμενο στην οθόνη','textarea',textOf(sel),v=>{if(v===defText(sel))delete D.txt[keyOf(sel)];else D.txt[keyOf(sel)]=v;}));
-    if(sel.t==='vote')F.append(sec());
-    const r=document.createElement('div');const x=document.createElement('button');x.className='b s';x.textContent='Διαγραφή καλλιτέχνη';x.onclick=()=>{if(x.dataset.s){delete D.photos[a.photo];D.arts.splice(D.arts.indexOf(a),1);sel={t:'wait',a:D.arts[0]&&D.arts[0].id};save();paint();}else{x.dataset.s=1;x.textContent='Πάτα ξανά για διαγραφή';setTimeout(()=>{delete x.dataset.s;x.textContent='Διαγραφή καλλιτέχνη';},4000);}};r.append(x);if(a.photo&&a.name){const y=document.createElement('button');y.className='b s';y.style.marginLeft='7px';y.textContent='Αφαίρεση φωτογραφίας';y.onclick=()=>{delete D.photos[a.photo];a.photo='';a.cut=false;save();paint();};r.append(y);}F.append(r);}
-  else if(sel.t==='board')F.append(field('Τίτλος','input',textOf(sel),v=>{D.txt.board=v;}),note('Μπαίνουν αυτόματα όσοι καλλιτέχνες έχουν ψήφους, από τον μεγαλύτερο μέσο όρο προς τον μικρότερο.'));
-  else if(sel.t==='poll'){F.append(field('Ερώτηση','textarea',D.poll.text,v=>{D.poll.text=v;delete D.txt.poll;}));D.poll.opts.forEach((o,i)=>F.append(field('Απάντηση '+(i+1),'input',o,v=>{D.poll.opts[i]=v;})));const r=document.createElement('div');r.append(mini('+ Απάντηση',()=>{if(D.poll.opts.length<6){D.poll.opts.push('');save();paint();}}),mini('Νέα ερώτηση',()=>{D.poll={id:uid(),text:'',opts:['','']};save();paint();}));F.append(sec(),r);}
-  else if(sel.t==='semis')F.append(note('Σε κάθε καλλιτέχνη διάλεξε ημιτελικό, με τη σειρά που βγαίνουν στην κλήρωση. Αν η σκηνή είναι ήδη στον αέρα, το όνομα εμφανίζεται μόνο του στη στήλη του.'));
-  else if(sel.t==='news'){const r=document.createElement('div');r.style.cssText='display:flex;gap:8px';const i=document.createElement('input');i.placeholder='Λέξη, π.χ. Sing for Greece (ή κενό για όλα)';i.value=D.news.q;i.oninput=()=>{D.news.q=i.value;save();};i.onkeydown=e=>{if(e.key==='Enter')loadNews();};const b=mini('Φόρτωση',loadNews);r.append(i,b);F.append(r,note('Στον αέρα βγαίνουν τα πέντε πρώτα που είναι επιλεγμένα.'));D.news.items.forEach(n=>{const l=document.createElement('label');l.className='nw';l.innerHTML=`<input type="checkbox" ${D.news.off.includes(n.u)?'':'checked'}>${n.im?`<img src="${esc(n.im)}" alt="">`:'<span></span>'}<span>${esc(n.t)}</span>`;l.firstChild.onchange=e=>{D.news.off=D.news.off.filter(u=>u!==n.u);if(!e.target.checked)D.news.off.push(n.u);save();preview();btns();};F.append(l);});}
-  else if(sel.t==='social')F.append(field('Link από Instagram, X, TikTok ή YouTube','input',D.social.url,v=>{D.social.url=v;},{placeholder:'https://www.instagram.com/reel/…'}),field('Τίτλος πάνω από την ανάρτηση','input',D.social.text,v=>{D.social.text=v;}));
-  else F.append(field('Μήνυμα','textarea',D.msg.text,v=>{D.msg.text=v;}),field('Μικρότερο κείμενο από κάτω','input',D.msg.sub,v=>{D.msg.sub=v;}),field('Αντίστροφη μέτρηση μέχρι (προαιρετικά)','input',D.msg.until,v=>{D.msg.until=v;},{type:'datetime-local'}));
-  btns();votes();preview();}
-const note=t=>{const p=document.createElement('p');p.className='note';p.textContent=t;return p;},mini=(t,f)=>{const b=document.createElement('button');b.className='b s';b.style.marginRight='7px';b.textContent=t;b.onclick=f;return b;},sec=()=>field('Διάρκεια ψηφοφορίας','select',D.sec||0,v=>{D.sec=+v;},{opts:[[0,'Μέχρι να την κλείσω εγώ'],[30,'30 δευτερόλεπτα'],[60,'1 λεπτό'],[90,'1,5 λεπτό'],[120,'2 λεπτά'],[180,'3 λεπτά']]});
-function btns(){const on=live&&live.key===keyOf(sel),q=on&&live.sc.q&&live.sc.type!=='result';$('take').textContent=on&&!['social','news'].includes(sel.t)?'Ενημέρωση στον αέρα':'Βγάλε το στον αέρα';$('take2').hidden=!q;$('take2').textContent=q&&live.sc.on?'Κλείσιμο ψηφοφορίας':'Άνοιγμα ψηφοφορίας ξανά';$('take2').onclick=()=>shut(!live.sc.on);
+function lists() {
+  $('list').replaceChildren(
+    ...D.arts.map((a, i) => {
+      const b = document.createElement('button'),
+        v = avg(a.id);
+      b.className = 'a' + (live && live.s.a === a.id && FLOW.some((f) => f[0] === live.s.t) ? ' air' : '');
+      b.setAttribute('aria-pressed', String(sel.a === a.id && FLOW.some((f) => f[0] === sel.t)));
+      b.innerHTML = `<b>${i + 1}</b><span class="im">${a.photo && D.photos[a.photo] ? `<img src="${D.photos[a.photo]}" alt="">` : ''}</span><span class="nm">${esc(a.name.trim() || 'Χωρίς όνομα')}</span><em>${v ? num(v) + ' ♥' : ''}</em>`;
+      b.onclick = () => {
+        sel = { t: FLOW.some((f) => f[0] === sel.t) && sel.a === a.id ? sel.t : 'wait', a: a.id };
+        paint();
+      };
+      return b;
+    }),
+  );
+  $('gen').replaceChildren(
+    ...GEN.map(([t, n]) => {
+      const b = document.createElement('button');
+      b.className = 'b s' + (live && live.key === t ? ' air' : '');
+      b.textContent = n;
+      b.setAttribute('aria-pressed', String(sel.t === t));
+      b.onclick = () => {
+        sel = { t, a: sel.a };
+        paint();
+        if (t === 'news' && !D.news.items.length) loadNews();
+      };
+      return b;
+    }),
+  );
+}
+const field = (l, tag, val, on, o = {}) => {
+  const L = document.createElement('label'),
+    e = document.createElement(tag);
+  L.className = 'f ' + (o.c || '');
+  L.append(l, e);
+  if (tag === 'select') for (const [v, t] of o.opts) e.add(new Option(t, v));
+  for (const k of ['type', 'placeholder', 'rows', 'min', 'max']) if (o[k] !== undefined) e[k] = o[k];
+  e.value = val ?? '';
+  e[tag === 'select' ? 'onchange' : 'oninput'] = () => {
+    on(e.value);
+    save();
+    preview();
+    btns();
+  };
+  return L;
+};
+function paint() {
+  lists();
+  const f = FLOW.some((x) => x[0] === sel.t),
+    a = f && art(sel.a),
+    W = $('who'),
+    F = $('form');
+  W.replaceChildren();
+  F.replaceChildren();
+  if (a) {
+    const w = document.createElement('div');
+    w.className = 'who';
+    const p = document.createElement('button');
+    p.className = 'ph';
+    p.innerHTML = a.photo && D.photos[a.photo] ? `<img src="${D.photos[a.photo]}" alt="Αλλαγή φωτογραφίας">` : 'Προσθήκη φωτογραφίας';
+    p.onclick = () => {
+      fileFor = a.id;
+      $('file').click();
+    };
+    p.ondragover = (e) => {
+      e.preventDefault();
+      p.classList.add('over');
+    };
+    p.ondragleave = () => p.classList.remove('over');
+    p.ondrop = (e) => {
+      e.preventDefault();
+      p.classList.remove('over');
+      addPhoto(a, e.dataTransfer.files[0]);
+    };
+    const g = document.createElement('div');
+    g.className = 'g2';
+    g.append(
+      field(
+        'Όνομα',
+        'input',
+        a.name,
+        (v) => {
+          a.name = v;
+          lists();
+        },
+        { c: 'w2' },
+      ),
+      field(
+        'Τραγούδι',
+        'input',
+        a.song,
+        (v) => {
+          a.song = v;
+        },
+        { c: 'w2' },
+      ),
+      field(
+        'Θέση στη σειρά',
+        'select',
+        D.arts.indexOf(a) + 1,
+        (v) => {
+          D.arts.splice(D.arts.indexOf(a), 1);
+          D.arts.splice(v - 1, 0, a);
+          paint();
+        },
+        { opts: D.arts.map((_, i) => [i + 1, i + 1]) },
+      ),
+      field(
+        'Ημιτελικός',
+        'select',
+        a.semi,
+        (v) => {
+          a.semi = +v;
+          a.so = v > 0 ? 1 + Math.max(0, ...D.arts.filter((x) => x !== a && x.semi === +v).map((x) => x.so || 0)) : 0;
+        },
+        {
+          opts: [
+            [0, 'Δεν έχει κληρωθεί'],
+            [1, '1ος'],
+            [2, '2ος'],
+          ],
+        },
+      ),
+    );
+    w.append(p, g);
+    W.append(w);
+    const fl = document.createElement('div');
+    fl.className = 'flow';
+    FLOW.forEach(([t, n], i) => {
+      const b = document.createElement('button');
+      b.className = 'b' + (live && live.key === t + ':' + a.id ? ' air' : '');
+      b.textContent = `${i + 1}. ${n}`;
+      b.setAttribute('aria-pressed', String(sel.t === t));
+      b.onclick = () => {
+        sel = { t, a: a.id };
+        paint();
+      };
+      fl.append(b);
+    });
+    W.append(fl);
+    F.append(
+      field(sel.t === 'reveal' ? 'Τι γράφει πριν εμφανιστεί το όνομα' : 'Κείμενο στην οθόνη', 'textarea', textOf(sel), (v) => {
+        if (v === defText(sel)) delete D.txt[keyOf(sel)];
+        else D.txt[keyOf(sel)] = v;
+      }),
+    );
+    if (sel.t === 'vote') F.append(sec());
+    const r = document.createElement('div');
+    const x = document.createElement('button');
+    x.className = 'b s';
+    x.textContent = 'Διαγραφή καλλιτέχνη';
+    x.onclick = () => {
+      if (x.dataset.s) {
+        delete D.photos[a.photo];
+        D.arts.splice(D.arts.indexOf(a), 1);
+        sel = { t: 'wait', a: D.arts[0] && D.arts[0].id };
+        save();
+        paint();
+      } else {
+        x.dataset.s = 1;
+        x.textContent = 'Πάτα ξανά για διαγραφή';
+        setTimeout(() => {
+          delete x.dataset.s;
+          x.textContent = 'Διαγραφή καλλιτέχνη';
+        }, 4000);
+      }
+    };
+    r.append(x);
+    if (a.photo && a.name) {
+      const y = document.createElement('button');
+      y.className = 'b s';
+      y.style.marginLeft = '7px';
+      y.textContent = 'Αφαίρεση φωτογραφίας';
+      y.onclick = () => {
+        delete D.photos[a.photo];
+        a.photo = '';
+        a.cut = false;
+        save();
+        paint();
+      };
+      r.append(y);
+    }
+    F.append(r);
+  } else if (sel.t === 'board')
+    F.append(
+      field('Τίτλος', 'input', textOf(sel), (v) => {
+        D.txt.board = v;
+      }),
+      note('Μπαίνουν αυτόματα όσοι καλλιτέχνες έχουν ψήφους, από τον μεγαλύτερο μέσο όρο προς τον μικρότερο.'),
+    );
+  else if (sel.t === 'poll') {
+    F.append(
+      field('Ερώτηση', 'textarea', D.poll.text, (v) => {
+        D.poll.text = v;
+        delete D.txt.poll;
+      }),
+    );
+    D.poll.opts.forEach((o, i) =>
+      F.append(
+        field('Απάντηση ' + (i + 1), 'input', o, (v) => {
+          D.poll.opts[i] = v;
+        }),
+      ),
+    );
+    const r = document.createElement('div');
+    r.append(
+      mini('+ Απάντηση', () => {
+        if (D.poll.opts.length < 6) {
+          D.poll.opts.push('');
+          save();
+          paint();
+        }
+      }),
+      mini('Νέα ερώτηση', () => {
+        D.poll = { id: uid(), text: '', opts: ['', ''] };
+        save();
+        paint();
+      }),
+    );
+    F.append(sec(), r);
+  } else if (sel.t === 'semis')
+    F.append(
+      note(
+        'Σε κάθε καλλιτέχνη διάλεξε ημιτελικό, με τη σειρά που βγαίνουν στην κλήρωση. Αν η σκηνή είναι ήδη στον αέρα, το όνομα εμφανίζεται μόνο του στη στήλη του.',
+      ),
+    );
+  else if (sel.t === 'news') {
+    const r = document.createElement('div');
+    r.style.cssText = 'display:flex;gap:8px';
+    const i = document.createElement('input');
+    i.placeholder = 'Λέξη, π.χ. Sing for Greece (ή κενό για όλα)';
+    i.value = D.news.q;
+    i.oninput = () => {
+      D.news.q = i.value;
+      save();
+    };
+    i.onkeydown = (e) => {
+      if (e.key === 'Enter') loadNews();
+    };
+    const b = mini('Φόρτωση', loadNews);
+    r.append(i, b);
+    F.append(r, note('Στον αέρα βγαίνουν τα πέντε πρώτα που είναι επιλεγμένα.'));
+    D.news.items.forEach((n) => {
+      const l = document.createElement('label');
+      l.className = 'nw';
+      l.innerHTML = `<input type="checkbox" ${D.news.off.includes(n.u) ? '' : 'checked'}>${n.im ? `<img src="${esc(n.im)}" alt="">` : '<span></span>'}<span>${esc(n.t)}</span>`;
+      l.firstChild.onchange = (e) => {
+        D.news.off = D.news.off.filter((u) => u !== n.u);
+        if (!e.target.checked) D.news.off.push(n.u);
+        save();
+        preview();
+        btns();
+      };
+      F.append(l);
+    });
+  } else if (sel.t === 'social')
+    F.append(
+      field(
+        'Link από Instagram, X, TikTok ή YouTube',
+        'input',
+        D.social.url,
+        (v) => {
+          D.social.url = v;
+        },
+        { placeholder: 'https://www.instagram.com/reel/…' },
+      ),
+      field('Τίτλος πάνω από την ανάρτηση', 'input', D.social.text, (v) => {
+        D.social.text = v;
+      }),
+    );
+  else
+    F.append(
+      field('Μήνυμα', 'textarea', D.msg.text, (v) => {
+        D.msg.text = v;
+      }),
+      field('Μικρότερο κείμενο από κάτω', 'input', D.msg.sub, (v) => {
+        D.msg.sub = v;
+      }),
+      field(
+        'Αντίστροφη μέτρηση μέχρι (προαιρετικά)',
+        'input',
+        D.msg.until,
+        (v) => {
+          D.msg.until = v;
+        },
+        { type: 'datetime-local' },
+      ),
+    );
+  btns();
+  votes();
+  preview();
+}
+const note = (t) => {
+    const p = document.createElement('p');
+    p.className = 'note';
+    p.textContent = t;
+    return p;
+  },
+  mini = (t, f) => {
+    const b = document.createElement('button');
+    b.className = 'b s';
+    b.style.marginRight = '7px';
+    b.textContent = t;
+    b.onclick = f;
+    return b;
+  },
+  sec = () =>
+    field(
+      'Διάρκεια ψηφοφορίας',
+      'select',
+      D.sec || 0,
+      (v) => {
+        D.sec = +v;
+      },
+      {
+        opts: [
+          [0, 'Μέχρι να την κλείσω εγώ'],
+          [30, '30 δευτερόλεπτα'],
+          [60, '1 λεπτό'],
+          [90, '1,5 λεπτό'],
+          [120, '2 λεπτά'],
+          [180, '3 λεπτά'],
+        ],
+      },
+    );
+function btns() {
+  const on = live && live.key === keyOf(sel),
+    q = on && live.sc.q && live.sc.type !== 'result';
+  $('take').textContent = on && !['social', 'news'].includes(sel.t) ? 'Ενημέρωση στον αέρα' : 'Βγάλε το στον αέρα';
+  $('take2').hidden = !q;
+  $('take2').textContent = q && live.sc.on ? 'Κλείσιμο ψηφοφορίας' : 'Άνοιγμα ψηφοφορίας ξανά';
+  $('take2').onclick = () => shut(!live.sc.on);
   /* a photo found while the artist is on air, or a new name in the draw, goes out at once */
-  if(on&&live.sc.type==='reveal'){const s=scene(sel);if(s.photo&&!live.sc.photo)goLive(sel);}if(live&&live.sc.type==='semis'){const s=scene({t:'semis'});if(JSON.stringify([s.s1,s.s2])!==JSON.stringify([live.sc.s1,live.sc.s2]))goLive({t:'semis'});}}
-function votes(){const b=$('votes'),s=live&&live.sc;b.hidden=!s||!s.q;if(b.hidden)return;const g=agg(s.q,s.type==='poll'?s.opts.length:5);b.innerHTML=s.type==='poll'?`<b>${g.n}</b> ψήφοι<br>${s.opts.map((o,i)=>`${esc(o)}: ${g.n?Math.round(g.k[i]/g.n*100):0}%`).join('<br>')}`:`<b>${g.n?num(g.s/g.n):'–'}</b> μέσος όρος, ${g.n===1?'1 ψήφος':g.n+' ψήφοι'}`+(s.type==='vote'?`<br>${s.on?'Η ψηφοφορία είναι ανοιχτή.':'Η ψηφοφορία έκλεισε.'}`:'');}
+  if (on && live.sc.type === 'reveal') {
+    const s = scene(sel);
+    if (s.photo && !live.sc.photo) goLive(sel);
+  }
+  if (live && live.sc.type === 'semis') {
+    const s = scene({ t: 'semis' });
+    if (JSON.stringify([s.s1, s.s2]) !== JSON.stringify([live.sc.s1, live.sc.s2])) goLive({ t: 'semis' });
+  }
+}
+function votes() {
+  const b = $('votes'),
+    s = live && live.sc;
+  b.hidden = !s || !s.q;
+  if (b.hidden) return;
+  const g = agg(s.q, s.type === 'poll' ? s.opts.length : 5);
+  b.innerHTML =
+    s.type === 'poll'
+      ? `<b>${g.n}</b> ψήφοι<br>${s.opts.map((o, i) => `${esc(o)}: ${g.n ? Math.round((g.k[i] / g.n) * 100) : 0}%`).join('<br>')}`
+      : `<b>${g.n ? num(g.s / g.n) : '–'}</b> μέσος όρος, ${g.n === 1 ? '1 ψήφος' : g.n + ' ψήφοι'}` +
+        (s.type === 'vote' ? `<br>${s.on ? 'Η ψηφοφορία είναι ανοιχτή.' : 'Η ψηφοφορία έκλεισε.'}` : '');
+}
 /* photos: background off when possible, small enough to travel fast */
-async function addPhoto(a,file){if(!file||!file.type.startsWith('image/'))return;const im=await createImageBitmap(file).catch(()=>null);if(!im){say('Αυτή η εικόνα δεν άνοιξε. Δοκίμασε με JPG, PNG ή WebP.');return;}const k=Math.min(1,1300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
-  const alpha=q=>{const d=q.getContext('2d').getImageData(0,0,q.width,q.height).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]<20)n++;return n>d.length/64*.04;};let o=c,cut=alpha(c);
-  if(!cut){try{o=await Cut.run(c,say);cut=true;say('Η φωτογραφία είναι έτοιμη.');}catch(e){console.warn(e);o=c;say('Το φόντο δεν αφαιρέθηκε, οπότε η φωτογραφία θα μπει μέσα σε καρδιά.');}}
-  if(cut)o=trim(o);let z=Math.min(1,1000/Math.max(o.width,o.height)),b='';for(let q=.86;q>.4;q-=.1){const t=document.createElement('canvas');t.width=Math.round(o.width*z);t.height=Math.round(o.height*z);const y=t.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(o,0,0,t.width,t.height);b=t.toDataURL('image/webp',q);if(!b.startsWith('data:image/webp'))b=t.toDataURL(cut?'image/png':'image/jpeg',q);if(b.length<190000)break;z*=.88;}
-  if(!art(a.id))return;if(a.photo)delete D.photos[a.photo];a.photo=uid();a.cut=cut;D.photos[a.photo]=b;save();paint();}
-function trim(c){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(d[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}if(x1<=x0)return c;const o=document.createElement('canvas');o.width=x1-x0+2;o.height=y1-y0+2;o.getContext('2d').drawImage(c,-x0,-y0);return o;}
-$('file').onchange=e=>{const a=art(fileFor),f=e.target.files[0];e.target.value='';if(a)addPhoto(a,f);};
-addEventListener('paste',e=>{const f=[...(e.clipboardData||{}).files||[]].find(f=>f.type.startsWith('image/')),a=art(sel.a);if(f&&a&&FLOW.some(x=>x[0]===sel.t)){e.preventDefault();addPhoto(a,f);}});
+async function addPhoto(a, file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const im = await createImageBitmap(file).catch(() => null);
+  if (!im) {
+    say('Αυτή η εικόνα δεν άνοιξε. Δοκίμασε με JPG, PNG ή WebP.');
+    return;
+  }
+  const k = Math.min(1, 1300 / Math.max(im.width, im.height)),
+    c = document.createElement('canvas');
+  c.width = Math.round(im.width * k);
+  c.height = Math.round(im.height * k);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(im, 0, 0, c.width, c.height);
+  const alpha = (q) => {
+    const d = q.getContext('2d').getImageData(0, 0, q.width, q.height).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 64) if (d[i] < 20) n++;
+    return n > (d.length / 64) * 0.04;
+  };
+  let o = c,
+    cut = alpha(c);
+  if (!cut) {
+    try {
+      o = await Cut.run(c, say);
+      cut = true;
+      say('Η φωτογραφία είναι έτοιμη.');
+    } catch (e) {
+      console.warn(e);
+      o = c;
+      say('Το φόντο δεν αφαιρέθηκε, οπότε η φωτογραφία θα μπει μέσα σε καρδιά.');
+    }
+  }
+  if (cut) o = trim(o);
+  let z = Math.min(1, 1000 / Math.max(o.width, o.height)),
+    b = '';
+  for (let q = 0.86; q > 0.4; q -= 0.1) {
+    const t = document.createElement('canvas');
+    t.width = Math.round(o.width * z);
+    t.height = Math.round(o.height * z);
+    const y = t.getContext('2d');
+    y.imageSmoothingQuality = 'high';
+    y.drawImage(o, 0, 0, t.width, t.height);
+    b = t.toDataURL('image/webp', q);
+    if (!b.startsWith('data:image/webp')) b = t.toDataURL(cut ? 'image/png' : 'image/jpeg', q);
+    if (b.length < 190000) break;
+    z *= 0.88;
+  }
+  if (!art(a.id)) return;
+  if (a.photo) delete D.photos[a.photo];
+  a.photo = uid();
+  a.cut = cut;
+  D.photos[a.photo] = b;
+  save();
+  paint();
+}
+function trim(c) {
+  const w = c.width,
+    h = c.height,
+    d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w,
+    y0 = h,
+    x1 = 0,
+    y1 = 0;
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0; x < w; x += 2)
+      if (d[(y * w + x) * 4 + 3] > 40) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 <= x0) return c;
+  const o = document.createElement('canvas');
+  o.width = x1 - x0 + 2;
+  o.height = y1 - y0 + 2;
+  o.getContext('2d').drawImage(c, -x0, -y0);
+  return o;
+}
+$('file').onchange = (e) => {
+  const a = art(fileFor),
+    f = e.target.files[0];
+  e.target.value = '';
+  if (a) addPhoto(a, f);
+};
+addEventListener('paste', (e) => {
+  const f = [...((e.clipboardData || {}).files || [])].find((f) => f.type.startsWith('image/')),
+    a = art(sel.a);
+  if (f && a && FLOW.some((x) => x[0] === sel.t)) {
+    e.preventDefault();
+    addPhoto(a, f);
+  }
+});
 /* articles from the site */
-async function loadNews(){say('Φορτώνουν τα άρθρα…');try{const r=await fetch(`https://eurovisionfun.com/wp-json/wp/v2/posts?per_page=10&_embed=wp:featuredmedia${D.news.q.trim()?'&search='+encodeURIComponent(D.news.q.trim()):''}`);if(!r.ok)throw new Error(r.status);const t=document.createElement('textarea'),J=await r.json();D.news.items=J.map(p=>{t.innerHTML=p.title.rendered;const m=p._embedded&&p._embedded['wp:featuredmedia']&&p._embedded['wp:featuredmedia'][0],z=m&&m.media_details&&m.media_details.sizes||{};return{t:t.value,u:p.link,im:(z.large||z.medium_large||z.full||{}).source_url||(m&&m.source_url)||''};});save();say(D.news.items.length?'':'Δεν βρέθηκαν άρθρα με αυτή τη λέξη.');if(sel.t==='news')paint();}catch(e){console.warn(e);say('Τα άρθρα δεν φόρτωσαν από το eurovisionfun.com. Δοκίμασε ξανά σε λίγο.');}}
-$('take').onclick=()=>goLive();$('add').onclick=()=>{const a={id:uid(),name:'',song:'',photo:'',cut:false,semi:0};D.arts.push(a);sel={t:'wait',a:a.id};save();paint();$('who').querySelector('input').focus();};
-$('reset').onclick=e=>{const b=e.target;if(b.dataset.s){D.votes={};D.out=[];D.rank=[];D.ep++;delete b.dataset.s;b.textContent='Μηδενισμός βραδιάς';save();dirty=true;paint();if(live&&live.sc.q&&!ready(live.s))goLive(live.s);say('Μηδενίστηκαν οι ψήφοι και η πρόοδος της βραδιάς.');}else{b.dataset.s=1;b.textContent='Πάτα ξανά για μηδενισμό';setTimeout(()=>{if(b.dataset.s){delete b.dataset.s;b.textContent='Μηδενισμός βραδιάς';}},4000);}};
-const url=()=>{const u=new URL('./',location.href);for(const k of['local','room']){const v=new URLSearchParams(location.search).get(k);if(v!==null)u.searchParams.set(k,v);}return u.href;};
-$('share').onclick=()=>{const q=qrcode(0,'M');q.addData(url());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});$('lnk').textContent=url();$('dlg').showModal();};$('cl').onclick=()=>$('dlg').close();$('cp').onclick=()=>navigator.clipboard.writeText(url()).then(()=>{$('cp').textContent='Αντιγράφηκε';setTimeout(()=>{$('cp').textContent='Αντιγραφή link';},1500);});
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open||e.ctrlKey||e.metaKey)return;if(FLOW[+e.key-1]&&art(sel.a)){sel={t:FLOW[+e.key-1][0],a:sel.a};paint();}else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')goLive();});
-if(D.live&&(D.live.key.indexOf(':')<0||art(D.live.s.a))){live=D.live;if(live.sc.end&&Date.now()>live.sc.end){live.sc.on=false;delete live.sc.end;}}
+async function loadNews() {
+  say('Φορτώνουν τα άρθρα…');
+  try {
+    const r = await fetch(
+      `https://eurovisionfun.com/wp-json/wp/v2/posts?per_page=10&_embed=wp:featuredmedia${D.news.q.trim() ? '&search=' + encodeURIComponent(D.news.q.trim()) : ''}`,
+    );
+    if (!r.ok) throw new Error(r.status);
+    const t = document.createElement('textarea'),
+      J = await r.json();
+    D.news.items = J.map((p) => {
+      t.innerHTML = p.title.rendered;
+      const m = p._embedded && p._embedded['wp:featuredmedia'] && p._embedded['wp:featuredmedia'][0],
+        z = (m && m.media_details && m.media_details.sizes) || {};
+      return { t: t.value, u: p.link, im: (z.large || z.medium_large || z.full || {}).source_url || (m && m.source_url) || '' };
+    });
+    save();
+    say(D.news.items.length ? '' : 'Δεν βρέθηκαν άρθρα με αυτή τη λέξη.');
+    if (sel.t === 'news') paint();
+  } catch (e) {
+    console.warn(e);
+    say('Τα άρθρα δεν φόρτωσαν από το eurovisionfun.com. Δοκίμασε ξανά σε λίγο.');
+  }
+}
+$('take').onclick = () => goLive();
+$('add').onclick = () => {
+  const a = { id: uid(), name: '', song: '', photo: '', cut: false, semi: 0 };
+  D.arts.push(a);
+  sel = { t: 'wait', a: a.id };
+  save();
+  paint();
+  $('who').querySelector('input').focus();
+};
+$('reset').onclick = (e) => {
+  const b = e.target;
+  if (b.dataset.s) {
+    D.votes = {};
+    D.out = [];
+    D.rank = [];
+    D.ep++;
+    delete b.dataset.s;
+    b.textContent = 'Μηδενισμός βραδιάς';
+    save();
+    dirty = true;
+    paint();
+    if (live && live.sc.q && !ready(live.s)) goLive(live.s);
+    say('Μηδενίστηκαν οι ψήφοι και η πρόοδος της βραδιάς.');
+  } else {
+    b.dataset.s = 1;
+    b.textContent = 'Πάτα ξανά για μηδενισμό';
+    setTimeout(() => {
+      if (b.dataset.s) {
+        delete b.dataset.s;
+        b.textContent = 'Μηδενισμός βραδιάς';
+      }
+    }, 4000);
+  }
+};
+const url = () => {
+  const u = new URL('./', location.href);
+  for (const k of ['local', 'room']) {
+    const v = new URLSearchParams(location.search).get(k);
+    if (v !== null) u.searchParams.set(k, v);
+  }
+  return u.href;
+};
+$('share').onclick = () => {
+  const q = qrcode(0, 'M');
+  q.addData(url());
+  q.make();
+  $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  $('lnk').textContent = url();
+  $('dlg').showModal();
+};
+$('cl').onclick = () => $('dlg').close();
+$('cp').onclick = () =>
+  navigator.clipboard.writeText(url()).then(() => {
+    $('cp').textContent = 'Αντιγράφηκε';
+    setTimeout(() => {
+      $('cp').textContent = 'Αντιγραφή link';
+    }, 1500);
+  });
+addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('dlg').open || e.ctrlKey || e.metaKey) return;
+  if (FLOW[+e.key - 1] && art(sel.a)) {
+    sel = { t: FLOW[+e.key - 1][0], a: sel.a };
+    paint();
+  } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') goLive();
+});
+if (D.live && (D.live.key.indexOf(':') < 0 || art(D.live.s.a))) {
+  live = D.live;
+  if (live.sc.end && Date.now() > live.sc.end) {
+    live.sc.on = false;
+    delete live.sc.end;
+  }
+}
 /* the code of the operator; it stays in this browser only */
-const KK='evfl-key';function lock(why){$('lock').hidden=false;$('lockMsg').textContent=why==='nokey'?'Ο server δεν έχει ακόμα κωδικό. Βάλε πρώτα το CONTROL_KEY στο Cloudflare.':why==='key'?'Ο κωδικός δεν είναι σωστός.':why==='net'?'Ο server δεν απαντάει. Δοκίμασε ξανά.':'';setTimeout(()=>$('code').focus(),50);}
-async function enter(k){const r=await Net.login(k);if(r===true){try{localStorage.setItem(KK,k);}catch(e){}$('lock').hidden=true;return true;}if(r===false)try{localStorage.removeItem(KK);}catch(e){}lock(r==='nokey'?'nokey':r===false?'key':'net');return false;}
-let opened=false;async function admit(){if(!Net.CF){boot();return;}$('lockForm').onsubmit=async e=>{e.preventDefault();const b=$('lockGo');b.disabled=true;if(await enter($('code').value.trim())){$('code').value='';if(!opened){opened=true;boot();}else pushState(true);}b.disabled=false;};let k='';try{k=localStorage.getItem(KK)||'';}catch(e){}if(!k){lock('');return;}if(await enter(k)){opened=true;boot();}}
+const KK = 'evfl-key';
+function lock(why) {
+  $('lock').hidden = false;
+  $('lockMsg').textContent =
+    why === 'nokey'
+      ? 'Ο server δεν έχει ακόμα κωδικό. Βάλε πρώτα το CONTROL_KEY στο Cloudflare.'
+      : why === 'key'
+        ? 'Ο κωδικός δεν είναι σωστός.'
+        : why === 'net'
+          ? 'Ο server δεν απαντάει. Δοκίμασε ξανά.'
+          : '';
+  setTimeout(() => $('code').focus(), 50);
+}
+async function enter(k) {
+  const r = await Net.login(k);
+  if (r === true) {
+    try {
+      localStorage.setItem(KK, k);
+    } catch (e) {}
+    $('lock').hidden = true;
+    return true;
+  }
+  if (r === false)
+    try {
+      localStorage.removeItem(KK);
+    } catch (e) {}
+  lock(r === 'nokey' ? 'nokey' : r === false ? 'key' : 'net');
+  return false;
+}
+let opened = false;
+async function admit() {
+  if (!Net.CF) {
+    boot();
+    return;
+  }
+  $('lockForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = $('lockGo');
+    b.disabled = true;
+    if (await enter($('code').value.trim())) {
+      $('code').value = '';
+      if (!opened) {
+        opened = true;
+        boot();
+      } else pushState(true);
+    }
+    b.disabled = false;
+  };
+  let k = '';
+  try {
+    k = localStorage.getItem(KK) || '';
+  } catch (e) {}
+  if (!k) {
+    lock('');
+    return;
+  }
+  if (await enter(k)) {
+    opened = true;
+    boot();
+  }
+}
 /* one control at a time in this browser: a second tab waits, or takes over */
-function boot(){$('pre').src='index.html?v=d3e6bfe8&mon=pre'+(Net.LOCAL?'&local':'');$('air').src='index.html?v=d3e6bfe8&mon=air'+(Net.LOCAL?'&local':'');paint();photosLoad();Net.open(hear,ok=>{up=ok;$('dot').classList.toggle('on',ok);$('net').textContent=ok?'Συνδεδεμένο':'Χωρίς σύνδεση, ξαναπροσπαθεί';if(ok&&!Net.CF)pushState(true);},'control');if(Net.CF)pushState(true);}
-function asleep(){idle=true;clearTimeout(saveT);$('busy').hidden=false;}
-$('mine').onclick=()=>{try{sessionStorage.setItem('evfl-take','1');}catch(e){}location.reload();};
-(async()=>{const name='evfl-control-'+Net.ROOM,hold=o=>new Promise(got=>{navigator.locks.request(name,o,l=>{got(!!l);return l?new Promise(()=>{}):0;}).catch(()=>{got(false);asleep();});});
-  if(!navigator.locks){admit();return;}let steal=false;try{steal=!!sessionStorage.getItem('evfl-take');sessionStorage.removeItem('evfl-take');}catch(e){}
-  if(steal){await hold({steal:true});admit();return;}for(let i=0;i<8;i++){if(await hold({ifAvailable:true})){admit();return;}await new Promise(r=>setTimeout(r,250));}asleep();})();
+function boot() {
+  $('pre').src = 'index.html?v=8585dbec&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=8585dbec&mon=air' + (Net.LOCAL ? '&local' : '');
+  paint();
+  photosLoad();
+  Net.open(
+    hear,
+    (ok) => {
+      up = ok;
+      $('dot').classList.toggle('on', ok);
+      $('net').textContent = ok ? 'Συνδεδεμένο' : 'Χωρίς σύνδεση, ξαναπροσπαθεί';
+      if (ok && !Net.CF) pushState(true);
+    },
+    'control',
+  );
+  if (Net.CF) pushState(true);
+}
+function asleep() {
+  idle = true;
+  clearTimeout(saveT);
+  $('busy').hidden = false;
+}
+$('mine').onclick = () => {
+  try {
+    sessionStorage.setItem('evfl-take', '1');
+  } catch (e) {}
+  location.reload();
+};
+(async () => {
+  const name = 'evfl-control-' + Net.ROOM,
+    hold = (o) =>
+      new Promise((got) => {
+        navigator.locks
+          .request(name, o, (l) => {
+            got(!!l);
+            return l ? new Promise(() => {}) : 0;
+          })
+          .catch(() => {
+            got(false);
+            asleep();
+          });
+      });
+  if (!navigator.locks) {
+    admit();
+    return;
+  }
+  let steal = false;
+  try {
+    steal = !!sessionStorage.getItem('evfl-take');
+    sessionStorage.removeItem('evfl-take');
+  } catch (e) {}
+  if (steal) {
+    await hold({ steal: true });
+    admit();
+    return;
+  }
+  for (let i = 0; i < 8; i++) {
+    if (await hold({ ifAvailable: true })) {
+      admit();
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  asleep();
+})();
 /* a newer upload of the page */
-if(VER)every(60000,async()=>{try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'}),j=await r.json();if(j.v&&j.v!==VER)$('fresh').hidden=false;}catch(e){}});$('fresh').onclick=()=>{flush();const u=new URL(location.href);u.searchParams.set('b',Date.now().toString(36));location.replace(u);};awake();
+if (VER)
+  every(60000, async () => {
+    try {
+      const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' }),
+        j = await r.json();
+      if (j.v && j.v !== VER) $('fresh').hidden = false;
+    } catch (e) {}
+  });
+$('fresh').onclick = () => {
+  flush();
+  const u = new URL(location.href);
+  u.searchParams.set('b', Date.now().toString(36));
+  location.replace(u);
+};
+awake();

@@ -10,6 +10,15 @@
 | `../worker/index.js`, `../wrangler.jsonc` | ο server στο Cloudflare: σκηνή στον αέρα, ψήφοι, φωτογραφίες |
 | `cut.js`, `qr.js`, `supabase.js` | αφαίρεση φόντου, QR, βιβλιοθήκη σύνδεσης |
 
+## Για έλεγχο, με αυτή τη σειρά
+
+1. `../worker/index.js`: τι δέχεται ο server, πώς ελέγχει τον κωδικό και τι αποθηκεύει.
+2. `net.js`: ποιες κλήσεις κάνει ο browser του θεατή και πού.
+3. `viewer.js` και `index.html`: τι εμφανίζεται, το escape των κειμένων και το Content Security Policy.
+4. `_headers`: ποια site επιτρέπεται να τη βάλουν σε iframe.
+
+Το `control.js` ανοίγει μόνο στον υπολογιστή του χειριστή. Τα `supabase.js` και `qr.js` είναι έτοιμες βιβλιοθήκες.
+
 ## Πώς μπαίνει σε άλλο site
 
 Μόνο με iframe. Καμία γραμμή JavaScript δεν τρέχει μέσα στο site που τη φιλοξενεί.

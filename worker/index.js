@@ -2,65 +2,176 @@
    only the control, with the secret CONTROL_KEY, can change what is on the air. */
 import { DurableObject } from 'cloudflare:workers';
 
-const POINTS = 12, ID = /^[\w-]{8,40}$/, Q = /^[\w:~-]{2,60}$/, PH = /^[\w-]{4,40}$/;
-const json = (x, s = 200, h = {}) => new Response(typeof x === 'string' ? x : JSON.stringify(x), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
+const POINTS = 12,
+  ID = /^[\w-]{8,40}$/,
+  Q = /^[\w:~-]{2,60}$/,
+  PH = /^[\w-]{4,40}$/;
+const json = (x, s = 200, h = {}) =>
+  new Response(typeof x === 'string' ? x : JSON.stringify(x), {
+    status: s,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h },
+  });
 
 /* ---------- one per server copy: a fresh scene for everybody without asking the counter each time ---------- */
-const mem = { txt: '', at: 0, busy: 0 }, photos = new Map(), ips = new Map();
-let hits = 0, love = 0, buf = [], flushing = 0, ipT = 0;
-const show = env => env.SHOW.get(env.SHOW.idFromName('live'));
+const mem = { txt: '', at: 0, busy: 0 },
+  photos = new Map(),
+  ips = new Map();
+let hits = 0,
+  love = 0,
+  buf = [],
+  flushing = 0,
+  ipT = 0;
+const show = (env) => env.SHOW.get(env.SHOW.idFromName('live'));
 
 async function refresh(env) {
-  const n = hits, l = love; hits = 0; love = 0; mem.busy = Date.now();
-  try { mem.txt = await show(env).read(n, l); mem.at = Date.now(); } catch (e) { hits += n; love += l; throw e; } finally { mem.busy = 0; }
+  const n = hits,
+    l = love;
+  hits = 0;
+  love = 0;
+  mem.busy = Date.now();
+  try {
+    mem.txt = await show(env).read(n, l);
+    mem.at = Date.now();
+  } catch (e) {
+    hits += n;
+    love += l;
+    throw e;
+  } finally {
+    mem.busy = 0;
+  }
 }
 async function scene(env, ctx) {
-  hits++; const now = Date.now(), age = now - mem.at;
-  if (!mem.txt || age > 2500) { if (mem.txt && mem.busy && now - mem.busy < 1500 && age < 8000) { /* somebody else is already asking */ } else try { await refresh(env); } catch (e) { if (!mem.txt) return json({ err: 'busy' }, 503, { 'retry-after': '3' }); } }
-  else if (age > 900 && !(mem.busy && now - mem.busy < 2000)) ctx.waitUntil(refresh(env).catch(() => {}));
+  hits++;
+  const now = Date.now(),
+    age = now - mem.at;
+  if (!mem.txt || age > 2500) {
+    if (mem.txt && mem.busy && now - mem.busy < 1500 && age < 8000) {
+      /* somebody else is already asking */
+    } else
+      try {
+        await refresh(env);
+      } catch (e) {
+        if (!mem.txt) return json({ err: 'busy' }, 503, { 'retry-after': '3' });
+      }
+  } else if (age > 900 && !(mem.busy && now - mem.busy < 2000)) ctx.waitUntil(refresh(env).catch(() => {}));
   return json('{"t":"state","now":' + Date.now() + mem.txt);
 }
 async function flush(env) {
-  await scheduler.wait(350); const b = buf; buf = []; flushing = 0; if (!b.length) return;
-  for (let i = 0; i < 3; i++) try { await show(env).vote(b); return; } catch (e) { await scheduler.wait(300 * (i + 1)); }
+  await scheduler.wait(350);
+  const b = buf;
+  buf = [];
+  flushing = 0;
+  if (!b.length) return;
+  for (let i = 0; i < 3; i++)
+    try {
+      await show(env).vote(b);
+      return;
+    } catch (e) {
+      await scheduler.wait(300 * (i + 1));
+    }
 }
-function tooMany(ip) { const now = Date.now(); if (now - ipT > 60000) { ips.clear(); ipT = now; } const n = (ips.get(ip) || 0) + 1; ips.set(ip, n); return n > 3000; }
+function tooMany(ip) {
+  const now = Date.now();
+  if (now - ipT > 60000) {
+    ips.clear();
+    ipT = now;
+  }
+  const n = (ips.get(ip) || 0) + 1;
+  ips.set(ip, n);
+  return n > 3000;
+}
 async function voteIn(req, env, ctx) {
   if (+(req.headers.get('content-length') || 0) > 400) return json({ err: 'size' }, 413);
   if (tooMany(req.headers.get('cf-connecting-ip') || '')) return json({ err: 'slow' }, 429, { 'retry-after': '20' });
-  let m; try { const t = await req.text(); if (t.length > 400) throw 0; m = JSON.parse(t); } catch (e) { return json({ err: 'body' }, 400); }
+  let m;
+  try {
+    const t = await req.text();
+    if (t.length > 400) throw 0;
+    m = JSON.parse(t);
+  } catch (e) {
+    return json({ err: 'body' }, 400);
+  }
   if (m.l) love = Math.min(5000, love + Math.max(1, Math.min(20, m.l | 0)));
   if (m.q !== undefined) {
-    if (typeof m.d !== 'string' || !ID.test(m.d) || typeof m.q !== 'string' || !Q.test(m.q) || !Number.isInteger(m.v) || m.v < 1 || m.v > POINTS) return json({ err: 'vote' }, 400);
-    buf.push([m.q, m.d, m.v]); if (!flushing || Date.now() - flushing > 3000) { flushing = Date.now(); ctx.waitUntil(flush(env)); }
+    if (
+      typeof m.d !== 'string' ||
+      !ID.test(m.d) ||
+      typeof m.q !== 'string' ||
+      !Q.test(m.q) ||
+      !Number.isInteger(m.v) ||
+      m.v < 1 ||
+      m.v > POINTS
+    )
+      return json({ err: 'vote' }, 400);
+    buf.push([m.q, m.d, m.v]);
+    if (!flushing || Date.now() - flushing > 3000) {
+      flushing = Date.now();
+      ctx.waitUntil(flush(env));
+    }
   }
   return json({ ok: 1 }, 202);
 }
 async function photo(id, env) {
   if (!PH.test(id)) return json({ err: 'id' }, 400);
   let p = photos.get(id);
-  if (!p) { p = await show(env).photo(id); if (!p) return json({ err: 'none' }, 404); if (photos.size > 40) photos.clear(); photos.set(id, p); }
-  return new Response(p.b, { headers: { 'content-type': p.t, 'cache-control': 'public, max-age=86400, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'" } });
+  if (!p) {
+    p = await show(env).photo(id);
+    if (!p) return json({ err: 'none' }, 404);
+    if (photos.size > 40) photos.clear();
+    photos.set(id, p);
+  }
+  return new Response(p.b, {
+    headers: {
+      'content-type': p.t,
+      'cache-control': 'public, max-age=86400, immutable',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'",
+    },
+  });
 }
 
 /* ---------- the control ---------- */
-async function same(a, b) { const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); const [x, y] = await Promise.all([h(a), h(b)]); return crypto.subtle.timingSafeEqual(x, y); }
+async function same(a, b) {
+  const h = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  const [x, y] = await Promise.all([h(a), h(b)]);
+  return crypto.subtle.timingSafeEqual(x, y);
+}
 async function control(req, env, url) {
   if (!env.CONTROL_KEY || env.CONTROL_KEY.length < 10) return json({ err: 'nokey' }, 503);
-  if (!await same((req.headers.get('authorization') || '').replace(/^Bearer /, ''), env.CONTROL_KEY)) { await scheduler.wait(700); return json({ err: 'key' }, 401); }
-  const s = show(env), id = url.pathname.slice('/api/c/'.length);
+  if (!(await same((req.headers.get('authorization') || '').replace(/^Bearer /, ''), env.CONTROL_KEY))) {
+    await scheduler.wait(700);
+    return json({ err: 'key' }, 401);
+  }
+  const s = show(env),
+    id = url.pathname.slice('/api/c/'.length);
   if (id && req.method === 'PUT') {
     if (!PH.test(id)) return json({ err: 'id' }, 400);
-    const t = req.headers.get('content-type') || '', b = await req.arrayBuffer(); if (!/^image\/(webp|png|jpeg)$/.test(t) || b.byteLength > 900000) return json({ err: 'photo' }, 400);
-    await s.putPhoto(id, t, b); return json({ ok: 1 });
+    const t = req.headers.get('content-type') || '',
+      b = await req.arrayBuffer();
+    if (!/^image\/(webp|png|jpeg)$/.test(t) || b.byteLength > 900000) return json({ err: 'photo' }, 400);
+    await s.putPhoto(id, t, b);
+    return json({ ok: 1 });
   }
-  if (req.method === 'POST') { const t = await req.text(); if (t.length > 200000) return json({ err: 'size' }, 413); let m; try { m = JSON.parse(t); } catch (e) { return json({ err: 'body' }, 400); } mem.at = 0; return json(await s.control(m, url.searchParams.get('c') || '')); }
+  if (req.method === 'POST') {
+    const t = await req.text();
+    if (t.length > 200000) return json({ err: 'size' }, 413);
+    let m;
+    try {
+      m = JSON.parse(t);
+    } catch (e) {
+      return json({ err: 'body' }, 400);
+    }
+    mem.at = 0;
+    return json(await s.control(m, url.searchParams.get('c') || ''));
+  }
   return json(await s.control(null, url.searchParams.get('c') || ''));
 }
 
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url), p = url.pathname, o = req.headers.get('origin');
+    const url = new URL(req.url),
+      p = url.pathname,
+      o = req.headers.get('origin');
     try {
       if (o && o !== url.origin) return json({ err: 'origin' }, 403);
       if (p === '/api/s' && req.method === 'GET') return await scene(env, ctx);
@@ -69,40 +180,120 @@ export default {
       if (p === '/api/c' || p.startsWith('/api/c/')) return await control(req, env, url);
       if (p.startsWith('/api/')) return json({ err: 'none' }, 404);
       return env.ASSETS.fetch(req);
-    } catch (e) { console.error(e); return json({ err: 'server' }, 500); }
+    } catch (e) {
+      console.error(e);
+      return json({ err: 'server' }, 500);
+    }
   },
 };
 
 /* ---------- the counter: the scene on the air, the votes, the photos ---------- */
 export class Show extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.sql = ctx.storage.sql;
-    this.sql.exec('CREATE TABLE IF NOT EXISTS votes(q TEXT,d TEXT,v INTEGER,PRIMARY KEY(q,d)) WITHOUT ROWID;CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY,t TEXT,b BLOB,at INTEGER);CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);');
-    const s = this.sql.exec("SELECT v FROM kv WHERE k='state'").toArray()[0]; this.state = s ? JSON.parse(s.v) : { sc: null };
-    this.tot = {}; for (const r of this.sql.exec('SELECT q,v,COUNT(*) n FROM votes GROUP BY q,v')) this.add(r.q, r.v, r.n);
-    this.seen = new Map(); this.seenQ = ''; this.hits = []; this.lv = 0; this.who = {};
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(
+      'CREATE TABLE IF NOT EXISTS votes(q TEXT,d TEXT,v INTEGER,PRIMARY KEY(q,d)) WITHOUT ROWID;CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY,t TEXT,b BLOB,at INTEGER);CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);',
+    );
+    const s = this.sql.exec("SELECT v FROM kv WHERE k='state'").toArray()[0];
+    this.state = s ? JSON.parse(s.v) : { sc: null };
+    this.tot = {};
+    for (const r of this.sql.exec('SELECT q,v,COUNT(*) n FROM votes GROUP BY q,v')) this.add(r.q, r.v, r.n);
+    this.seen = new Map();
+    this.seenQ = '';
+    this.hits = [];
+    this.lv = 0;
+    this.who = {};
   }
-  add(q, v, n) { const g = this.tot[q] = this.tot[q] || { n: 0, s: 0, k: Array(POINTS).fill(0) }; g.n += n; g.s += v * n; g.k[v - 1] += n; }
-  agg(q, m) { const g = this.tot[q] || { n: 0, s: 0, k: [] }; return { n: g.n, s: g.s, k: Array.from({ length: m }, (_, i) => g.k[i] || 0) }; }
-  max() { const s = this.state.sc; return s && s.type === 'poll' ? (s.opts || []).length : 5; }
-  viewers() { const now = Date.now(); this.hits = this.hits.filter(h => now - h[0] < 12000); const t = this.hits.reduce((a, h) => a + h[1], 0), iv = this.iv || 3; return Math.round(t * iv / 12); }
+  add(q, v, n) {
+    const g = (this.tot[q] = this.tot[q] || { n: 0, s: 0, k: Array(POINTS).fill(0) });
+    g.n += n;
+    g.s += v * n;
+    g.k[v - 1] += n;
+  }
+  agg(q, m) {
+    const g = this.tot[q] || { n: 0, s: 0, k: [] };
+    return { n: g.n, s: g.s, k: Array.from({ length: m }, (_, i) => g.k[i] || 0) };
+  }
+  max() {
+    const s = this.state.sc;
+    return s && s.type === 'poll' ? (s.opts || []).length : 5;
+  }
+  viewers() {
+    const now = Date.now();
+    this.hits = this.hits.filter((h) => now - h[0] < 12000);
+    const t = this.hits.reduce((a, h) => a + h[1], 0),
+      iv = this.iv || 3;
+    return Math.round((t * iv) / 12);
+  }
   /* everything after {"t":"state","now":… */
   read(n, l) {
-    if (n) this.hits.push([Date.now(), n]); this.lv += l || 0;
-    const v = this.viewers(); this.iv = v > 12000 ? 5 : 3; const { now, t, agg, ...s } = this.state, q = s.sc && s.sc.q;
-    return ',"iv":' + this.iv + ',"lv":' + this.lv + ',' + JSON.stringify({ ...s, agg: q ? { [q]: this.agg(q, this.max()) } : {} }).slice(1);
+    if (n) this.hits.push([Date.now(), n]);
+    this.lv += l || 0;
+    const v = this.viewers();
+    this.iv = v > 12000 ? 5 : 3;
+    const { now, t, agg, ...s } = this.state,
+      q = s.sc && s.sc.q;
+    return (
+      ',"iv":' + this.iv + ',"lv":' + this.lv + ',' + JSON.stringify({ ...s, agg: q ? { [q]: this.agg(q, this.max()) } : {} }).slice(1)
+    );
   }
   vote(list) {
-    const s = this.state.sc; if (!s || !s.q || !s.on || (s.end && Date.now() > s.end + 2500)) return 0; const m = this.max(); let c = 0;
-    if (this.seenQ !== s.q) { this.seen.clear(); this.seenQ = s.q; for (const r of this.sql.exec('SELECT d,v FROM votes WHERE q=?', s.q)) this.seen.set(r.d, r.v); }
-    this.ctx.storage.transactionSync(() => { for (const [q, d, v] of list) { if (q !== s.q || v > m) continue; const o = this.seen.get(d); if (o === v) continue; this.sql.exec('INSERT INTO votes(q,d,v) VALUES(?,?,?) ON CONFLICT(q,d) DO UPDATE SET v=excluded.v', q, d, v); if (o) this.add(q, o, -1); this.add(q, v, 1); this.seen.set(d, v); c++; } });
+    const s = this.state.sc;
+    if (!s || !s.q || !s.on || (s.end && Date.now() > s.end + 2500)) return 0;
+    const m = this.max();
+    let c = 0;
+    if (this.seenQ !== s.q) {
+      this.seen.clear();
+      this.seenQ = s.q;
+      for (const r of this.sql.exec('SELECT d,v FROM votes WHERE q=?', s.q)) this.seen.set(r.d, r.v);
+    }
+    this.ctx.storage.transactionSync(() => {
+      for (const [q, d, v] of list) {
+        if (q !== s.q || v > m) continue;
+        const o = this.seen.get(d);
+        if (o === v) continue;
+        this.sql.exec('INSERT INTO votes(q,d,v) VALUES(?,?,?) ON CONFLICT(q,d) DO UPDATE SET v=excluded.v', q, d, v);
+        if (o) this.add(q, o, -1);
+        this.add(q, v, 1);
+        this.seen.set(d, v);
+        c++;
+      }
+    });
     return c;
   }
   control(m, cid) {
-    const now = Date.now(); if (m && m.t === 'state') { const { t, now: x, agg, ...s } = m; if (typeof s.sc === 'object') { const j = JSON.stringify(s); if (j !== this.last) { this.last = j; this.state = s; this.sql.exec("INSERT INTO kv(k,v) VALUES('state',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", j); } } if (cid) this.who[cid] = now; }
+    const now = Date.now();
+    if (m && m.t === 'state') {
+      const { t, now: x, agg, ...s } = m;
+      if (typeof s.sc === 'object') {
+        const j = JSON.stringify(s);
+        if (j !== this.last) {
+          this.last = j;
+          this.state = s;
+          this.sql.exec("INSERT INTO kv(k,v) VALUES('state',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", j);
+        }
+      }
+      if (cid) this.who[cid] = now;
+    }
     for (const k in this.who) if (now - this.who[k] > 9000) delete this.who[k];
-    return { tot: this.tot, n: this.viewers(), lv: this.lv, other: Object.keys(this.who).some(k => k !== cid), have: this.sql.exec('SELECT id FROM photos').toArray().map(r => r.id) };
+    return {
+      tot: this.tot,
+      n: this.viewers(),
+      lv: this.lv,
+      other: Object.keys(this.who).some((k) => k !== cid),
+      have: this.sql
+        .exec('SELECT id FROM photos')
+        .toArray()
+        .map((r) => r.id),
+    };
   }
-  putPhoto(id, t, b) { this.sql.exec('INSERT OR REPLACE INTO photos(id,t,b,at) VALUES(?,?,?,?)', id, t, b, Date.now()); this.sql.exec('DELETE FROM photos WHERE id NOT IN (SELECT id FROM photos ORDER BY at DESC LIMIT 80)'); }
-  photo(id) { const r = this.sql.exec('SELECT t,b FROM photos WHERE id=?', id).toArray()[0]; return r ? { t: r.t, b: r.b } : null; }
+  putPhoto(id, t, b) {
+    this.sql.exec('INSERT OR REPLACE INTO photos(id,t,b,at) VALUES(?,?,?,?)', id, t, b, Date.now());
+    this.sql.exec('DELETE FROM photos WHERE id NOT IN (SELECT id FROM photos ORDER BY at DESC LIMIT 80)');
+  }
+  photo(id) {
+    const r = this.sql.exec('SELECT t,b FROM photos WHERE id=?', id).toArray()[0];
+    return r ? { t: r.t, b: r.b } : null;
+  }
 }
