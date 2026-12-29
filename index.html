@@ -725,8 +725,7 @@ function drawHeader(c,key){const t=st.tx[key],lg=imgs.sfg,TOP=54;const lw=240,lh
   if(sub){glow(c,.8);font(c,700,ss);c.fillStyle='rgba(255,255,255,.95)';c.fillText(sub,1026,cy+th/2);}c.restore();
   return TOP+H0+40;}
 function drawFooter(c){const e=imgs.ef;if(!e)return;const w=96,h=w*e.height/e.width;c.save();glow(c,.8);c.drawImage(e,W/2-w/2,H-40-h,w,h);c.restore();}
-function drawPill(c,text,cx,cy,maxW){let s=28;const tw=textW(c,text,800,s);if(tw>maxW-60)s=s*(maxW-60)/tw;const w=Math.min(maxW,textW(c,text,800,s)+60),h=s+26;
-  c.save();glow(c,.7);c.fillStyle=LIME;rr(c,cx-w/2,cy-h/2,w,h,h/2);c.fill();noGlow(c);c.fillStyle=rel('#1a0548');font(c,800,s);c.textAlign='center';c.textBaseline='middle';c.fillText(text,cx,cy+s*.05);c.restore();}
+function drawPill(c,text,cx,cy,maxW){let s=30;while(s>18&&textW(c,text,800,s)>maxW-110)s-=1;badge(c,text,cx,cy,s);}
 function drawPerson(c,r){c.save();c.fillStyle='rgba(255,255,255,.14)';const cx=r.x+r.w/2,hr=r.w*.15,hy=r.y+r.h*.28;c.beginPath();c.arc(cx,hy,hr,0,Math.PI*2);c.fill();
   const bw=r.w*.32,by=hy+hr*1.25+bw;c.beginPath();c.arc(cx,by,bw,Math.PI,0);c.fill();c.fillRect(cx-bw,by,bw*2,r.h);c.restore();}
 function placePhoto(c,p,r,cfg,q){const d=dims(p.img);
@@ -769,11 +768,12 @@ const hMix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1
 function heartAt(c,x,y,s,turn,k){c.save();c.translate(x,y);c.rotate(turn);c.save();c.translate(-s/2,-s*.46);c.shadowColor=hexA(MAG,.75);c.shadowBlur=s*.3;hPath(c,s);c.fillStyle=hTone(0);c.fill();noGlow(c);
   c.restore();for(let i=1;i<k;i++){const q=s*(1-i/k);c.save();c.translate(-q/2,-q*.46);hPath(c,q);c.fillStyle=hTone(i/(k-1));c.fill();c.restore();}
   c.restore();}
+/* the lime badge with the visualizer's hearts; the same one everywhere. left: x is the edge, otherwise the centre */
+function badge(c,text,x,cy,n,left){const tw=textW(c,text,800,n),h=n*1.5,big=h*1.12,L=big*.62,w=L+tw+n*.62,x0=left?x+big*.42:x-w/2+big*.16;c.save();c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;c.fillStyle=LIME;rr(c,x0,cy-h/2,w,h,h/2);c.fill();noGlow(c);
+  font(c,800,n);c.fillStyle=rel('#1a0548');c.textAlign='left';c.textBaseline='middle';c.fillText(text,x0+L,cy+n*.05);heartAt(c,x0+big*.06,cy-h*.04,big*1.08,-.24,5);heartAt(c,x0+w-h*.12,cy+h*.42,big*.44,.26,3);c.restore();return h;}
 function congrats(c,A,y,max,[S,N,G]){const song=A.song.trim(),nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',tl=st.tx.cong.title.split('\n').map(s=>up(s.trim())).filter(Boolean).slice(0,2),drop=()=>{c.shadowColor='rgba(6,0,30,.75)';c.shadowBlur=26;c.shadowOffsetY=6;};
   c.save();c.textAlign='center';drop();if(song){const f=fitText(c,'«'+song+'»',700,G,28,max-40,false);font(c,700,f.s);c.fillStyle='#fff';c.fillText(f.lines[0],W/2,y);y-=f.s*1.7;}
-  let n=N;while(n>36&&textW(c,nm,800,n)>max-190)n-=1;const tw=textW(c,nm,800,n),h=n*1.5,big=h*1.12,L=big*.62,Rr=n*.62,w=L+tw+Rr,x0=W/2-w/2+big*.16,cy=y-h/2+8;
-  drop();c.fillStyle=LIME;rr(c,x0,cy-h/2,w,h,h/2);c.fill();noGlow(c);font(c,800,n);c.fillStyle=rel('#1a0548');c.textAlign='left';c.textBaseline='middle';c.fillText(nm,x0+L,cy+n*.05);c.textBaseline='alphabetic';c.textAlign='center';
-  heartAt(c,x0+big*.06,cy-h*.04,big*1.08,-.24,5);heartAt(c,x0+w-h*.12,cy+h*.42,big*.44,.26,3);
+  let n=N;while(n>36&&textW(c,nm,800,n)>max-190)n-=1;const h=n*1.5,cy=y-h/2+8;badge(c,nm,W/2,cy,n);
   y=cy-h/2-S*.34;let s=S;while(s>60&&!tl.every(l=>textW(c,l,800,s)<=max))s-=2;drop();font(c,800,s);tl.slice().reverse().forEach((l,i)=>{c.fillStyle=i===0?'#fff':LIME;c.fillText(l,W/2,y-i*s*.95);});c.restore();}
 /* ---------- congratulations story (1080×1920) ---------- */
 const SAFE_TOP=200,SAFE_BOTTOM=1690,PHOTO={x:120,y:400,w:840,h:930};

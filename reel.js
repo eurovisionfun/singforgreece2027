@@ -16,9 +16,8 @@ function logos(c,cy){const l=imgs.ef,r=imgs.sfg;c.save();glow(c,1);if(l){const w
 function place(){const r=box(),s=Math.max(r.w/R.w,r.h/R.h)*R.z,dw=R.w*s,dh=R.h*s;
   let x=r.x+(r.w-dw)/2+R.ox*r.w,y=r.y+(r.h-dh)/2+R.oy*r.h;x=Math.min(r.x,Math.max(r.x+r.w-dw,x));y=Math.min(r.y,Math.max(r.y+r.h-dh,y));
   R.ox=(x-r.x-(r.w-dw)/2)/r.w;R.oy=(y-r.y-(r.h-dh)/2)/r.h;return{x,y,w:dw,h:dh,s};}
-function names(c,A,y,maxW,big){const nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',f=fitText(c,nm,800,big,46,maxW,true);c.save();c.textAlign='center';glow(c,1.2);font(c,800,f.s);c.fillStyle=A.name.trim()?'#fff':'rgba(255,255,255,.5)';
-  f.lines.forEach((l,i)=>c.fillText(l,W/2,y+i*f.s*.98));y+=(f.lines.length-1)*f.s*.98;const song=A.song.trim();
-  if(song){const t='«'+song+'»',g=fitText(c,t,700,54,30,maxW,false);font(c,700,g.s);c.fillStyle=LIME;c.fillText(t,W/2,y+g.s*1.45);}c.restore();}
+function names(c,A,y,maxW,big){const nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',song=A.song.trim();let n=big*.74;while(n>38&&textW(c,nm,800,n)>maxW-110)n-=1;const h=badge(c,nm,W/2,y,n);
+  if(song){const t='«'+song+'»',g=fitText(c,t,700,52,30,maxW,false);c.save();c.textAlign='center';glow(c,1.2);font(c,700,g.s);c.fillStyle='#fff';c.fillText(t,W/2,y+h/2+34+g.s*.8);c.restore();}}
 function under(c){drawBack(c);if(R.viz==='audio'){c.save();c.globalAlpha=.1;for(let i=0;i<COL;i++)for(let k=0;k<ROW;k++)put1(c,sprite('dim'),i,k,GRID);c.restore();}}
 /* ---------- the hearts: columns that rise and fall with the sound ---------- */
 const COL=15,ROW=13,GRID={base:1330,step:61,size:54},FLOOR={base:1874,step:50,size:42};
@@ -76,7 +75,7 @@ function cover(c,A,preview){drawBack(c);const p=A.p,cut=p&&st.pm==='cut'&&p.cut,
   g=c.createLinearGradient(0,880,0,H);g.addColorStop(0,hexA(d,0));g.addColorStop(.42,hexA(d,.84));g.addColorStop(1,hexA(d,.98));c.fillStyle=g;c.fillRect(0,880,W,H-880);
   logos(c,350);
   let y=1590;c.save();c.textAlign='left';const song=A.song.trim();
-  if(song){const t='«'+song+'»',f=fitText(c,t,700,70,36,W-2*SIDE,false);glow(c,1);font(c,700,f.s);c.fillStyle=LIME;c.fillText(t,SIDE,y);y-=f.s*1.35;}
+  if(song){let n=62;while(n>34&&textW(c,song,800,n)>W-2*SIDE-150)n-=1;const h=badge(c,song,SIDE-14,y-n*.4,n,true);y-=h+n*.35;}
   const nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ',L=nm.length>11&&nm.includes(' ')?splitBest(nm):[nm];let s=168;while(s>60&&!L.every(l=>textW(c,l,800,s)<=W-2*SIDE))s-=2;
   c.shadowColor='rgba(6,0,30,.7)';c.shadowBlur=30;c.shadowOffsetY=8;font(c,800,s);c.fillStyle=A.name.trim()?'#fff':'rgba(255,255,255,.5)';L.slice().reverse().forEach((l,i)=>c.fillText(l,SIDE-4,y-i*s*.92));c.restore();
   if(preview&&st.safe){c.save();c.fillStyle='rgba(255,40,80,.26)';c.fillRect(0,0,W,240);c.fillRect(0,1680,W,240);c.restore();}
