@@ -215,4 +215,4 @@ function init(){
   addEventListener('beforeunload',e=>{if(running){e.preventDefault();e.returnValue='';}});
   cv.addEventListener('drop',e=>{if(st.mod==='reel'){const f=[...e.dataTransfer.files].find(f=>/^(video|audio)/.test(f.type));if(f)open(f);}});}
 function grab(){const c=mk(R.v.videoWidth,R.v.videoHeight);c.getContext('2d').drawImage(R.v,0,0);R.still=c;}
-return{R,draw,cover,ui,init,open,leave,showVideo,place,get busy(){return running;},lib,fmt,setA,setB};})();
+return{R,draw,cover,ui,init,open,leave,showVideo,place,get busy(){return running;},lib,fmt,setA,setB,kit:{logos,hearts,analyse,sides,XB,SIDE,levelAt}};})();
