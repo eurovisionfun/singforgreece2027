@@ -138,5 +138,5 @@ async function enter(fromGate){S.on=true;document.body.classList.add('shared');h
     if(peek&&!peek.artists.length){const r=await call('evf_save',{p_first:true,p_rows:st.artists.map((a,i)=>({id:a.id,...row(a,i)})),p_sets:SETS()}).catch(e=>{fail(e);return null;});if(r&&r.late)st.artists=[];}
     else if(peek){try{if(st.artists.some(a=>a.name))localStorage.setItem('evf-before-share',J(plainState()));}catch(e){}st.artists=[];}}
   else st.artists.forEach(a=>{const s=S.srv[a.id];if(!s)return;a.clip=s.clip||null;a.done=s.done||{};a.pos0=s.pos||{};if(a.p&&a.p.srv)putPos(a);});
-  await pull();live();plan();syncAll();}
+  await pull();live();plan();syncAll();Route.open();}
 return{get on(){return S.on;},S,begin,changed,push,pull,claim,free,holder,typing,sendClip,resend,dropClip,clipUrl,mark,paint,head,gone,photos:()=>S.on&&S.ready&&changed(),name:()=>S.name,cfg};})();
