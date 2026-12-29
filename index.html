@@ -979,7 +979,7 @@ async function shot(set){const c=mk(...sizeOf(set.mod));paint(c.getContext('2d')
 const POSTS=[{mod:'fin',cap:'Οι φιναλίστ'},{mod:'semi',view:'both',cap:'Οι δύο ημιτελικοί'},{mod:'semi',view:'1',cap:'1ος ημιτελικός'},{mod:'semi',view:'2',cap:'2ος ημιτελικός'}];
 let galT=0;
 function setName(s){return s.mod==='fin'?'finalist':s.mod==='semi'?(s.view==='both'?'imitelikoi':'imitelikos-'+s.view):({cong:'sygxaritiria',x:'x-sygxaritiria',cover:'cover'})[s.mod]+(s.who.name.trim()?'-'+slug(s.who.name):'');}
-function capFor(s){const x=st.ch==='x'?'x':'';return s.mod==='fin'?'fin'+x:s.mod==='semi'?'semi'+x:s.mod==='cong'?'ig':s.mod==='x'?'x':'';}
+function capFor(s){const x=st.ch==='x'?'x':'';return s.mod==='fin'?'fin'+x:s.mod==='semi'?'semi'+x:s.mod==='x'?'x':'';}
 function btn(t,c,f){const b=document.createElement('button');b.className=c;b.textContent=t;b.onclick=()=>f(b);return b;}
 function openSet(s){if(s.view)st.view=s.view;if(s.who)st.sel=s.who.id;if(s.mod==='cover'){Reel.R.show='cover';setSeg('showSeg','cover');setMod('reel');}else if(s.mod==='x'||s.mod==='cong'){st.shape=s.mod==='x'?'x':'story';setMod('cong');}else setMod(s.mod);scrollTo(0,0);}
 function mainOf(a){const c=st.ch||'ig';return{mod:c==='x'?'x':c==='tt'?'cover':'cong',who:a};}
@@ -1021,9 +1021,9 @@ function pageUi(){const m=st.mod,list=m==='list',home=m==='home',B=document.body
   const vid=!!a&&m==='reel'&&Reel.R.show==='video',noVid=vid&&(!Reel.R.file||Reel.R.forId!==a.id);if(it)cv.hidden=noVid;$('meta').hidden=!it||vid;$('make').hidden=!noVid;
   if(noVid){$('makeT').textContent='Διάλεξε το βίντεο ή τον ήχο';$('makeN').textContent='Μπορεί να είναι το βίντεο της εκπομπής ή ένα αρχείο ήχου. Μετά κόβεις το κομμάτι που θέλεις.';$('makeSame').hidden=!Reel.R.file;$('tl').hidden=true;}
   B.toggle('has-tl',vid&&!$('tl').hidden);if(it){$('reelStep').hidden=!vid||noVid;$('vBox').hidden=true;$('reelMake').hidden=!vid||noVid;$('more').hidden=noVid;$('zoomGroup').hidden=noVid||(vid&&Reel.R.viz!=='audio');$('export').hidden=vid;}
-  $('fCap').hidden=!it||m==='reel';}
+  $('fCap').hidden=!it||m==='reel'||(mat&&st.shape!=='x');}
 /* one artist: who they are, their materials, and the group posts filling up */
-const MATS={story:{t:'Story',set:{mod:'cong'},cap:'ig',get:'Λήψη story'},x:{t:'Εικόνα για το X',set:{mod:'x'},cap:'x',get:'Λήψη εικόνας'},cover:{t:'Cover για το βίντεο',set:{mod:'cover'},get:'Λήψη cover'},clip:{t:'Απόσπασμα',get:'Λήψη βίντεο'}};
+const MATS={story:{t:'Story',set:{mod:'cong'},get:'Λήψη story'},x:{t:'Εικόνα για το X',set:{mod:'x'},cap:'x',get:'Λήψη εικόνας'},cover:{t:'Cover για το βίντεο',set:{mod:'cover'},get:'Λήψη cover'},clip:{t:'Απόσπασμα',get:'Λήψη βίντεο'}};
 const matsFor=c=>c==='x'?['x','clip']:c==='tt'?['clip','cover']:['story','clip','cover'];
 function artUi(){const a=A0();if(!a)return;const c=st.ch||'ig',tg=a.tags||{},ig=(tg.ig||'').trim(),P=$('prof');P.dataset.lock=a.id;
   $('aName').textContent=a.name.trim()||'Νέος καλλιτέχνης';$('aSong').textContent=a.song.trim()?`«${a.song.trim()}»`:'Δεν έχει συμπληρωθεί το τραγούδι';$('aSong').classList.toggle('no',!a.song.trim());
@@ -1062,14 +1062,14 @@ function infoUi(a){const c=st.ch||'ig';for(const[i,f]of FI){const e=$(i),v=f(a);
     b.dataset.sure='';b.textContent='Διαγραφή καλλιτέχνη';st.artists.splice(st.artists.indexOf(a),1,artist());dropPhoto(a.id);foc='';edit=false;syncCong();setMod('home');save();};
   $('makeB').onclick=()=>$('vfile').click();$('makeSame').onclick=()=>{const a=A0();if(!a)return;const r=Reel.R;r.forId=a.id;r.a=0;r.b=r.dur;syncUI();render();};
   $('fDone').onchange=e=>{const a=A0(),c=st.ch||'ig',on=e.target.checked;if(!a)return;Share.mark(a,c,on);if(on&&!Share.on)a.done[c]={by:'',at:new Date().toISOString()};save();stripUi(true);pageUi();};
-  $('fCap').onclick=()=>copy(mat?caption(st.shape==='x'?'x':'ig',A0()):caption(capFor(nowItem().set)),$('fCap'));}
+  $('fCap').onclick=()=>copy(mat?caption('x',A0()):caption(capFor(nowItem().set)),$('fCap'));}
 function newArtist(){let a=st.artists.find(a=>!a.name.trim()&&!a.song.trim()&&!a.p&&!Share.holder(a.id));if(!a){if(st.artists.length>=30){toast('Η λίστα χωράει μέχρι 30 καλλιτέχνες.');return;}a=artist();st.artists.push(a);syncCount();save();}
   foc=a.id;edit=true;openItem();scrollTo(0,0);$('iName').focus();}
 $('newA').onclick=$('goNew').onclick=newArtist;
 $('chPick').onchange=e=>$('chSeg').querySelector(`[data-v=${e.target.value}]`).click();
 const menu=on=>{$('menu').hidden=!on;$('toMenu').setAttribute('aria-expanded',String(on));if(on){capUi();Share.head();}};$('toMenu').onclick=()=>menu(true);$('menuX').onclick=()=>menu(false);$('menu').onclick=e=>{if(e.target===$('menu'))menu(false);};
 /* captions */
-let capK='';function capKeys(){return st.ch==='x'?['x','clipx','finx','semix']:st.ch==='tt'?['clip']:['ig','clip','fin','semi'];}
+let capK='';function capKeys(){return st.ch==='x'?['x','clipx','finx','semix']:st.ch==='tt'?['clip']:['clip','fin','semi'];}
 function capUi(){const K=capKeys(),s=$('capSel');if(!K.includes(capK))capK=K[0];if(s.dataset.k!==K.join()){s.dataset.k=K.join();s.replaceChildren(...K.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=CAPN[k];return o;}));}s.value=capK;$('capBox').dataset.lock='cap.'+capK;
   if(document.activeElement!==$('capTxt'))$('capTxt').value=st.cap[capK];$('capHelp').textContent=/^(fin|semi)/.test(capK)?'Οι λέξεις μέσα σε αγκύλες συμπληρώνονται αυτόματα: {ΠΛΗΘΟΣ}, {ΛΙΣΤΑ}, {ΗΜΙΤΕΛΙΚΟΙ}.':'Οι λέξεις μέσα σε αγκύλες συμπληρώνονται αυτόματα για κάθε καλλιτέχνη. Μπορείς να χρησιμοποιήσεις: {ΟΝΟΜΑ}, {ΤΡΑΓΟΥΔΙ}, {ΟΝΟΜΑ ΚΕΦΑΛΑΙΑ}, {ΤΡΑΓΟΥΔΙ ΚΕΦΑΛΑΙΑ}, {ΤΟΥ/ΤΗΣ}, {TAG}, {ΠΛΗΘΟΣ}.';
   const x=/x$/.test(capK);$('capCount').hidden=!x;if(x){const L=/^(fin|semi)/.test(capK)?[null]:st.artists.filter(a=>a.name.trim());let m=0,w='';(L.length?L:[null]).forEach(a=>{const n=xLen(caption(capK,a));if(n>m){m=n;w=a?a.name.trim():'';}});$('capCount').textContent=`Το μεγαλύτερο caption${w?` (${w})`:''} έχει ${m} χαρακτήρες και το όριο του X είναι 280.${m>280?' Χρειάζεται να μικρύνεις λίγο το κείμενο.':''}`;$('capCount').className=m>280?'warn':'note';}Share.paint();}
