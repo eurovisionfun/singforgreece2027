@@ -246,7 +246,7 @@ body.m-home{display:flex;flex-direction:column;height:100dvh;overflow:hidden}bod
 .pen{width:46px;height:46px;border-radius:23px;border:1px solid var(--accent);background:#2b0d4a;color:#fff;cursor:pointer;display:grid;place-items:center;padding:0}.pen svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.pen[aria-expanded=true]{background:var(--accent)}.prof .pen{align-self:start}
 .matH{margin:16px 0 6px;font-size:17px;font-weight:800}.artR .matH{margin-top:0}
 .mats{display:flex;flex-wrap:wrap;gap:20px}.mat{width:max(164px,min(212px,calc((100dvh - 520px)*.5625)));display:flex;flex-direction:column;gap:8px}.mat.wide{width:max(210px,min(290px,calc((100dvh - 520px)*.8)))}.mat h4{margin:0;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;line-height:1.15}
-.mat .box{position:relative;border-radius:12px;overflow:hidden;background:#0a0418;aspect-ratio:9/16}.mat.wide .box{aspect-ratio:4/5}.mat .box canvas,.mat .box video{width:100%;height:100%;display:block;object-fit:contain}
+.mat .box{position:relative;border-radius:12px;overflow:hidden;background:#0a0418;aspect-ratio:9/16}.mat.wide .box{aspect-ratio:4/5}.mat.hz{width:min(100%,430px)}.mat.hz .box{aspect-ratio:16/9}@media (max-width:860px){.mat.hz{grid-column:1/-1;width:auto}}.mat .box canvas,.mat .box video{width:100%;height:100%;display:block;object-fit:contain}
 .mat .pen{width:38px;height:38px;flex:none}.mat .pen svg{width:17px;height:17px}.aTxt .no{color:var(--muted)!important;font-size:14.5px!important}
 .mat .none{height:100%;border:1.5px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;text-align:center;font-size:14px;line-height:1.35;color:var(--muted)}.mat .none .btn{width:auto;padding:12px 16px;font-size:14px}
 .mat .btn.primary{padding:11px;font-size:14.5px}#art .tick{justify-content:flex-start;margin-top:14px}
@@ -369,8 +369,9 @@ body:not(.m-list) .panel{background:var(--panel);border:1px solid var(--line);bo
       <section class="group" id="reelStep" hidden>
         <div class="seg" id="vizSeg"><button data-v="video">Με το βίντεο της εκπομπής</button><button data-v="audio">Με φωτογραφία και ήχο</button></div>
         <div class="group" id="frameBox"><span class="zoomLbl">Πόσο χώρο πιάνει το βίντεο</span>
-          <div class="seg" id="frameSeg"><button data-v="full">Σε όλη την οθόνη</button><button data-v="wide">Ολόκληρο το πλάνο</button><button data-v="big">Μεγαλύτερο</button></div>
+          <div class="seg" id="frameSeg"><button data-v="wide">Ολόκληρο το πλάνο</button><button data-v="big">Μεγαλύτερο</button><button data-v="full">Σε όλη την οθόνη</button></div>
           <p class="note" id="frameNote">Σύρε το βίντεο δεξιά ή αριστερά για να διαλέξεις ποιο κομμάτι του πλάνου θα φαίνεται.</p></div>
+        <p class="note" id="bothNote"></p>
         <div class="group" id="vBox"><div class="drop" id="vdrop" tabindex="0" role="button"></div></div>
       </section>
 
@@ -926,7 +927,7 @@ function seg(id,fn){document.querySelectorAll(`#${id} button`).forEach(b=>b.addE
 document.querySelectorAll('#modTabs button').forEach(b=>b.onclick=()=>setMod(b.dataset.m));
 function setMod(m){if(m==='home'&&st.artists.some(a=>a.name.trim()||a.p||a.id===foc)){openItem();return;}document.body.classList.toggle('m-mat',mat&&(m==='cong'||m==='reel'));if(st.mod==='reel'&&m!=='reel')Reel.leave();if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body)document.activeElement.blur();
   st.mod=m;for(const k of['home','list','semi','reel','art'])document.body.classList.toggle('m-'+k,m===k);const flat=m==='home'||m==='list'||m==='art';if(m==='list')openRow='';$('more').open=false;cv.hidden=$('meta').hidden=flat;$('home').hidden=m!=='home';
-  if(!flat)[W,H]=sizeOf(m,st.shape);cv.width=W;cv.height=H;cv.style.aspectRatio=`${W}/${H}`;cv.classList.toggle('tall',H===1920);cv.classList.toggle('xw',W===1600);syncUI();render();save();}
+  if(!flat)[W,H]=m==='reel'&&Reel.R.show==='video'&&st.ch==='x'?[1920,1080]:sizeOf(m,st.shape);cv.width=W;cv.height=H;cv.style.aspectRatio=`${W}/${H}`;cv.classList.toggle('tall',H===1920);cv.classList.toggle('xw',W===1600);syncUI();render();save();}
 seg('shapeSeg',v=>{st.shape=v;setMod('cong');});
 seg('viewSeg',v=>{st.view=v;syncUI();render();save();});
 seg('pmSeg',v=>{st.pm=v;syncUI();render();refreshList();save();if(v==='cut')allPhotos().forEach(enqueue);});
@@ -1000,8 +1001,11 @@ function capFor(s){const x=st.ch==='x'?'x':'';return s.mod==='fin'?'fin'+x:s.mod
 function btn(t,c,f){const b=document.createElement('button');b.className=c;b.textContent=t;b.onclick=()=>f(b);return b;}
 function openSet(s){if(s.view)st.view=s.view;if(s.who)st.sel=s.who.id;if(s.mod==='cover'){Reel.R.show='cover';setSeg('showSeg','cover');setMod('reel');}else if(s.mod==='x'||s.mod==='cong'){st.shape=s.mod==='x'?'x':'story';setMod('cong');}else setMod(s.mod);scrollTo(0,0);}
 function mainOf(a){const c=st.ch||'ig';return{mod:c==='x'?'x':c==='tt'?'cover':'cong',who:a};}
-const newer=a=>!!a.local&&(!a.clip||a.clip.path===a.local.over);
-function clipOf(a){return a.clip&&!newer(a)?{url:Share.clipUrl(a.clip.path),by:a.clip.by,dur:a.clip.dur}:a.local?{blob:a.local.blob,by:'',dur:a.local.dur}:null;}
+/* v = vertical, x = 16:9 for X; each person sees the one their channel needs */
+const clipKind=()=>st.ch==='x'?'x':'v';
+function srvClip(a,k){return!a.clip?null:k==='x'?a.clip.x||null:a.clip.path?a.clip:null;}
+const newer=(a,k=clipKind())=>{const l=a.local&&a.local[k],s=srvClip(a,k);return!!l&&(!s||s.path===l.over);};
+function clipOf(a,k=clipKind()){const s=srvClip(a,k),l=a.local&&a.local[k];return s&&!newer(a,k)?{url:Share.clipUrl(s.path),by:s.by,dur:s.dur}:l?{blob:l.blob,by:'',dur:l.dur,l}:null;}
 /* the row on top: the group posts first, then one round picture per artist */
 let foc='',mat=false,edit=false,redo='',stripT=0;
 const PEN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 0l.5.5a2.1 2.1 0 010 3L8.5 19 4 20z"/><path d="M14.5 6l3.5 3.5"/></svg>';
@@ -1055,14 +1059,14 @@ function artUi(){const a=A0();if(!a)return;const c=st.ch||'ig',tg=a.tags||{},ig=
   const d=a.done&&a.done[c],N=st.artists.filter(a=>a.name.trim()),n=N.filter(a=>a.done&&a.done[c]).length;$('fDone').checked=!!d;$('fTick').classList.toggle('on',!!d);
   $('fDoneTxt').textContent=d?`Ανέβηκε στο ${CH[c]}${d.by?' από: '+d.by:''}${d.at?', '+new Date(d.at).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit',hour12:false}):''}`:`Το ανέβασα στο ${CH[c]} (έχουν ανέβει ${n} από ${N.length})`;
   sumsUi();}
-function matCard(k,a){const M=MATS[k],e=document.createElement('article'),h=document.createElement('h4'),b=document.createElement('div'),acts=document.createElement('div');e.className='mat'+(k==='x'?' wide':'');e.dataset.k=k;h.textContent=M.t;b.className='box';acts.className='group';e.append(h,b,acts);h.textContent='';const ht=document.createElement('span');ht.textContent=M.t;h.append(ht);
+function matCard(k,a){const M=MATS[k],e=document.createElement('article'),h=document.createElement('h4'),b=document.createElement('div'),acts=document.createElement('div');const hz=k==='clip'&&clipKind()==='x';e.className='mat'+(k==='x'?' wide':hz?' hz':'');e.dataset.k=k;h.textContent=M.t;b.className='box';acts.className='group';e.append(h,b,acts);h.textContent='';const ht=document.createElement('span');ht.textContent=hz?'Απόσπασμα 16:9':M.t;h.append(ht);
   const pen=btn('','pen',()=>{if(k==='clip'){redo=a.id;if(Reel.R.forId===a.id&&!Reel.R.file)Reel.R.forId='';}openMat(k);});pen.innerHTML=PEN;pen.setAttribute('aria-label','Επεξεργασία: '+M.t);
   const make=()=>{if(k==='clip'){openMat('clip');if(!Reel.R.file)$('vfile').click();}else if(!heldBy(a))pick(a);};let was='';
-  e.fill=()=>{const has=k==='clip'?clipOf(a):a.p,w=k==='clip'?Share.holder('clip:'+a.id):'',src=k==='clip'&&has?(has.url?has.url+'#t=0.1':(a.local.url=a.local.url||URL.createObjectURL(has.blob))):'',up=k==='clip'&&newer(a)?a.local.state||'':'',key=has?'y'+src+up:'n'+w;
-    if(key!==was){was=key;if(has){const get=btn(M.get,'btn primary',()=>{if(k!=='clip'){exportSet({...M.set,who:a});return;}const q=clipOf(a);Reel.showVideo(q.blob||q.url,`sfg2027-reel-${slug(a.name)||'video'}.mp4`,a);$('fbsave').click();});
+  e.fill=()=>{const has=k==='clip'?clipOf(a):a.p,w=k==='clip'?Share.holder('clip:'+a.id):'',src=k==='clip'&&has?(has.url?has.url+'#t=0.1':(has.l.url=has.l.url||URL.createObjectURL(has.blob))):'',up=k==='clip'&&has&&has.l?has.l.state||'':'',key=has?'y'+src+up:'n'+w;
+    if(key!==was){was=key;if(has){const get=btn(M.get,'btn primary',()=>{if(k!=='clip'){exportSet({...M.set,who:a});return;}const q=clipOf(a);Reel.showVideo(q.blob||q.url,`sfg2027-${clipKind()==='x'?'x-16x9':'reel'}-${slug(a.name)||'video'}.mp4`,a);$('fbsave').click();});
         const cap=k==='clip'?btn('Αντιγραφή caption','sm',b=>copy(caption((st.ch||'ig')==='x'?'clipx':'clip',a),b)):M.cap?btn('Αντιγραφή caption','sm',b=>copy(caption(M.cap,a),b)):null;
-        if(k==='clip'){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.src=src;b.replaceChildren(v);h.append(pen);}else{const cn=k==='x'?mk(648,810):mk(486,864);cn.onclick=()=>openMat(k);cn.style.cursor='pointer';b.replaceChildren(cn);h.append(pen);}acts.replaceChildren(...[get,cap].filter(Boolean));if(up){const n=document.createElement('p');n.className=up==='fail'?'warn':'note';n.textContent=up==='fail'?'Αυτό το απόσπασμα δεν ανέβηκε στον κοινό χώρο και το βλέπεις μόνο εσύ.':'Ανεβαίνει για να το δει όλη η ομάδα. Μην κλείσεις τη σελίδα.';acts.append(n);if(up==='fail')acts.append(btn('Δοκίμασε ξανά','sm',()=>Share.resend(a)));}}
-      else{const q=document.createElement('div'),t=document.createElement('span');q.className='none';t.textContent=w?`Το ετοιμάζει τώρα: ${w}`:k==='clip'?'Δεν υπάρχει ακόμα απόσπασμα':'Χρειάζεται φωτογραφία';q.append(t);if(!w)q.append(btn('Δημιούργησε','btn primary',make));b.replaceChildren(q);pen.remove();acts.replaceChildren();}}
+        if(k==='clip'){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.src=src;b.replaceChildren(v);h.append(pen);}else{const cn=k==='x'?mk(648,810):mk(486,864);cn.onclick=()=>openMat(k);cn.style.cursor='pointer';b.replaceChildren(cn);h.append(pen);}acts.replaceChildren(...[get,cap].filter(Boolean));if(up){const n=document.createElement('p');n.className=up!=='up'?'warn':'note';n.textContent=up==='sql'?'Αυτό το απόσπασμα το βλέπεις μόνο εσύ. Για να το βλέπει όλη η ομάδα, χρειάζεται να τρέξει ξανά το νέο supabase-setup.sql στο Supabase.':up==='fail'?'Αυτό το απόσπασμα δεν ανέβηκε στον κοινό χώρο και το βλέπεις μόνο εσύ.':'Ανεβαίνει για να το δει όλη η ομάδα. Μην κλείσεις τη σελίδα.';acts.append(n);if(up!=='up')acts.append(btn('Δοκίμασε ξανά','sm',()=>Share.resend(a,clipKind())));}}
+      else{const q=document.createElement('div'),t=document.createElement('span');q.className='none';t.textContent=w?`Το ετοιμάζει τώρα: ${w}`:k==='clip'?(hz?'Δεν υπάρχει ακόμα απόσπασμα 16:9 για το X':'Δεν υπάρχει ακόμα απόσπασμα'):'Χρειάζεται φωτογραφία';q.append(t);if(!w)q.append(btn('Δημιούργησε','btn primary',make));b.replaceChildren(q);pen.remove();acts.replaceChildren();}}
     if(has&&k!=='clip'){const cn=b.querySelector('canvas');paint(cn.getContext('2d'),{...M.set,who:a},cn.width/sizeOf(M.set.mod)[0]);}};return e;}
 function sumsUi(){const box=$('sums');if(!box.children.length)POSTS.forEach(s=>{const e=btn('','sum',()=>go(s.mod+(s.view||'')));e.innerHTML='<canvas width="216" height="270"></canvas><span><b></b><span></span><i class="pr"><i></i></i></span>';e.querySelector('.pr').style.display='block';e.querySelector('b').textContent=s.cap;box.append(e);});
   POSTS.forEach((s,i)=>{const e=box.children[i],r=stateOf(s.mod+(s.view||''));e.classList.toggle('ok',r.ok);e.querySelector('span span').textContent=r.ok?'Είναι έτοιμο για ανέβασμα ✓':r.out.slice(0,2).join('. ')+'.';e.querySelector('.pr i').style.width=Math.min(100,r.done/r.of*100)+'%';paint(e.firstChild.getContext('2d'),s,.2);});}
@@ -1134,7 +1138,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('fallback').h
   /* outside Claude the page saves files itself; on a phone through the share sheet, which offers «Save to Photos» */
   if(!(window.claude&&window.claude.use)){const touch=matchMedia('(pointer:coarse)').matches;dl={share:touch&&!!navigator.canShare,save:async o=>{const f=new File([o.data],o.filename,{type:o.data.type});if(o.ask&&touch&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return;}catch(e){if(e.name==='AbortError')throw{code:'declined'};}}
     const a=document.createElement('a');a.href=URL.createObjectURL(o.data);a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);}};}
-  dlUi();$('gLogo').src=$('hLogo').src=ASSETS.ef;Reel.init();setSeg('frameSeg','full');setSeg('showSeg','video');setSeg('covSeg','photo');capUi();
+  dlUi();$('gLogo').src=$('hLogo').src=ASSETS.ef;Reel.init();setSeg('frameSeg','wide');setSeg('showSeg','video');setSeg('covSeg','photo');capUi();
   setMod('home');keep();
   try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dl=n;dlUi();}).catch(()=>{});}catch(e){}
   await restorePhotos();syncUI();render();await Share.begin();allPhotos().forEach(enqueue);
