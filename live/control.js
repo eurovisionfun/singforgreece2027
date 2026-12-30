@@ -213,7 +213,7 @@ const FLOW = [
     ['mood', 'Συναισθήματα'],
     ['quote', 'Φράση'],
   ],
-  FEEL = ['Λατρεία', 'Συγκίνηση', 'Έκπληξη', 'Κέφι', 'Περιέργεια'],
+  FEEL = ['Αγαπώ!', 'Συγκίνηση', 'Έκπληξη', 'Περιέργεια'],
   GEN = [
     ['welcome', 'Καλωσόρισμα'],
     ['auto', 'Αυτόματο Ψηφίστε'],
@@ -228,7 +228,7 @@ const FLOW = [
     ['msg', 'Μήνυμα'],
   ];
 const keyOf = (s) => s.t + (FLOW.some((f) => f[0] === s.t) ? ':' + s.a : s.t === 'quiz' ? '/' + (s.i || 0) : ''),
-  most = (sc) => (sc.type === 'poll' || sc.type === 'quiz' ? sc.opts.length : 5);
+  most = (sc) => (sc.type === 'poll' || sc.type === 'quiz' ? sc.opts.length : sc.type === 'reveal' ? 4 : 5);
 /* the questions that are complete, with the empty answers left out */
 const quizL = () =>
     D.quiz.items
@@ -278,6 +278,7 @@ function defText(s) {
       result: () => 'Η γνώμη της κοινότητας μας',
       board: () => 'Η κατάταξη της κοινότητας μας',
       moods: () => 'Τα συναισθήματα της βραδιάς',
+      mood: () => 'Η κοινότητα αντέδρασε…',
       poll: () => D.poll.text,
     }[s.t]?.() || ''
   );
@@ -384,14 +385,14 @@ function scene(s) {
     case 'poll':
       return { type: 'poll', q: qOf(s), text: x, opts: D.poll.opts.map((o) => o.trim()).filter(Boolean), on: true };
     case 'mood':
-      return { type: 'mood', c: agg(moodQ(s.a)).k, ...id, ...ph };
+      return { type: 'mood', text: x, c: agg(moodQ(s.a), 4).k, ...id, ...ph };
     case 'moods': {
       /* for every feeling, the artist who gave it to the largest part of those who reacted */
       const A = outList()
-          .map((r) => ({ r, g: agg(moodQ(r.id)) }))
+          .map((r) => ({ r, g: agg(moodQ(r.id), 4) }))
           .filter((o) => o.g.n),
         min = Math.max(1, ...A.map((o) => o.g.n)) * 0.15,
-        rows = [1, 2, 3, 4, 5]
+        rows = [1, 2, 3, 4]
           .map((k) => {
             const b = A.filter((o) => o.g.n >= min && o.g.k[k - 1])
               .map((o) => ({ ...o, p: o.g.k[k - 1] / o.g.n }))
@@ -484,7 +485,7 @@ const ready = (s) => {
   }
   if ((s.t === 'auto' || s.t === 'top5') && !outList().length) return 'Δεν έχει ανακοινωθεί ακόμα κανένας καλλιτέχνης.';
   if (s.t === 'board' && !scene(s).rows.length) return 'Δεν υπάρχουν ακόμα ψήφοι για να βγει κατάταξη.';
-  if (s.t === 'mood' && !agg(moodQ(s.a)).n) return 'Δεν έχει αντιδράσει ακόμα κανείς σε αυτόν τον καλλιτέχνη.';
+  if (s.t === 'mood' && !agg(moodQ(s.a), 4).n) return 'Δεν έχει αντιδράσει ακόμα κανείς σε αυτόν τον καλλιτέχνη.';
   if (s.t === 'moods' && !scene(s).rows.length) return 'Δεν υπάρχουν ακόμα αντιδράσεις από το κοινό.';
   if (s.t === 'poll' && scene(s).opts.length < 2) return 'Γράψε τουλάχιστον δύο απαντήσεις.';
   if (s.t === 'quiz' && !quizL().length) return 'Γράψε μία ερώτηση με δύο απαντήσεις και διάλεξε τη σωστή.';
@@ -1688,8 +1689,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=6a8420b0&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=6a8420b0&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=7def5a6a&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=7def5a6a&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());

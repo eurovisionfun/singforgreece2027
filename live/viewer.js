@@ -146,12 +146,11 @@ function digitAt(x, s, cx, cy, c, u) {
   x.restore();
 }
 /* ---- feelings: small hearts with an expression ---- */
-const FEEL = ['Λατρεία', 'Συγκίνηση', 'Έκπληξη', 'Κέφι', 'Περιέργεια'],
+const FEEL = ['Αγαπώ!', 'Συγκίνηση', 'Έκπληξη', 'Περιέργεια'],
   FX = [
     '<path d="M25 39q8-11 16 0M59 39q8-11 16 0"/><path class="fl" d="M33 53h34q-3 19-17 19t-17-19z"/>',
     '<path d="M26 36q7 8 15 0M59 36q8 8 15 0M40 62q10 8 20 0"/><path class="dr" d="M70 45q8 10 0 14q-8-4 0-14z"/>',
     '<path d="M26 26q7-5 14-1M60 25q7-4 14 1"/><circle class="fl" cx="33" cy="39" r="5"/><circle class="fl" cx="67" cy="39" r="5"/><ellipse class="fl" cx="50" cy="62" rx="7" ry="9"/>',
-    '<path d="M25 39q8-11 16 0M60 37h15M31 54q19 20 38 0"/>',
     '<path d="M59 25q8-6 16-1M39 60q10 7 21-1"/><circle class="fl" cx="34" cy="40" r="4.6"/><circle class="fl" cx="67" cy="38" r="4.6"/>',
   ],
   face = (k) =>
@@ -181,11 +180,13 @@ function reactGo(e, s) {
         if (n > 0 && mine !== i + 1) puff(b, Math.min(5, n));
       }
     });
-    e.querySelector('.rx').classList.toggle('did', !!mine || !!MON);
+    e.querySelector('.rxb').classList.toggle('did', !!mine || !!MON);
     if (g) was = g.k.slice();
-    ln.textContent = mine
-      ? `${FEEL[mine - 1]}! ${g && g.n > 1 ? `Αντέδρασαν ${g.n.toLocaleString('el-GR')}.` : ''}`
-      : 'Πώς σας έκανε να νιώσετε;';
+    ln.textContent = !mine
+      ? 'Ποια είναι η αντίδραση σου;'
+      : g && g.n > 1
+        ? `Αντέδρασαν ${g.n.toLocaleString('el-GR')} μαζί σας.`
+        : 'Η πρώτη αντίδραση είναι δική σας!';
   };
   B.forEach(
     (b, i) =>
@@ -567,6 +568,7 @@ function finishTr() {
   const T = tr;
   if (!T) return;
   tr = null;
+  fx.canvas.style.opacity = 1;
   fx.globalAlpha = 1;
   fx.globalCompositeOperation = 'source-over';
   if (!T.done) {
@@ -618,7 +620,7 @@ function drawBands(t) {
     b = Q / N,
     R = L + b * 1.2;
   if (t >= 2) return finishTr();
-  turn(T, t >= 1, t >= 1.3);
+  turn(T, t >= 1, t >= 1.02);
   fx.save();
   fx.translate(W / 2, H / 2);
   fx.rotate(A);
@@ -651,7 +653,7 @@ function drawTiles(t) {
     ny = Math.ceil(H / c / 2) + 1,
     far = Math.hypot(W / 2, H / 2) + c;
   if (t >= 2.1) return finishTr();
-  turn(T, t >= 1.02, t >= 1.28);
+  turn(T, t >= 1.02, t >= 1.04);
   const P = [];
   for (let y = -ny; y <= ny; y++)
     for (let x = -nx; x <= nx; x++) {
@@ -674,6 +676,8 @@ function drawTiles(t) {
   }
 }
 function drawTr(now) {
+  /* the first moment the drawn heart melts over the one of the page */
+  fx.canvas.style.opacity = tr.kind || !tr.A ? 1 : cl((now - tr.t0) / 340);
   if (tr.kind) return (tr.kind === 'bands' ? drawBands : drawTiles)((now - tr.t0) / 1000);
   const T = tr,
     t = (now - T.t0) / 1000,
@@ -707,7 +711,7 @@ function drawTr(now) {
     if (T.B) el.classList.add('hold');
     return drawTr(now);
   }
-  if (T.done && !T.open && op > 0.5) {
+  if (T.done && !T.open && op > (T.tease ? 0.3 : 0.02)) {
     T.open = true;
     T.start();
   }
@@ -947,7 +951,7 @@ const S = {
   wait: (s) => ({ cls: 's-wait', h: `${hb(String(s.n || ''))}<h1 class="big">${words(s.text, 150)}</h1>` }),
   reveal: (s) => ({
     cls: 's-reveal',
-    h: `<div class="pic">${hb(pic(s.photo) ? '' : String(s.n || ''))}<div class="man"></div></div><div class="txt"><h1>${words(s.name, 240)}</h1>${s.song ? `<p class="song up" style="--d:700ms">«${esc(s.song)}»</p>` : ''}</div>${s.q ? `<div class="rxb up" style="--d:1100ms"><p class="soft rxl"></p><div class="rx" role="group" aria-label="Πώς σας έκανε να νιώσετε;">${FEEL.map((f, i) => `<button aria-label="${f}">${face(i + 1)}<em></em></button>`).join('')}</div></div>` : ''}`,
+    h: `<div class="pic">${hb(pic(s.photo) ? '' : String(s.n || ''))}<div class="man"></div></div><div class="txt"><h1>${words(s.name, 240)}</h1>${s.song ? `<p class="song up" style="--d:700ms">«${esc(s.song)}»</p>` : ''}</div>${s.q ? `<div class="rxb up" style="--d:1100ms"><p class="soft rxl"></p><div class="rx" role="group" aria-label="Ποια είναι η αντίδραση σου;">${FEEL.map((f, i) => `<button aria-label="${f}">${face(i + 1)}<span>${f}</span><em></em></button>`).join('')}</div></div>` : ''}`,
     go: reactGo,
   }),
   mood: (s) => {
@@ -958,7 +962,7 @@ const S = {
         .sort((a, b) => b.p - a.p);
     return {
       cls: 's-mood',
-      h: `<div class="qh"><p class="qn up">Πώς μας έκανε να νιώσουμε</p><h1 class="big">${words(s.name, 120)}</h1></div>${cloud(L.map((x) => ({ z: 0.72 + 0.28 * Math.sqrt(x.p / L[0].p), h: face(x.f), c: `<b>${pct(x.p)}</b><span>${FEEL[x.f - 1]}</span>` })))}`,
+      h: `<div class="qh"><p class="qn up">${esc(s.text)}</p><h1 class="big">${words(s.name, 120)}</h1></div>${cloud(L.map((x) => ({ z: 0.72 + 0.28 * Math.sqrt(x.p / L[0].p), h: face(x.f), c: `<b>${pct(x.p)}</b><span>${FEEL[x.f - 1]}</span>` })))}`,
     };
   },
   moods: (s) => ({
@@ -1851,7 +1855,14 @@ function mount(s, run) {
   const [e, d] = build(s);
   stage.replaceChildren(e);
   el = e;
-  $('love').hidden = !!MON || s.type === 'news' || s.type === 'social' || s.type === 'top5' || s.type === 'mood' || s.type === 'moods' || (s.type === 'reveal' && !!s.q);
+  $('love').hidden =
+    !!MON ||
+    s.type === 'news' ||
+    s.type === 'social' ||
+    s.type === 'top5' ||
+    s.type === 'mood' ||
+    s.type === 'moods' ||
+    (s.type === 'reveal' && !!s.q);
   fit();
   if (d.go) d.go(e, s);
   if (run) start();
@@ -1877,12 +1888,26 @@ function start() {
   if (cur.type === 'reveal') heat = 0.7;
 }
 /* a change in the scene on air, without starting it over */
+/* the same scene with something corrected: it melts into the new version instead of jumping */
+function melt(s) {
+  const old = el;
+  mount(s, true);
+  if (!old || CALM || MON === 'pre' || document.hidden) return;
+  if (old._off) old._off = null;
+  el.classList.add('now');
+  old.classList.remove('hold');
+  old.removeAttribute('data-up');
+  stage.appendChild(old);
+  void old.offsetWidth;
+  old.classList.add('old');
+  setTimeout(() => old.remove(), 560);
+}
 function patch(s) {
   const o = cur;
   cur = s;
   if (s.type === 'reveal') {
     if (o.name !== s.name || o.song !== s.song || (o.photo && o.photo !== s.photo) || o.cut !== s.cut) {
-      mount(s, true);
+      melt(s);
       return;
     }
     man(el, s);
@@ -1895,7 +1920,7 @@ function patch(s) {
           return q && (q.name !== r.name || q.song !== r.song);
         })
       ) {
-        mount({ ...s, prev: [] }, true);
+        melt({ ...s, prev: [] });
         return;
       }
       if (!el._now) boardSet(el, s.rows, o.rows, true);
@@ -1906,7 +1931,7 @@ function patch(s) {
     JSON.stringify({ ...o, on: 0, end: 0, len: 0, g: 0, ok: 0 }) !== JSON.stringify({ ...s, on: 0, end: 0, len: 0, g: 0, ok: 0 }) ||
     (!!s.end && !o.end && s.type !== 'quiz')
   )
-    mount(s, true);
+    melt(s);
   if (el._sync) el._sync();
 }
 let wait = null;
@@ -1975,9 +2000,11 @@ function go(s) {
       if (n) go(n);
     },
   };
+  /* the old scene stays whole until it is covered; only a photo in the heart melts into it */
   if (old) {
-    old.classList.add('bye');
-    if (tr.A) old.classList.add('held');
+    if (tr.A || tease) old.classList.add('bye');
+    if (tease) old.classList.add('tz');
+    if (tr.A) setTimeout(() => old.classList.add('held'), 380);
   }
 }
 
