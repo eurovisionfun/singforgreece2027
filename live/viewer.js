@@ -145,6 +145,187 @@ function digitAt(x, s, cx, cy, c, u) {
   digit(x, s, cx, cy - u * c * 0.86, c * (1 - Math.abs(u) * 0.25), 1 - Math.pow(Math.abs(u), 2));
   x.restore();
 }
+/* ---- feelings: small hearts with an expression ---- */
+const FEEL = ['Λατρεία', 'Συγκίνηση', 'Έκπληξη', 'Κέφι', 'Περιέργεια'],
+  FX = [
+    '<path d="M25 39q8-11 16 0M59 39q8-11 16 0"/><path class="fl" d="M33 53h34q-3 19-17 19t-17-19z"/>',
+    '<path d="M26 36q7 8 15 0M59 36q8 8 15 0M40 62q10 8 20 0"/><path class="dr" d="M70 45q8 10 0 14q-8-4 0-14z"/>',
+    '<path d="M26 26q7-5 14-1M60 25q7-4 14 1"/><circle class="fl" cx="33" cy="39" r="5"/><circle class="fl" cx="67" cy="39" r="5"/><ellipse class="fl" cx="50" cy="62" rx="7" ry="9"/>',
+    '<path d="M25 39q8-11 16 0M60 37h15M31 54q19 20 38 0"/>',
+    '<path d="M59 25q8-6 16-1M39 60q10 7 21-1"/><circle class="fl" cx="34" cy="40" r="4.6"/><circle class="fl" cx="67" cy="38" r="4.6"/>',
+  ],
+  face = (k) =>
+    `<svg class="fc" viewBox="0 0 100 95" aria-hidden="true"><path class="bo" d="${D}" fill="url(#fg)"/><g>${FX[k - 1]}</g></svg>`,
+  share = (g, i) => (g && g.n ? (g.k[i] || 0) / g.n : 0);
+function reactGo(e, s) {
+  man(e, s);
+  const B = [...e.querySelectorAll('.rx button')],
+    ln = e.querySelector('.rxl');
+  if (!B.length) return;
+  let was = null;
+  const puff = (b, n) => {
+    if (CALM || document.hidden) return;
+    const r = b.getBoundingClientRect(),
+      a = stage.parentElement.getBoundingClientRect();
+    float(n, r.left - a.left + r.width / 2, r.top - a.top + 6);
+  };
+  e._sync = () => {
+    const g = agg[cur.q],
+      mine = store.v[cur.q] || 0;
+    B.forEach((b, i) => {
+      b.classList.toggle('me', mine === i + 1);
+      b.setAttribute('aria-pressed', String(mine === i + 1));
+      b.querySelector('em').textContent = (mine || MON) && g && g.n ? Math.round(share(g, i) * 100) + '%' : '';
+      if (was && g) {
+        const n = (g.k[i] || 0) - (was[i] || 0);
+        if (n > 0 && mine !== i + 1) puff(b, Math.min(5, n));
+      }
+    });
+    e.querySelector('.rx').classList.toggle('did', !!mine || !!MON);
+    if (g) was = g.k.slice();
+    ln.textContent = mine
+      ? `${FEEL[mine - 1]}! ${g && g.n > 1 ? `Αντέδρασαν ${g.n.toLocaleString('el-GR')}.` : ''}`
+      : 'Πώς σας έκανε να νιώσετε;';
+  };
+  B.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        if (MON) return;
+        const n = store.v[cur.q] !== i + 1;
+        if (n) send(cur.q, i + 1);
+        puff(b, n ? 9 : 4);
+        if (!CALM)
+          b.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.3) rotate(-7deg)', offset: 0.35 }, { transform: 'none' }], {
+            duration: 620,
+            easing: 'cubic-bezier(.3,0,.2,1)',
+          });
+        e._sync();
+      }),
+  );
+  e._sync();
+}
+/* one big, the others around it: never a list, so that it does not look like the ranking */
+const cloud = (L) =>
+    `<div class="cl n${L.length}">${L.map((x, i) => `<figure class="pop" style="--d:${300 + i * 170}ms;--b:${(i * 0.7).toFixed(1)}s;--z:${x.z.toFixed(2)}"><div class="bob">${x.h}</div><figcaption>${x.c}</figcaption></figure>`).join('')}</div>`,
+  pct = (p) => Math.round(p * 100) + '%';
+function moodsGo(e, s) {
+  e._ph = () => {
+    e.querySelectorAll('.mh').forEach((m, i) => {
+      const p = pic(s.rows[i].photo);
+      if (p && !m.firstChild) m.innerHTML = `<img class="${s.rows[i].cut ? 'cut' : ''}" src="${p}" alt="">`;
+    });
+    const n = s.rows.find((r) => r.photo && !pic(r.photo));
+    if (n && !MON) {
+      wantT = 0;
+      need(n.photo);
+    }
+  };
+  e._ph();
+}
+/* ---- the quiz: everybody learns the right answer together, when the time is over ---- */
+const right = (P) => P.filter(([q, ok]) => store.v[q] === ok).length,
+  OKP = 'M4.5 12.8l5 5L19.5 7',
+  NOP = 'M6 6l12 12M18 6L6 18';
+function quizGo(e) {
+  const B = [...e.querySelectorAll('.opts button')],
+    tb = e.querySelector('.tb'),
+    ver = e.querySelector('.ver b'),
+    ln = e.querySelector('.ver p');
+  let told = !!cur.ok,
+    was = '';
+  const open = () => cur.on && !cur.ok && (!cur.end || cur.end > Date.now() + skew);
+  e._sync = () => {
+    const c = cur,
+      mine = store.v[c.q] || 0,
+      g = agg[c.q] || { n: 0, k: [] },
+      o = open();
+    was = o + '|' + !!c.ok;
+    e.classList.toggle('done', !!c.ok);
+    e.classList.toggle('shut', !o);
+    B.forEach((b, i) => {
+      const y = c.ok === i + 1,
+        x = !!c.ok && mine === i + 1 && !y,
+        p = g.n ? (g.k[i] || 0) / g.n : 0;
+      b.classList.toggle('me', mine === i + 1);
+      b.classList.toggle('yes', y);
+      b.classList.toggle('bad', x);
+      b.querySelector('.tk path').setAttribute('d', y ? OKP : x ? NOP : '');
+      b.querySelector('i').style.transform = `scaleX(${c.ok ? p : 0})`;
+      b.querySelector('em').textContent = c.ok && g.n ? Math.round(p * 100) + '%' : '';
+      b.disabled = !o || !!MON;
+      b.setAttribute('aria-pressed', String(mine === i + 1));
+    });
+    const all = [...(c.past || []), [c.q, c.ok]],
+      n = right(all);
+    ver.className = c.ok && mine ? (mine === c.ok ? 'win' : 'lose') : '';
+    ver.textContent = c.ok ? (MON ? '' : mine === c.ok ? 'Σωστά!' : mine ? 'Λάθος απάντηση' : 'Δεν απαντήσατε') : o ? '' : 'Τέλος χρόνου!';
+    ln.textContent = c.ok
+      ? MON
+        ? ''
+        : `Έχετε ${n} ${n === 1 ? 'σωστή' : 'σωστές'} στις ${all.length}.`
+      : o
+        ? mine
+          ? 'Μπορείτε να την αλλάξετε μέχρι να τελειώσει ο χρόνος.'
+          : 'Διαλέξτε την απάντησή σας.'
+        : 'Σε λίγο η σωστή απάντηση.';
+    if (c.ok && !told) {
+      told = true;
+      const y = B[c.ok - 1];
+      if (!CALM)
+        y.animate([{ transform: 'none' }, { transform: 'scale(1.035)', offset: 0.35 }, { transform: 'none' }], {
+          duration: 800,
+          easing: 'cubic-bezier(.3,0,.2,1)',
+        });
+      if (mine === c.ok) {
+        heat = 0.7;
+        if (!MON) float(14);
+      }
+    }
+  };
+  B.forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (!open() || MON) return;
+        send(cur.q, +b.dataset.v);
+        e._sync();
+      }),
+  );
+  e._sync();
+  const bar = tb.firstChild;
+  e._tick = () => {
+    if (cur.end) bar.style.transform = `scaleX(${cl((cur.end - Date.now() - skew) / (cur.len || 1))})`;
+    else bar.style.transform = `scaleX(${MON === 'pre' ? 1 : 0})`;
+    if (was !== open() + '|' + !!cur.ok) e._sync();
+  };
+}
+function scoreGo(e, s) {
+  const P = s.past || [],
+    n = right(P),
+    did = P.filter(([q]) => store.v[q]).length,
+    of = P.length;
+  e.querySelector('.pts b').textContent = MON ? '–' : n;
+  e.querySelector('.pts span').textContent = 'στα ' + of;
+  e.querySelector('.hs').innerHTML = P.map(
+    ([q, ok], i) =>
+      `<svg viewBox="0 0 100 95" class="${store.v[q] === ok && !MON ? 'y' : ''} up" style="--d:${350 + i * 110}ms" aria-hidden="true"><path d="${D}"/></svg>`,
+  ).join('');
+  e.querySelector('.ok1').textContent = MON
+    ? 'Εδώ ο καθένας βλέπει το δικό του σκορ.'
+    : !did
+      ? 'Το χάσατε αυτή τη φορά, μείνετε μαζί μας!'
+      : n === of
+        ? 'Κερδίσατε! Τα βρήκατε όλα.'
+        : n / of >= 0.6
+          ? 'Μπράβο, τα πήγατε πολύ καλά!'
+          : n
+            ? 'Καλή προσπάθεια, την επόμενη φορά θα κερδίσετε!'
+            : 'Αυτή τη φορά δεν σας βγήκε, θα υπάρξει και επόμενη!';
+  e.querySelector('.soft').textContent = s.avg ? `Η κοινότητα μας βρήκε κατά μέσο όρο ${num(s.avg)} στις ${of}.` : '';
+  if (!MON && of && n === of)
+    setTimeout(() => {
+      if (el === e) float(40);
+    }, 1600);
+}
 function hearts(now) {
   if (!el) return;
   for (const c of el.querySelectorAll('.hb>canvas')) {
@@ -401,7 +582,99 @@ function finishTr() {
 /* the travelling heart lives in the middle of the screen; hearts elsewhere stay where they are */
 const MID = 0.45,
   middle = (q) => (q && Math.abs(q.x - W / 2) < W * 0.05 && Math.abs(q.y - H * MID) < H * 0.05 ? q : null);
+/* ---- two lighter ways to change scene; the big heart stays for the artists ---- */
+const KIND = {
+    quiz: 'bands',
+    news: 'bands',
+    social: 'bands',
+    semis: 'bands',
+    board: 'tiles',
+    top5: 'tiles',
+    mood: 'tiles',
+    moods: 'tiles',
+    score: 'tiles',
+  },
+  tint = (d, o) => {
+    const p = o ? ['B', 'M', 'A'] : ['A', 'M', 'B'];
+    return p.map((k) => css(r3(PAL[k], d)));
+  };
+function turn(T, cover, open) {
+  if (cover && !T.done) {
+    T.done = true;
+    T.swap();
+  }
+  if (open && T.done && !T.open) {
+    T.open = true;
+    T.start();
+  }
+}
+/* wide ribbons cross the screen one after the other and leave from the other side */
+function drawBands(t) {
+  const T = tr,
+    N = 6,
+    A = -0.3,
+    L = Math.abs(W * Math.cos(A)) + Math.abs(H * Math.sin(A)) + 40,
+    Q = Math.abs(W * Math.sin(A)) + Math.abs(H * Math.cos(A)) + 40,
+    b = Q / N,
+    R = L + b * 1.2;
+  if (t >= 2) return finishTr();
+  turn(T, t >= 1, t >= 1.3);
+  fx.save();
+  fx.translate(W / 2, H / 2);
+  fx.rotate(A);
+  for (let i = 0; i < N; i++) {
+    const d = (i % 2 ? N - i : i) * 0.055,
+      a = io((t - d) / 0.68),
+      z = io((t - 1.04 - d) / 0.68),
+      x1 = -R / 2 + R * a + (a >= 1 ? b : 0),
+      x0 = -R / 2 - b + (R + b * 2) * z,
+      y = -Q / 2 + b * i;
+    if (x1 - x0 < 2 || z >= 1) continue;
+    const g = fx.createLinearGradient(-L / 2, 0, L / 2, b),
+      C = tint(0.25 + 0.5 * ((i * 2) % 3) * 0.5, i % 2);
+    C.forEach((c, k) => g.addColorStop(k / 2, c));
+    fx.fillStyle = g;
+    fx.beginPath();
+    const r = Math.min(b / 2, (x1 - x0) / 2);
+    fx.roundRect(x0, y - 0.7, x1 - x0, b + 1.4, r);
+    fx.fill();
+    /* where the ribbons are straight there is no gap between the round ends */
+    if (a >= 1 && z <= 0) fx.fillRect(-R / 2, y - 0.7, R, b + 1.4);
+  }
+  fx.restore();
+}
+/* many hearts bloom from the middle until they cover everything, then they open in the same order */
+function drawTiles(t) {
+  const T = tr,
+    c = Math.max(74, Math.max(W, H) / 8),
+    nx = Math.ceil(W / c / 2) + 1,
+    ny = Math.ceil(H / c / 2) + 1,
+    far = Math.hypot(W / 2, H / 2) + c;
+  if (t >= 2.1) return finishTr();
+  turn(T, t >= 1.02, t >= 1.28);
+  const P = [];
+  for (let y = -ny; y <= ny; y++)
+    for (let x = -nx; x <= nx; x++) {
+      const px = W / 2 + (x + (y & 1 ? 0.5 : 0)) * c,
+        py = H * MID + y * c * 0.86;
+      P.push([px, py, Math.hypot(px - W / 2, py - H * MID) / far, x + y]);
+    }
+  P.sort((a, b) => b[2] - a[2]);
+  if (t < 1.02) {
+    for (const [x, y, d, j] of P) {
+      const s = io((t - d * 0.42) / 0.6) * c * 2.5;
+      if (s > 1) fold(fx, x, y, s, 0, d * 7, Math.abs(j));
+    }
+    return;
+  }
+  for (const [x, y, d, j] of P) fold(fx, x, y, c * 2.5, 0, d * 7, Math.abs(j));
+  for (const [x, y, d] of P) {
+    const s = io((t - 1.1 - d * 0.36) / 0.6) * c * 2.5;
+    if (s > 1) cutOut(x, y, s);
+  }
+}
 function drawTr(now) {
+  if (tr.kind) return (tr.kind === 'bands' ? drawBands : drawTiles)((now - tr.t0) / 1000);
   const T = tr,
     t = (now - T.t0) / 1000,
     du = T.tease ? 3.7 : 2.15,
@@ -538,12 +811,12 @@ function burst(x, y, n = 22, pw = 1) {
     });
   }
 }
-function float(n = 1) {
+function float(n = 1, x0, y0) {
   for (let i = 0; i < n && parts.length < 150; i++) {
     const r = $('love').getBoundingClientRect();
     parts.push({
-      x: r.left + 23 + (Math.random() - 0.5) * 34,
-      y: r.top + 10,
+      x: (x0 ?? r.left + 23) + (Math.random() - 0.5) * 34,
+      y: y0 ?? r.top + 10,
       vx: (Math.random() - 0.5) * 36,
       vy: -(120 + Math.random() * 130),
       s: 9 + Math.random() * 9,
@@ -674,8 +947,24 @@ const S = {
   wait: (s) => ({ cls: 's-wait', h: `${hb(String(s.n || ''))}<h1 class="big">${words(s.text, 150)}</h1>` }),
   reveal: (s) => ({
     cls: 's-reveal',
-    h: `<div class="pic">${hb(pic(s.photo) ? '' : String(s.n || ''))}<div class="man"></div></div><div class="txt"><h1>${words(s.name, 240)}</h1>${s.song ? `<p class="song up" style="--d:700ms">«${esc(s.song)}»</p>` : ''}</div>`,
-    go: (e) => man(e, s),
+    h: `<div class="pic">${hb(pic(s.photo) ? '' : String(s.n || ''))}<div class="man"></div></div><div class="txt"><h1>${words(s.name, 240)}</h1>${s.song ? `<p class="song up" style="--d:700ms">«${esc(s.song)}»</p>` : ''}</div>${s.q ? `<div class="rxb up" style="--d:1100ms"><p class="soft rxl"></p><div class="rx" role="group" aria-label="Πώς σας έκανε να νιώσετε;">${FEEL.map((f, i) => `<button aria-label="${f}">${face(i + 1)}<em></em></button>`).join('')}</div></div>` : ''}`,
+    go: reactGo,
+  }),
+  mood: (s) => {
+    const n = s.c.reduce((a, b) => a + b, 0) || 1,
+      L = s.c
+        .map((q, i) => ({ f: i + 1, p: q / n }))
+        .filter((x) => x.p)
+        .sort((a, b) => b.p - a.p);
+    return {
+      cls: 's-mood',
+      h: `<div class="qh"><p class="qn up">Πώς μας έκανε να νιώσουμε</p><h1 class="big">${words(s.name, 120)}</h1></div>${cloud(L.map((x) => ({ z: 0.72 + 0.28 * Math.sqrt(x.p / L[0].p), h: face(x.f), c: `<b>${pct(x.p)}</b><span>${FEEL[x.f - 1]}</span>` })))}`,
+    };
+  },
+  moods: (s) => ({
+    cls: 's-mood all',
+    h: `<h1 class="big">${words(s.text, 120)}</h1>${cloud(s.rows.map((r) => ({ z: 0.8 + 0.2 * Math.sqrt(r.p / s.rows[0].p), h: `<span class="mh"></span>${face(r.f)}`, c: `<em>${FEEL[r.f - 1]}</em><b>${esc(r.name)}</b>` })))}`,
+    go: moodsGo,
   }),
   vote: (s) => ({
     cls: 's-vote',
@@ -697,10 +986,23 @@ const S = {
     h: `${LOGOS}<h1 class="big">${words(s.text, 80)}</h1><div class="opts">${s.opts.map((o, i) => `<button data-v="${i + 1}" class="up" style="--d:${300 + i * 90}ms"><i></i><span>${esc(o)}</span><em></em></button>`).join('')}</div><p class="soft"></p>`,
     go: pollGo,
   }),
+  quiz: (s) => ({
+    cls: 's-quiz',
+    h: `<div class="qh"><p class="qn up">Ερώτηση ${s.n} από ${s.of}</p><h1 class="big">${words(s.text, 80)}</h1></div><div class="opts">${s.opts.map((o, i) => `<button data-v="${i + 1}" class="up" style="--d:${300 + i * 90}ms"><i></i><span>${esc(o)}</span><em></em><svg class="tk" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>`).join('')}</div><div class="tb"><i></i></div><div class="ver" aria-live="polite"><b></b><p class="soft"></p></div>`,
+    go: quizGo,
+  }),
+  score: (s) => ({
+    cls: 's-score',
+    h: `${LOGOS}<h1 class="big up">Το σκορ σας</h1><div class="pts pop"><b></b><span></span></div><div class="hs"></div><p class="ok1 up" style="--d:900ms"></p><p class="soft up" style="--d:1100ms"></p>`,
+    go: scoreGo,
+  }),
   semis: (s) => ({
     cls: 's-semis',
     h: `<div class="cols">${[1, 2]
-      .map((k) => `<section><h2><em>${k}ος</em> ημιτελικός</h2>${s.d && s.d[k - 1] ? `<p class="soft">${esc(s.d[k - 1])}</p>` : ''}<ol></ol></section>`)
+      .map(
+        (k) =>
+          `<section><h2><em>${k}ος</em> ημιτελικός</h2>${s.d && s.d[k - 1] ? `<p class="soft">${esc(s.d[k - 1])}</p>` : ''}<ol></ol></section>`,
+      )
       .join('')}</div>`,
     go: semisGo,
   }),
@@ -834,7 +1136,10 @@ const settle = (box) => box.querySelectorAll(':scope > .up').forEach((d) => d.cl
   },
   still = (d) => d.getAnimations().forEach((a) => a.id === 'mv' && a.cancel()),
   glide = (d, dx, dy, ms, end) => {
-    const a = d.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.6,0,.15,1)' });
+    const a = d.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], {
+      duration: ms,
+      easing: 'cubic-bezier(.6,0,.15,1)',
+    });
     a.id = 'mv';
     a.onfinish = a.oncancel = end;
   };
@@ -1037,7 +1342,10 @@ function lockRow(l, p) {
   }
 }
 function semisGo(e, s) {
-  e.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${VG('lk')}</defs></svg>`);
+  e.insertAdjacentHTML(
+    'afterbegin',
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${VG('lk')}</defs></svg>`,
+  );
   for (const k of [1, 2]) {
     semiSet(e, s, k, false);
     [...e.querySelectorAll(`section:nth-child(${k}) ol li`)].forEach((l, i) => {
@@ -1138,7 +1446,7 @@ async function story(L) {
   const x = c.getContext('2d'),
     font = (w, s) => (x.font = `${w} ${s}px PN,sans-serif`),
     fit = (t, w, s, max) => {
-      for (font(w, s); x.measureText(t).width > max && s > 22; ) font(w, (s -= 2));
+      for (font(w, s); x.measureText(t).width > max && s > 22;) font(w, (s -= 2));
       return s;
     };
   await document.fonts.ready;
@@ -1321,7 +1629,9 @@ function voteGo(e, s) {
     if (!hold) show(mine);
     const n = g ? g.n : 0,
       cnt = n ? (n === 1 ? '1 ψήφος' : `${n.toLocaleString('el-GR')} ψήφοι`) : '';
-    ln.textContent = [shut ? 'Η ψηφοφορία έκλεισε.' : mine ? 'Ευχαριστούμε για την ψήφο σας!' : 'Πατήστε τις καρδιές για να ψηφίσετε.', cnt].filter(Boolean).join(' ');
+    ln.textContent = [shut ? 'Η ψηφοφορία έκλεισε.' : mine ? 'Ευχαριστούμε για την ψήφο σας!' : 'Πατήστε τις καρδιές για να ψηφίσετε.', cnt]
+      .filter(Boolean)
+      .join(' ');
     if (bar) bar.hidden = !c.end;
   };
   const at = (x) => {
@@ -1445,11 +1755,7 @@ function pollGo(e) {
       b.style.cursor = c.on ? 'pointer' : 'default';
     });
     ln.textContent =
-      (c.on
-        ? mine
-          ? 'Ευχαριστούμε για την ψήφο σας!'
-          : 'Ψηφίστε για να δείτε τα ποσοστά.'
-        : 'Η ψηφοφορία έκλεισε.') +
+      (c.on ? (mine ? 'Ευχαριστούμε για την ψήφο σας!' : 'Ψηφίστε για να δείτε τα ποσοστά.') : 'Η ψηφοφορία έκλεισε.') +
       (g.n ? (g.n === 1 ? ' 1 ψήφος' : ` ${g.n.toLocaleString('el-GR')} ψήφοι`) : '');
   };
   B.forEach(
@@ -1525,8 +1831,15 @@ function road(p) {
   r.innerHTML = `<span>${p.n === 1 ? 'Ανακοινώθηκε' : 'Ανακοινώθηκαν'} ${p.n} από ${p.of}</span><i>${Array.from({ length: p.of }, (_, i) => `<b class="${i < p.n ? 'on' : i === p.n ? 'now' : ''}"></b>`).join('')}</i>`;
 }
 function build(s) {
-  const d = S[s.type] ? S[s.type](s) : S.msg(s),
-    e = document.createElement('div');
+  let d;
+  try {
+    d = (S[s.type] || S.msg)(s);
+  } catch (x) {
+    /* a scene that cannot be drawn never leaves an empty screen */
+    console.warn('scene', x);
+    d = S.msg({ text: 'Μείνετε μαζί μας!' });
+  }
+  const e = document.createElement('div');
   e.className = 'sc ' + d.cls;
   e.innerHTML = d.h;
   e._k = s.k;
@@ -1538,7 +1851,7 @@ function mount(s, run) {
   const [e, d] = build(s);
   stage.replaceChildren(e);
   el = e;
-  $('love').hidden = !!MON || s.type === 'news' || s.type === 'social' || s.type === 'top5';
+  $('love').hidden = !!MON || s.type === 'news' || s.type === 'social' || s.type === 'top5' || s.type === 'mood' || s.type === 'moods' || (s.type === 'reveal' && !!s.q);
   fit();
   if (d.go) d.go(e, s);
   if (run) start();
@@ -1590,8 +1903,8 @@ function patch(s) {
   } else if (s.type === 'semis' && JSON.stringify(o.d) === JSON.stringify(s.d)) {
     for (const k of [1, 2]) semiSet(el, s, k, true);
   } else if (
-    JSON.stringify({ ...o, on: 0, end: 0, len: 0, g: 0 }) !== JSON.stringify({ ...s, on: 0, end: 0, len: 0, g: 0 }) ||
-    (!!s.end && !o.end)
+    JSON.stringify({ ...o, on: 0, end: 0, len: 0, g: 0, ok: 0 }) !== JSON.stringify({ ...s, on: 0, end: 0, len: 0, g: 0, ok: 0 }) ||
+    (!!s.end && !o.end && s.type !== 'quiz')
   )
     mount(s, true);
   if (el._sync) el._sync();
@@ -1623,7 +1936,8 @@ function go(s) {
     mount(s, true);
     return;
   }
-  const tease = s.type === 'reveal' && s.tease !== false;
+  const tease = s.type === 'reveal' && s.tease !== false,
+    kind = KIND[s.type] || '';
   const old = el;
   tr = {
     t0: performance.now(),
@@ -1633,7 +1947,8 @@ function go(s) {
     num: s.type === 'reveal' || (s.type === 'wait' && s.n) ? String(s.n || '') : '',
     tease,
     label: tease ? s.pre || '' : '',
-    A: middle(spot()),
+    kind,
+    A: kind ? null : middle(spot()),
     swap() {
       this.used = this.next;
       mount(this.next, false);
@@ -1654,7 +1969,7 @@ function go(s) {
         if (el._photo) el._photo();
       }
       if (this.next !== this.used) patch(this.next);
-      if (cur.type === 'board' || cur.type === 'top5') softPhotos();
+      if (cur.type === 'board' || cur.type === 'top5' || cur.type === 'moods') softPhotos();
       const n = wait;
       wait = null;
       if (n) go(n);
@@ -1756,7 +2071,7 @@ function hear(m) {
       }
     }
   } else if (m.t === 'love') {
-    float(Math.min(14, m.n));
+    if (!$('love').hidden || MON) float(Math.min(14, m.n));
     heat = Math.min(0.7, heat + 0.04 * m.n);
   }
 }
@@ -1775,7 +2090,8 @@ function softPhotos() {
       wantT = 0;
       need(n.photo);
     }
-  } else if (cur.type === 'top5') {
+  } else if (el._ph) el._ph();
+  else if (cur.type === 'top5') {
     if (el._sync) el._sync();
     const n = cur.arts.find((r) => r.photo && !pic(r.photo));
     if (n) {
@@ -1857,7 +2173,8 @@ if (MON) {
         {
           k: '0',
           type: 'welcome',
-          text: 'Καλώς ήρθατε στο Eurovisionfun!', sub: 'Σε λίγο ψηφίζουμε μαζί για το Sing for Greece 2027.',
+          text: 'Καλώς ήρθατε στο Eurovisionfun!',
+          sub: 'Σε λίγο ψηφίζουμε μαζί για το Sing for Greece 2027.',
         },
         true,
       );

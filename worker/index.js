@@ -237,7 +237,7 @@ export class Show extends DurableObject {
   }
   max() {
     const s = this.state.sc;
-    return s && s.type === 'poll' ? (s.opts || []).length : 5;
+    return s && (s.type === 'poll' || s.type === 'quiz') ? (s.opts || []).length : 5;
   }
   viewers() {
     const now = Date.now();

@@ -26,6 +26,21 @@ const demo = () => ({
   poll: { id: uid(), text: 'Ποιος ημιτελικός είναι πιο δυνατός;', opts: ['Ο πρώτος', 'Ο δεύτερος', 'Είναι ισάξιοι'] },
   news: { q: '', items: [], off: [] },
   social: { url: '', text: 'Δείτε το στα social μας!' },
+  quiz: {
+    sec: 15,
+    run: 0,
+    items: [
+      [
+        'Ποια καλλιτέχνιδα εκπροσώπησε πρώτη την Ελλάδα στη Eurovision, το 1974;',
+        ['Ελπίδα', 'Μαρινέλλα', 'Μαριάννα Τόλη', 'Άννα Βίσση'],
+        1,
+      ],
+      ['Με ποιο συγκρότημα πήγε η Έλενα Παπαρίζου στη Eurovision το 2001;', ['One', 'C:Real', 'Antique', 'Hi-5'], 2],
+      ['Πόσους βαθμούς πήρε το «My Number One» στον τελικό του 2005;', ['230', '198', '252', '274'], 0],
+      ['Σε ποια θέση τερμάτισε η Klavdia με την «Αστερομάτα» το 2025;', ['4η', '6η', '8η', '11η'], 1],
+      ['Με ποιο τραγούδι κέρδισε ο Akylas το Sing for Greece 2026;', ['Χάνομαι', 'Paréa', 'Dark Side of the Moon', 'Ferto'], 3],
+    ].map(([t, o, ok]) => ({ id: uid(), t, o, ok })),
+  },
   welcome: {
     text: 'Καλώς ήρθατε στο Eurovisionfun!',
     sub: 'Παρακολουθούμε μαζί το Sing for Greece 2027 και ψηφίζουμε τους αγαπημένους μας.',
@@ -48,7 +63,16 @@ D.dec = D.dec || {};
 /* texts nobody touched follow the new wording */
 {
   const N = demo(),
-    was = { 'Επιστρέφουμε σε λίγο!': 1, 'Μείνετε συντονισμένοι στο Eurovisionfun.': 1, 'Καλώς ήρθατε στο LIVE μας!': 1, 'Ψηφίστε τους αγαπημένους σας στο Sing for Greece 2027.': 1, 'Επιστρέφουμε σε λίγο': 1, 'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.': 1, 'Δες το απόσπασμα που ανέβασε η ομάδα μας': 1, 'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;': 1 };
+    was = {
+      'Επιστρέφουμε σε λίγο!': 1,
+      'Μείνετε συντονισμένοι στο Eurovisionfun.': 1,
+      'Καλώς ήρθατε στο LIVE μας!': 1,
+      'Ψηφίστε τους αγαπημένους σας στο Sing for Greece 2027.': 1,
+      'Επιστρέφουμε σε λίγο': 1,
+      'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.': 1,
+      'Δες το απόσπασμα που ανέβασε η ομάδα μας': 1,
+      'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;': 1,
+    };
   for (const [o, n] of [
     [D.msg, N.msg],
     [D.welcome, N.welcome],
@@ -186,20 +210,37 @@ const FLOW = [
     ['reveal', 'Αποκάλυψη'],
     ['vote', 'Ψηφοφορία'],
     ['result', 'Μέσος όρος'],
+    ['mood', 'Συναισθήματα'],
     ['quote', 'Φράση'],
   ],
+  FEEL = ['Λατρεία', 'Συγκίνηση', 'Έκπληξη', 'Κέφι', 'Περιέργεια'],
   GEN = [
     ['welcome', 'Καλωσόρισμα'],
     ['auto', 'Αυτόματο Ψηφίστε'],
     ['board', 'Κατάταξη'],
+    ['moods', 'Συναισθήματα βραδιάς'],
     ['top5', 'Το Top 5 μου'],
     ['poll', 'Ερώτηση'],
+    ['quiz', 'Κουίζ'],
     ['semis', 'Ημιτελικοί'],
     ['news', 'Άρθρα'],
     ['social', 'Social'],
     ['msg', 'Μήνυμα'],
   ];
-const keyOf = (s) => s.t + (FLOW.some((f) => f[0] === s.t) ? ':' + s.a : '');
+const keyOf = (s) => s.t + (FLOW.some((f) => f[0] === s.t) ? ':' + s.a : s.t === 'quiz' ? '/' + (s.i || 0) : ''),
+  most = (sc) => (sc.type === 'poll' || sc.type === 'quiz' ? sc.opts.length : 5);
+/* the questions that are complete, with the empty answers left out */
+const quizL = () =>
+    D.quiz.items
+      .map((q) => ({
+        id: q.id,
+        t: q.t.trim(),
+        o: q.o.map((x) => x.trim()).filter(Boolean),
+        ok: q.o[q.ok].trim() ? q.o.slice(0, q.ok).filter((x) => x.trim()).length + 1 : 0,
+      }))
+      .filter((q) => q.t && q.ok && q.o.length > 1),
+  moodQ = (id) => `r:${id}${ep()}`,
+  quizQ = (q) => `z:${q.id}-${D.quiz.run}${ep()}`;
 
 /* ---------- votes ---------- */
 let tot = {};
@@ -236,6 +277,7 @@ function defText(s) {
       vote: () => 'Πώς σας φαίνεται;',
       result: () => 'Η γνώμη της κοινότητας μας',
       board: () => 'Η κατάταξη της κοινότητας μας',
+      moods: () => 'Τα συναισθήματα της βραδιάς',
       poll: () => D.poll.text,
     }[s.t]?.() || ''
   );
@@ -281,7 +323,16 @@ function scene(s) {
     case 'wait':
       return { type: 'wait', n: D.arts.indexOf(a) + 1, of: D.total, text: x };
     case 'reveal':
-      return { type: 'reveal', n: D.arts.indexOf(a) + 1, name: a.name.trim() || 'Όνομα', song: a.song.trim(), pre: x, ...ph };
+      return {
+        type: 'reveal',
+        n: D.arts.indexOf(a) + 1,
+        name: a.name.trim() || 'Όνομα',
+        song: a.song.trim(),
+        pre: x,
+        q: moodQ(a.id),
+        on: true,
+        ...ph,
+      };
     case 'vote':
       return { type: 'vote', q: qOf(s), text: x, on: true, ...id, ...ph };
     case 'result':
@@ -307,12 +358,70 @@ function scene(s) {
       return { type: 'quote', text: (a.quote || '').trim(), ...id, ...ph };
     case 'auto': {
       const L = outList();
-      return L.length ? { ...scene({ t: 'vote', a: L[0].id }), auto: [1, L.length] } : { type: 'msg', text: 'Δεν έχει ανακοινωθεί κανείς ακόμα', sub: '' };
+      return L.length
+        ? { ...scene({ t: 'vote', a: L[0].id }), auto: [1, L.length] }
+        : { type: 'msg', text: 'Δεν έχει ανακοινωθεί κανείς ακόμα', sub: '' };
     }
     case 'top5':
-      return { type: 'top5', arts: outList().map((a) => ({ id: a.id, q: 'a:' + a.id + ep(), name: a.name.trim(), song: a.song.trim(), photo: a.photo || '', cut: !!a.cut })) };
+      return {
+        type: 'top5',
+        arts: outList().map((a) => ({
+          id: a.id,
+          q: 'a:' + a.id + ep(),
+          name: a.name.trim(),
+          song: a.song.trim(),
+          photo: a.photo || '',
+          cut: !!a.cut,
+        })),
+      };
     case 'poll':
       return { type: 'poll', q: qOf(s), text: x, opts: D.poll.opts.map((o) => o.trim()).filter(Boolean), on: true };
+    case 'mood':
+      return { type: 'mood', c: agg(moodQ(s.a)).k, ...id, ...ph };
+    case 'moods': {
+      /* for every feeling, the artist who gave it to the largest part of those who reacted */
+      const A = outList()
+          .map((r) => ({ r, g: agg(moodQ(r.id)) }))
+          .filter((o) => o.g.n),
+        min = Math.max(1, ...A.map((o) => o.g.n)) * 0.15,
+        rows = [1, 2, 3, 4, 5]
+          .map((k) => {
+            const b = A.filter((o) => o.g.n >= min && o.g.k[k - 1])
+              .map((o) => ({ ...o, p: o.g.k[k - 1] / o.g.n }))
+              .sort((p, q) => q.p - p.p || q.g.n - p.g.n)[0];
+            return b && { f: k, id: b.r.id, name: b.r.name.trim(), photo: b.r.photo || '', cut: !!b.r.cut, p: b.p };
+          })
+          .filter(Boolean)
+          .sort((p, q) => q.p - p.p);
+      return { type: 'moods', text: x, rows };
+    }
+    case 'quiz': {
+      const L = quizL(),
+        i = Math.min(s.i || 0, L.length - 1),
+        q = L[i];
+      /* the right answer is not in here: it leaves this computer only when the time is over */
+      return q
+        ? {
+            type: 'quiz',
+            q: quizQ(q),
+            text: q.t,
+            opts: q.o,
+            n: i + 1,
+            of: L.length,
+            past: L.slice(0, i).map((p) => [quizQ(p), p.ok]),
+            on: true,
+          }
+        : { type: 'msg', text: 'Γράψε πρώτα μία ερώτηση', sub: '' };
+    }
+    case 'score': {
+      const L = quizL(),
+        G = L.map((q) => [agg(quizQ(q), q.o.length), q.ok]).filter(([g]) => g.n);
+      return {
+        type: 'score',
+        past: L.map((q) => [quizQ(q), q.ok]),
+        avg: G.length === L.length ? G.reduce((a, [g, ok]) => a + g.k[ok - 1] / g.n, 0) : 0,
+      };
+    }
     case 'welcome': {
       const w = D.welcome,
         u = w.until ? untilOf(w.until) : 0;
@@ -368,7 +477,10 @@ const ready = (s) => {
   }
   if ((s.t === 'auto' || s.t === 'top5') && !outList().length) return 'Δεν έχει ανακοινωθεί ακόμα κανένας καλλιτέχνης.';
   if (s.t === 'board' && !scene(s).rows.length) return 'Δεν υπάρχουν ακόμα ψήφοι για να βγει κατάταξη.';
+  if (s.t === 'mood' && !agg(moodQ(s.a)).n) return 'Δεν έχει αντιδράσει ακόμα κανείς σε αυτόν τον καλλιτέχνη.';
+  if (s.t === 'moods' && !scene(s).rows.length) return 'Δεν υπάρχουν ακόμα αντιδράσεις από το κοινό.';
   if (s.t === 'poll' && scene(s).opts.length < 2) return 'Γράψε τουλάχιστον δύο απαντήσεις.';
+  if (s.t === 'quiz' && !quizL().length) return 'Γράψε μία ερώτηση με δύο απαντήσεις και διάλεξε τη σωστή.';
   if (s.t === 'news' && !scene(s).items.length) return 'Φόρτωσε πρώτα τα άρθρα.';
   if (s.t === 'social' && !embed(D.social.url))
     return 'Αυτό το link δεν αναγνωρίζεται. Αντίγραψέ το από την ίδια την ανάρτηση (όχι σύντομο link).';
@@ -406,7 +518,7 @@ const stateMsg = () => {
     now: Date.now(),
     pg: prog(),
     sc: live ? live.sc : null,
-    agg: q ? { [q]: agg(q, live.sc.type === 'poll' ? live.sc.opts.length : 5) } : {},
+    agg: q ? { [q]: agg(q, most(live.sc)) } : {},
   };
 };
 const prog = () => ({ n: D.out.filter((i) => art(i)).length, of: D.total });
@@ -441,6 +553,11 @@ function goLive(s = sel, auto = null, quiet = false) {
       delete sc.len;
     }
   }
+  if (sc.type === 'quiz') {
+    /* a few seconds more, so that the question has reached everybody before the time starts */
+    sc.len = +(D.quiz.sec || 15) * 1000;
+    sc.end = Date.now() + sc.len + 4000;
+  }
   if (sc.type === 'reveal' && !D.out.includes(s.a)) D.out.push(s.a);
   if (sc.type === 'board') {
     const now = JSON.stringify(sc.rows.map((r) => [r.id, r.v]));
@@ -448,7 +565,13 @@ function goLive(s = sel, auto = null, quiet = false) {
     else sc.prev = (same ? live.sc.rows : D.rank || []).map((r) => ({ id: r.id, v: r.v }));
     D.rank = sc.rows.map((r) => ({ id: r.id, v: r.v }));
   }
-  live = { key: keyOf(s), s: { ...s }, sc, ...(auto ? { auto: true } : {}) };
+  live = {
+    key: keyOf(s),
+    s: { ...s },
+    sc,
+    ...(auto ? { auto: true } : {}),
+    ...(s.t === 'quiz' || s.t === 'score' ? { quiz: s.t === 'quiz' } : {}),
+  };
   D.live = live;
   if (sc.photo) for (const m of photoMsg(sc.photo)) both(m);
   pushState(true);
@@ -495,7 +618,43 @@ function autoStop() {
   delete live.next;
   shut();
 }
+/* the quiz runs by itself: question, time, right answer, next one, and the score at the end */
+const quizOn = () => !!(live && live.quiz);
+function quizAsk(i) {
+  goLive({ t: 'quiz', a: sel.a, i }, null, true);
+}
+function quizShow() {
+  const L = quizL(),
+    q = L.find((x) => quizQ(x) === live.sc.q);
+  live.sc.on = false;
+  delete live.sc.end;
+  delete live.sc.len;
+  if (q) live.sc.ok = q.ok;
+  live.next = Date.now() + 9000;
+  pushState(true);
+  save();
+  soft();
+}
+function quizNext() {
+  const i = (live.s.i || 0) + 1;
+  if (i < quizL().length) quizAsk(i);
+  else goLive({ t: 'score', a: sel.a }, null, true);
+}
+function quizStop() {
+  if (!live.sc.ok) quizShow();
+  live.quiz = false;
+  delete live.next;
+  save();
+  soft();
+}
 function takeIt() {
+  if (sel.t === 'quiz') {
+    if (quizOn()) return quizStop();
+    const w = ready(sel);
+    if (w) return say(w);
+    D.quiz.run++;
+    return quizAsk(0);
+  }
   if (sel.t !== 'auto') return goLive();
   if (live && live.auto) return autoStop();
   const w = ready(sel);
@@ -504,6 +663,17 @@ function takeIt() {
 }
 every(400, () => {
   if (!live || idle) return;
+  if (live.sc.type === 'quiz') {
+    if (live.sc.on && live.sc.end && Date.now() > live.sc.end) {
+      live.sc.on = false;
+      live.next = Date.now() + 2600;
+      pushState(true);
+      save();
+      soft();
+    } else if (!live.sc.on && !live.sc.ok && Date.now() > (live.next || 0)) quizShow();
+    else if (live.quiz && live.sc.ok && Date.now() > (live.next || 0)) quizNext();
+    return;
+  }
   if (live.sc.end && live.sc.on && Date.now() > live.sc.end) {
     shut();
     if (live.auto) live.next = Date.now() + 2300;
@@ -531,7 +701,7 @@ function counted(m) {
   totWas = j;
   tot = m.tot;
   const s = live && live.sc;
-  if (s && s.q) toFrame('air', { t: 'agg', agg: { [s.q]: agg(s.q, s.type === 'poll' ? s.opts.length : 5) } });
+  if (s && s.q) toFrame('air', { t: 'agg', agg: { [s.q]: agg(s.q, most(s)) } });
   votes();
   lists();
   if (sel.t === 'board' || sel.t === 'result') preview();
@@ -565,7 +735,7 @@ function hear(m) {
     seen.set(m.d, Date.now());
     const s = live && live.sc;
     if (!s || s.q !== m.q || !s.on || typeof m.d !== 'string' || m.d.length > 40) return;
-    const max = s.type === 'poll' ? s.opts.length : 5,
+    const max = most(s),
       v = Math.round(m.v);
     if (!(v >= 1 && v <= max)) return;
     const V = (D.votes[m.q] = D.votes[m.q] || {});
@@ -588,7 +758,7 @@ every(800, () => {
   if (dirty && live && live.sc.q) {
     dirty = false;
     const q = live.sc.q;
-    both({ t: 'agg', agg: { [q]: agg(q, live.sc.type === 'poll' ? live.sc.opts.length : 5) } });
+    both({ t: 'agg', agg: { [q]: agg(q, most(live.sc)) } });
     save();
     votes();
     lists();
@@ -626,7 +796,7 @@ function preview() {
       now: Date.now(),
       pg: prog(),
       sc: s,
-      agg: q ? { [q]: agg(q, s.type === 'poll' ? s.opts.length : 5) } : {},
+      agg: q ? { [q]: agg(q, most(s)) } : {},
     });
   }, 300);
 }
@@ -662,7 +832,7 @@ function lists() {
   $('gen').replaceChildren(
     ...GEN.map(([t, n]) => {
       const b = document.createElement('button');
-      b.className = 'b s' + (live && live.key === t ? ' air' : '');
+      b.className = 'b s' + (live && (live.key.split('/')[0] === t || (t === 'quiz' && live.key === 'score')) ? ' air' : '');
       b.textContent = n;
       b.setAttribute('aria-pressed', String(sel.t === t));
       b.onclick = () => {
@@ -861,6 +1031,15 @@ function paint() {
       }),
       note('Μπαίνουν αυτόματα όσοι καλλιτέχνες έχουν ψήφους, από τον μεγαλύτερο μέσο όρο προς τον μικρότερο.'),
     );
+  else if (sel.t === 'moods')
+    F.append(
+      field('Τίτλος', 'input', textOf(sel), (x) => {
+        D.txt.moods = x;
+      }),
+      note(
+        'Για κάθε συναίσθημα βγαίνει ο καλλιτέχνης που το προκάλεσε περισσότερο. Οι αντιδράσεις μαζεύονται όσο είναι στον αέρα η αποκάλυψη του καθενός.',
+      ),
+    );
   else if (sel.t === 'poll') {
     F.append(
       field('Ερώτηση', 'textarea', D.poll.text, (v) => {
@@ -891,6 +1070,83 @@ function paint() {
       }),
     );
     F.append(sec(), r);
+  } else if (sel.t === 'quiz') {
+    F.append(
+      note(
+        'Παίζει μόνο του: ερώτηση, χρόνος, σωστή απάντηση, επόμενη, και στο τέλος το σκορ του καθενός. Πάτα τον κύκλο δίπλα στη σωστή απάντηση.',
+      ),
+      field('Χρόνος για κάθε ερώτηση', 'select', D.quiz.sec, (x) => (D.quiz.sec = +x), {
+        opts: [10, 15, 20, 30].map((n) => [n, n + ' δευτερόλεπτα']),
+      }),
+    );
+    D.quiz.items.forEach((q, i) => {
+      const box = document.createElement('div');
+      box.className = 'qz';
+      box.append(field('Ερώτηση ' + (i + 1), 'textarea', q.t, (x) => (q.t = x)));
+      q.o.forEach((o, k) => {
+        const r = document.createElement('div'),
+          d = document.createElement('input'),
+          e = document.createElement('input');
+        r.className = 'qa';
+        d.type = 'radio';
+        d.name = 'ok' + q.id;
+        d.checked = q.ok === k;
+        d.setAttribute('aria-label', `Σωστή η απάντηση ${k + 1}`);
+        d.onchange = () => {
+          q.ok = k;
+          save();
+          preview();
+        };
+        e.value = o;
+        e.placeholder = 'Απάντηση ' + (k + 1);
+        e.setAttribute('aria-label', 'Απάντηση ' + (k + 1));
+        e.oninput = () => {
+          q.o[k] = e.value;
+          save();
+          preview();
+        };
+        r.append(d, e);
+        box.append(r);
+      });
+      const r = document.createElement('div');
+      r.append(
+        mini('Δες την', () => {
+          sel = {
+            ...sel,
+            i: Math.max(
+              0,
+              quizL().findIndex((x) => x.id === q.id),
+            ),
+          };
+          preview();
+        }),
+      );
+      if (i)
+        r.append(
+          mini('Πιο πάνω', () => {
+            D.quiz.items.splice(i - 1, 0, D.quiz.items.splice(i, 1)[0]);
+            save();
+            paint();
+          }),
+        );
+      r.append(
+        mini('Διαγραφή', () => {
+          D.quiz.items.splice(i, 1);
+          save();
+          paint();
+        }),
+      );
+      box.append(r);
+      F.append(box);
+    });
+    F.append(
+      mini('+ Ερώτηση', () => {
+        if (D.quiz.items.length >= 12) return say('Μέχρι 12 ερωτήσεις.');
+        D.quiz.items.push({ id: uid(), t: '', o: ['', '', '', ''], ok: 0 });
+        save();
+        paint();
+      }),
+    );
   } else if (sel.t === 'welcome') {
     F.append(
       field('Καλωσόρισμα', 'textarea', D.welcome.text, (v) => {
@@ -910,7 +1166,11 @@ function paint() {
       ),
     );
   } else if (sel.t === 'semis') {
-    F.append(note('Πάτα ημιτελικό μόλις βγει και διάλεξε θέση όταν ανακοινωθεί. Αν η σκηνή είναι στον αέρα, όλα γίνονται μόνα τους μπροστά στο κοινό.'));
+    F.append(
+      note(
+        'Πάτα ημιτελικό μόλις βγει και διάλεξε θέση όταν ανακοινωθεί. Αν η σκηνή είναι στον αέρα, όλα γίνονται μόνα τους μπροστά στο κοινό.',
+      ),
+    );
     const box = document.createElement('div');
     box.className = 'drawl';
     for (const a of D.arts.filter((x) => x.name.trim())) {
@@ -1047,13 +1307,22 @@ const note = (t) => {
       },
     );
 function btns() {
+  if (sel.t === 'quiz') {
+    const on = quizOn(),
+      open = on && !live.sc.ok;
+    $('take').textContent = on ? 'Σταμάτα το κουίζ' : 'Ξεκίνα το κουίζ';
+    $('take2').hidden = !on;
+    $('take2').textContent = open ? 'Δείξε τη σωστή τώρα' : 'Επόμενη τώρα';
+    $('take2').onclick = () => (live.sc.ok ? quizNext() : quizShow());
+    return;
+  }
   if (sel.t === 'auto') {
     $('take').textContent = live && live.auto ? 'Σταμάτα το' : 'Ξεκίνα το';
     $('take2').hidden = true;
     return;
   }
   const on = live && live.key === keyOf(sel),
-    q = on && live.sc.q && live.sc.type !== 'result';
+    q = on && live.sc.q && live.sc.type !== 'result' && live.sc.type !== 'reveal';
   $('take').textContent = on && !['social', 'news'].includes(sel.t) ? 'Ενημέρωση στον αέρα' : 'Βγάλε το στον αέρα';
   $('take2').hidden = !q;
   $('take2').textContent = q && live.sc.on ? 'Κλείσιμο ψηφοφορίας' : 'Άνοιγμα ψηφοφορίας ξανά';
@@ -1073,7 +1342,15 @@ function votes() {
     s = live && live.sc;
   b.hidden = !s || !s.q;
   if (b.hidden) return;
-  const g = agg(s.q, s.type === 'poll' ? s.opts.length : 5);
+  const g = agg(s.q, most(s));
+  if (s.type === 'reveal') {
+    b.innerHTML = `<b>${g.n}</b> ${g.n === 1 ? 'αντίδραση' : 'αντιδράσεις'}<br>${FEEL.map((f, i) => `${f}: ${g.n ? Math.round((g.k[i] / g.n) * 100) : 0}%`).join('<br>')}`;
+    return;
+  }
+  if (s.type === 'quiz') {
+    b.innerHTML = `Ερώτηση ${s.n} από ${s.of}, <b>${g.n}</b> ${g.n === 1 ? 'απάντηση' : 'απαντήσεις'}<br>${s.opts.map((o, i) => `${esc(o)}: ${g.n ? Math.round((g.k[i] / g.n) * 100) : 0}%${s.ok === i + 1 ? ' ✓' : ''}`).join('<br>')}`;
+    return;
+  }
   b.innerHTML =
     s.type === 'poll'
       ? `<b>${g.n}</b> ψήφοι<br>${s.opts.map((o, i) => `${esc(o)}: ${g.n ? Math.round((g.k[i] / g.n) * 100) : 0}%`).join('<br>')}`
@@ -1398,8 +1675,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=88ba9b50&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=88ba9b50&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=0b7f7f30&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=0b7f7f30&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());
