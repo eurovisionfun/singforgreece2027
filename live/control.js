@@ -1397,8 +1397,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=1d0aa07d&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=1d0aa07d&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=9660a09f&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=9660a09f&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());

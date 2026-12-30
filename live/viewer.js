@@ -808,13 +808,33 @@ function leadSet(e, r, m, anim) {
     L.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' });
   };
 }
+/* put the rows in this order without taking out and back in the ones that stay: a row that is put in again would replay its entrance */
+function place(box, E) {
+  const S = new Set(E);
+  for (const c of [...box.children]) if (!S.has(c)) c.remove();
+  E.forEach((d, i) => {
+    if (box.children[i] !== d) box.insertBefore(d, box.children[i] || null);
+  });
+}
+const settle = (box) => box.querySelectorAll(':scope > .up').forEach((d) => d.classList.remove('up')),
+  at = (d) => {
+    const r = d.getBoundingClientRect();
+    return [r.left, r.top];
+  },
+  still = (d) => d.getAnimations().forEach((a) => a.id === 'mv' && a.cancel()),
+  glide = (d, dx, dy, ms, end) => {
+    const a = d.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.6,0,.15,1)' });
+    a.id = 'mv';
+    a.onfinish = a.oncancel = end;
+  };
 function boardSet(e, rows, prev, anim) {
   if (!rows.length) {
     e.querySelector('.lead').innerHTML = '<p class="soft">Δεν έχει ολοκληρωθεί ακόμα καμία ψηφοφορία.</p>';
     return;
   }
-  const box = e.querySelector('.rows'),
-    was = new Map([...box.children].map((d) => [d.dataset.id, [d, d.offsetLeft, d.offsetTop]])),
+  const box = e.querySelector('.rows');
+  if (anim) settle(box);
+  const was = new Map([...box.children].map((d) => [d.dataset.id, [d, ...at(d)]])),
     oldLead = e.querySelector('.lead').dataset.id,
     P = new Map((prev || []).map((r, i) => [r.id, i])),
     mk = (r, i) => (!P.size ? 0 : P.has(r.id) ? P.get(r.id) - i : 'new');
@@ -831,7 +851,8 @@ function boardSet(e, rows, prev, anim) {
       rowSet(d, r, k + 1, mk(r, k + 1));
       return d;
     });
-  box.replaceChildren(...els);
+  place(box, els);
+  els.forEach(still);
   e._ids = rows.map((r) => r.id);
   if (!anim) return els;
   let see = null;
@@ -840,14 +861,12 @@ function boardSet(e, rows, prev, anim) {
       h = was.get(r.id),
       m = mk(r, k + 1);
     if (h) {
-      const dx = h[1] - d.offsetLeft,
-        dy = h[2] - d.offsetTop;
-      if (dx || dy) {
+      const [x1, y1] = at(d),
+        dx = h[1] - x1,
+        dy = h[2] - y1;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
         d.classList.toggle('lift', m > 0);
-        d.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], {
-          duration: 1500,
-          easing: 'cubic-bezier(.6,0,.15,1)',
-        }).onfinish = () => d.classList.remove('lift');
+        glide(d, dx, dy, 1500, () => d.classList.remove('lift'));
       }
       if (m > 0) {
         see = see || d;
@@ -861,7 +880,7 @@ function boardSet(e, rows, prev, anim) {
           { transform: 'translateY(-70px)', opacity: 0 },
           { transform: 'none', opacity: 1 },
         ],
-        { duration: 1500, easing: 'cubic-bezier(.6,0,.15,1)' },
+        { duration: 1500, easing: 'cubic-bezier(.6,0,.15,1)', id: 'mv' },
       );
     else {
       see = d;
@@ -904,12 +923,13 @@ function boardGo(e, s) {
   }
 }
 /* ---- the draw: first the semi-final, then the place, and with the place the row locks ---- */
-const LOCK = `<svg class="bd" viewBox="0 -34 100 131" aria-hidden="true"><path class="sh" d="M31 16V-6a19 19 0 0 1 38 0V16"/><path class="ho" d="${D}"/><path class="hf" d="${D}" fill="url(#lk)"/></svg>`;
+const LOCK = `<svg class="bd" viewBox="0 0 100 95" aria-hidden="true"><path class="sh" d="M31 16V-6a19 19 0 0 1 38 0V16"/><path class="ho" d="${D}"/><path class="hf" d="${D}" fill="url(#lk)"/></svg>`;
 function semiRow(x) {
   const l = document.createElement('li');
   l.dataset.id = x.id;
   l.innerHTML = x.n ? `<b>${LOCK}<i></i></b><span>${esc(x.n)}</span>` : `<b><i>${x.at}</i></b><span></span>`;
   l.classList.toggle('no', !x.n);
+  l.classList.toggle('lg', /\S{14}/.test(x.n));
   return l;
 }
 /* locked ones stand in their place, the rest fill the free places in the order they were drawn */
@@ -928,8 +948,11 @@ function semiPlan(L) {
   return A.map((x, i) => ({ ...(x || { id: 'e' + (i + 1), n: '', p: 0 }), at: i + 1 }));
 }
 function semiSet(e, s, k, anim) {
-  const ol = e.querySelector(`section:nth-child(${k}) ol`),
-    was = new Map([...ol.children].map((l) => [l.dataset.id, [l, l.offsetTop]])),
+  const ol = e.querySelector(`section:nth-child(${k}) ol`);
+  if (anim && JSON.stringify(s['s' + k]) === ol.dataset.j) return;
+  ol.dataset.j = JSON.stringify(s['s' + k]);
+  if (anim) settle(ol);
+  const was = new Map([...ol.children].map((l) => [l.dataset.id, [l, ...at(l)]])),
     P = semiPlan(s['s' + k]),
     E = P.map((x) => {
       const h = was.get(x.id),
@@ -937,7 +960,8 @@ function semiSet(e, s, k, anim) {
       if (x.n && h && l.querySelector('span').textContent !== x.n) l.querySelector('span').textContent = x.n;
       return l;
     });
-  if (E.length !== ol.children.length || E.some((l, i) => ol.children[i] !== l)) ol.replaceChildren(...E);
+  place(ol, E);
+  E.forEach(still);
   P.forEach((x, i) => {
     const l = E[i],
       h = was.get(x.id),
@@ -946,6 +970,7 @@ function semiSet(e, s, k, anim) {
     if (!anim) {
       l.classList.toggle('lk', !!x.p);
       l.querySelector('i').textContent = x.p || '';
+      if (x.p) l.dataset.to = x.p;
       return;
     }
     let wait_ = 0;
@@ -954,20 +979,21 @@ function semiSet(e, s, k, anim) {
       boxIn(l, '', () => l.classList.remove('veil'));
       wait_ = 1500;
     } else {
-      const dy = h[1] - l.offsetTop;
-      if (dy) {
+      const [x1, y1] = at(l),
+        dx = h[1] - x1,
+        dy = h[2] - y1;
+      if (Math.abs(dy) > 1 || Math.abs(dx) > 1) {
         l.classList.add('mvg');
-        l.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 1200, easing: 'cubic-bezier(.6,0,.15,1)' }).onfinish = () =>
-          l.classList.remove('mvg');
+        glide(l, dx, dy, 1200, () => l.classList.remove('mvg'));
         if (x.p) wait_ = 1050;
       }
     }
-    if (x.p && (!lockd || l.querySelector('i').textContent !== String(x.p))) {
+    if (x.p && l.dataset.to !== String(x.p)) {
       l.dataset.to = x.p;
       setTimeout(() => {
         if (l.isConnected && l.dataset.to === String(x.p)) lockRow(l, x.p);
       }, wait_ + 150);
-    } else if (!x.p && lockd) {
+    } else if (!x.p && (lockd || l.dataset.to)) {
       delete l.dataset.to;
       l.classList.remove('lk', 'lkg');
       l.querySelector('i').textContent = '';
@@ -1129,14 +1155,19 @@ async function story(L) {
   x.textBaseline = 'alphabetic';
   x.fillStyle = '#fff';
   font(800, 76);
-  x.fillText(`Το δικό μου Top ${L.length}`, X / 2, 416);
+  x.fillText(`Το δικό μου Top ${L.length}`, X / 2, 424);
   /* the first one inside the heart */
   const cx = X / 2,
-    cy = 762,
+    cy = 826,
     w = 520;
-  x.strokeStyle = '#c9a6ff';
+  /* the lines around the heart fade out before the title and before the name */
+  const eg = x.createLinearGradient(0, cy - 0.456 * w, 0, cy + 0.44 * w);
+  eg.addColorStop(0, '#c9a6ff');
+  eg.addColorStop(0.5, '#c9a6ff');
+  eg.addColorStop(1, 'rgba(201,166,255,0)');
+  x.strokeStyle = eg;
   x.lineWidth = 2;
-  [1.16, 1.36, 1.62].forEach((k, i) => {
+  [1.14, 1.3, 1.46].forEach((k, i) => {
     x.globalAlpha = 0.42 - i * 0.12;
     x.beginPath();
     hp(x, cx, cy, w * k);
@@ -1167,8 +1198,8 @@ async function story(L) {
       y.restore();
       y.globalCompositeOperation = 'destination-in';
       const f = y.createLinearGradient(0, top - 0.1235 * w, 0, top + 0.95 * w);
-      f.addColorStop(0.8, '#000');
-      f.addColorStop(0.98, 'transparent');
+      f.addColorStop(0.9, '#000');
+      f.addColorStop(1, 'transparent');
       y.fillStyle = f;
       y.fillRect(0, 0, X, Y);
     } else {
@@ -1183,16 +1214,16 @@ async function story(L) {
   }
   x.fillStyle = '#fff';
   const s1 = fit(L[0].name, 800, 66, 900);
-  x.fillText(L[0].name, X / 2, 1104);
+  x.fillText(L[0].name, X / 2, 1186);
   const nw = x.measureText(L[0].name).width;
   void s1;
   x.fillStyle = '#aef36f';
   font(800, 60);
   x.textAlign = 'right';
-  if (nw < 760) x.fillText('1', X / 2 - nw / 2 - 26, 1104);
+  if (nw < 760) x.fillText('1', X / 2 - nw / 2 - 26, 1186);
   /* the rest */
   L.slice(1).forEach((a, i) => {
-    const y = 1150 + i * 96;
+    const y = 1226 + i * 94;
     x.fillStyle = 'rgba(46,24,112,.92)';
     x.beginPath();
     x.roundRect(150, y, 780, 84, 22);
@@ -1225,7 +1256,7 @@ async function story(L) {
   x.textAlign = 'center';
   x.fillStyle = '#fff';
   font(700, 36);
-  x.fillText('Ψηφίστε κι εσείς στο eurovisionfun.com', X / 2, 1580);
+  x.fillText('Ψηφίστε κι εσείς στο eurovisionfun.com', X / 2, 1228 + (L.length - 1) * 94 + 62);
   const b = await new Promise((r) => c.toBlob(r, 'image/png')),
     u = URL.createObjectURL(b),
     file = new File([b], 'to-top-mou-sing-for-greece.png', { type: 'image/png' }),
