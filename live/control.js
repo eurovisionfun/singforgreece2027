@@ -27,11 +27,11 @@ const demo = () => ({
   news: { q: '', items: [], off: [] },
   social: { url: '', text: 'Δείτε το στα social μας!' },
   welcome: {
-    text: 'Καλώς ήρθατε στο LIVE μας!',
-    sub: 'Ψηφίστε τους αγαπημένους σας στο Sing for Greece 2027.',
+    text: 'Καλώς ήρθατε στο Eurovisionfun!',
+    sub: 'Παρακολουθούμε μαζί το Sing for Greece 2027 και ψηφίζουμε τους αγαπημένους μας.',
     until: '',
   },
-  msg: { text: 'Επιστρέφουμε σε λίγο!', sub: 'Μείνετε συντονισμένοι στο Eurovisionfun.', until: '' },
+  msg: { text: 'Μείνετε μαζί μας!', sub: 'Όλα τα νέα για το Sing for Greece 2027 στο eurovisionfun.com.', until: '' },
   auto: { sec: 30 },
   semi: { d1: 'Τρίτη 9 Φεβρουαρίου', d2: 'Πέμπτη 11 Φεβρουαρίου' },
 });
@@ -48,9 +48,10 @@ D.dec = D.dec || {};
 /* texts nobody touched follow the new wording */
 {
   const N = demo(),
-    was = { 'Επιστρέφουμε σε λίγο': 1, 'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.': 1, 'Δες το απόσπασμα που ανέβασε η ομάδα μας': 1, 'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;': 1 };
+    was = { 'Επιστρέφουμε σε λίγο!': 1, 'Μείνετε συντονισμένοι στο Eurovisionfun.': 1, 'Καλώς ήρθατε στο LIVE μας!': 1, 'Ψηφίστε τους αγαπημένους σας στο Sing for Greece 2027.': 1, 'Επιστρέφουμε σε λίγο': 1, 'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.': 1, 'Δες το απόσπασμα που ανέβασε η ομάδα μας': 1, 'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;': 1 };
   for (const [o, n] of [
     [D.msg, N.msg],
+    [D.welcome, N.welcome],
     [D.social, N.social],
     [D.poll, N.poll],
   ])
@@ -231,7 +232,7 @@ function defText(s) {
   return (
     {
       wait: () => 'Αναμένουμε τον επόμενο καλλιτέχνη…',
-      reveal: () => 'Το επόμενο όνομα είναι…',
+      reveal: () => 'Μόλις ανακοινώθηκε…',
       vote: () => 'Πώς σας φαίνεται;',
       result: () => 'Η γνώμη της κοινότητας μας',
       board: () => 'Η κατάταξη της κοινότητας μας',
@@ -1397,8 +1398,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=9660a09f&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=9660a09f&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=88ba9b50&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=88ba9b50&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());

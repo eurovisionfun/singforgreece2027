@@ -728,7 +728,7 @@ const S = {
   }),
   welcome: (s) => ({
     cls: 's-welcome',
-    h: `${LOGOS}${hb('')}<div class="txt"><h1 class="big">${words(s.text, 200)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}</div>`,
+    h: `${LOGOS}${hb('')}<div class="txt"><h1 class="big">${words(s.text, 200)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}<p class="soft up fan" style="--d:1000ms">Η ψηφοφορία είναι της κοινότητας μας και δεν μετράει στο επίσημο αποτέλεσμα.</p></div>`,
     go: clockGo,
   }),
   msg: (s) => ({
@@ -785,12 +785,21 @@ function rowSet(d, r, i, m) {
 function leadSet(e, r, m, anim) {
   const L = e.querySelector('.lead'),
     same = L.dataset.id === r.id;
+  /* the newest leader wins, also when it changes again while the previous one is still fading out */
+  L._to = r;
   if (same) {
+    if (L._out) {
+      L._out.onfinish = null;
+      L._out.cancel();
+      L._out = null;
+    }
     L.querySelector('.lv1').textContent = num(r.v);
     mark(L.querySelector('.mv'), m);
     return;
   }
+  if (L._out && anim) return;
   const put = () => {
+    r = L._to;
     L.dataset.id = r.id;
     L.innerHTML = `<div class="pic">${hb(r.photo ? '' : '1')}<div class="man"></div></div><div class="lt"><div class="pr"><b>1</b><span class="mv"></span></div><h2>${esc(r.name)}</h2>${r.song ? `<p>${esc(r.song)}</p>` : ''}<b class="lv1">${num(r.v)}</b></div>`;
     mark(L.querySelector('.mv'), m);
@@ -802,7 +811,9 @@ function leadSet(e, r, m, anim) {
     put();
     return;
   }
-  L.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' }).onfinish = (x) => {
+  L._out = L.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  L._out.onfinish = (x) => {
+    L._out = null;
     put();
     x.target.cancel();
     L.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-out' });
@@ -835,7 +846,7 @@ function boardSet(e, rows, prev, anim) {
   const box = e.querySelector('.rows');
   if (anim) settle(box);
   const was = new Map([...box.children].map((d) => [d.dataset.id, [d, ...at(d)]])),
-    oldLead = e.querySelector('.lead').dataset.id,
+    oldLead = (e.querySelector('.lead')._to || {}).id,
     P = new Map((prev || []).map((r, i) => [r.id, i])),
     mk = (r, i) => (!P.size ? 0 : P.has(r.id) ? P.get(r.id) - i : 'new');
   leadSet(e, rows[0], mk(rows[0], 0), anim);
@@ -880,7 +891,7 @@ function boardSet(e, rows, prev, anim) {
           { transform: 'translateY(-70px)', opacity: 0 },
           { transform: 'none', opacity: 1 },
         ],
-        { duration: 1500, easing: 'cubic-bezier(.6,0,.15,1)', id: 'mv' },
+        { duration: 1500, easing: 'cubic-bezier(.6,0,.15,1)', id: 'mv', fill: 'backwards' },
       );
     else {
       see = d;
@@ -1310,7 +1321,7 @@ function voteGo(e, s) {
     if (!hold) show(mine);
     const n = g ? g.n : 0,
       cnt = n ? (n === 1 ? '1 ψήφος' : `${n.toLocaleString('el-GR')} ψήφοι`) : '';
-    ln.textContent = [shut ? 'Η ψηφοφορία έκλεισε.' : mine ? 'Η ψήφος σας μέτρησε!' : 'Πατήστε τις καρδιές για να ψηφίσετε.', cnt].filter(Boolean).join(' ');
+    ln.textContent = [shut ? 'Η ψηφοφορία έκλεισε.' : mine ? 'Ευχαριστούμε για την ψήφο σας!' : 'Πατήστε τις καρδιές για να ψηφίσετε.', cnt].filter(Boolean).join(' ');
     if (bar) bar.hidden = !c.end;
   };
   const at = (x) => {
@@ -1436,7 +1447,7 @@ function pollGo(e) {
     ln.textContent =
       (c.on
         ? mine
-          ? 'Η ψήφος σας μέτρησε!'
+          ? 'Ευχαριστούμε για την ψήφο σας!'
           : 'Ψηφίστε για να δείτε τα ποσοστά.'
         : 'Η ψηφοφορία έκλεισε.') +
       (g.n ? (g.n === 1 ? ' 1 ψήφος' : ` ${g.n.toLocaleString('el-GR')} ψήφοι`) : '');
@@ -1825,7 +1836,7 @@ if (MON) {
   every(2000, () => {
     const off = !Net.up || (heard && Date.now() - heard > 14000);
     $('live').classList.toggle('off', !!off);
-    $('live').lastChild.textContent = off ? 'Σύνδεση…' : 'LIVE';
+    $('live').lastChild.textContent = off ? 'Σύνδεση…' : 'Eurofans';
   });
   addEventListener('pageshow', (e) => {
     if (e.persisted) hi();
@@ -1846,7 +1857,7 @@ if (MON) {
         {
           k: '0',
           type: 'welcome',
-          text: 'Ξεκινάμε σε λίγο!', sub: 'Μείνετε συντονισμένοι στο Eurovisionfun.',
+          text: 'Καλώς ήρθατε στο Eurovisionfun!', sub: 'Σε λίγο ψηφίζουμε μαζί για το Sing for Greece 2027.',
         },
         true,
       );
