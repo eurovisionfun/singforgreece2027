@@ -43,7 +43,8 @@ const demo = () => ({
   },
   welcome: {
     text: 'Καλώς ήρθατε στο Eurovisionfun!',
-    sub: 'Παρακολουθούμε μαζί το Sing for Greece 2027 και ψηφίζουμε τους αγαπημένους μας.',
+    sub: 'Παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u00a0Οι\u00a0Φιναλίστ και γνωρίζουμε μία μία τις 20 συμμετοχές.',
+    note: 'Μια ψηφοφορία από Eurofans για Eurofans, χωρίς επίσημο χαρακτήρα και χωρίς σχέση με την ΕΡΤ.',
     until: '',
   },
   msg: { text: 'Μείνετε μαζί μας!', sub: 'Όλα τα νέα για το Sing for Greece 2027 στο eurovisionfun.com.', until: '' },
@@ -60,6 +61,7 @@ D.out = D.out || [];
 for (const k in D.txt) if (['Η κατάταξη του κοινού', 'Η γνώμη του κοινού μας', 'Η γνώμη σας'].includes(D.txt[k])) delete D.txt[k];
 D.rem = D.rem || {};
 D.dec = D.dec || {};
+if (D.welcome.note === undefined) D.welcome.note = demo().welcome.note;
 /* texts nobody touched follow the new wording */
 {
   const N = demo(),
@@ -67,6 +69,7 @@ D.dec = D.dec || {};
       'Επιστρέφουμε σε λίγο!': 1,
       'Μείνετε συντονισμένοι στο Eurovisionfun.': 1,
       'Καλώς ήρθατε στο LIVE μας!': 1,
+      'Παρακολουθούμε μαζί το Sing for Greece 2027 και ψηφίζουμε τους αγαπημένους μας.': 1,
       'Ψηφίστε τους αγαπημένους σας στο Sing for Greece 2027.': 1,
       'Επιστρέφουμε σε λίγο': 1,
       'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.': 1,
@@ -433,7 +436,7 @@ function scene(s) {
     case 'welcome': {
       const w = D.welcome,
         u = w.until ? untilOf(w.until) : 0;
-      return { type: 'welcome', text: w.text, sub: w.sub, ...(u ? { until: u } : {}) };
+      return { type: 'welcome', text: w.text, sub: w.sub, note: w.note, ...(u ? { until: u } : {}) };
     }
     case 'semis':
       return { type: 'semis', d: [D.semi.d1, D.semi.d2], s1: semiList(1), s2: semiList(2) };
@@ -1169,6 +1172,9 @@ function paint() {
       field('Μικρότερο κείμενο από κάτω', 'input', D.welcome.sub, (v) => {
         D.welcome.sub = v;
       }),
+      field('Σημείωση για την ψηφοφορία', 'textarea', D.welcome.note, (v) => {
+        D.welcome.note = v;
+      }),
       field(
         'Αντίστροφη μέτρηση μέχρι (προαιρετικά)',
         'input',
@@ -1689,8 +1695,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=7def5a6a&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=7def5a6a&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=b485881f&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=b485881f&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());

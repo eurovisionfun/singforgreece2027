@@ -931,7 +931,7 @@ const VG = (id) =>
 const LOGOS = '<div class="logos" aria-hidden="true"><i></i><s></s><i></i></div>',
   clockOf = (s) =>
     s.until
-      ? `<div class="clock up" style="--d:600ms">${['ώρες', 'λεπτά', 'δεύτερα'].map((x) => `<div><b>00</b><span>${x}</span></div>`).join('')}</div>`
+      ? `<div class="clock up" style="--d:600ms">${['μέρες', 'ώρες', 'λεπτά', 'δεύτερα'].map((x) => `<div><b>00</b><span>${x}</span></div>`).join('')}</div>`
       : '';
 function logos() {
   const top = $('top'),
@@ -1034,7 +1034,7 @@ const S = {
   }),
   welcome: (s) => ({
     cls: 's-welcome',
-    h: `${LOGOS}${hb('')}<div class="txt"><h1 class="big">${words(s.text, 200)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}<p class="soft up fan" style="--d:1000ms">Η ψηφοφορία είναι της κοινότητας μας και δεν μετράει στο επίσημο αποτέλεσμα.</p></div>`,
+    h: `${LOGOS}${hb('')}<div class="txt"><h1 class="big">${words(s.text, 200)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}${s.note ? `<p class="soft up fan" style="--d:1000ms">${esc(s.note)}</p>` : ''}</div>`,
     go: clockGo,
   }),
   msg: (s) => ({
@@ -1810,15 +1810,28 @@ function newsGo(e, s) {
 }
 function clockGo(e, s) {
   if (!s.until) return;
-  const B = e.querySelectorAll('.clock b');
+  const B = [...e.querySelectorAll('.clock div')],
+    N = [
+      ['μέρα', 'μέρες'],
+      ['ώρα', 'ώρες'],
+      ['λεπτό', 'λεπτά'],
+      ['δεύτερο', 'δεύτερα'],
+    ];
+  /* far away it counts days too; the closer it gets, the fewer boxes are left */
   e._tick = () => {
-    let d = Math.max(0, Math.round((cur.until - Date.now() - skew) / 1000));
-    const v = [(d / 3600) | 0, ((d % 3600) / 60) | 0, d % 60];
+    const d = Math.max(0, Math.round((cur.until - Date.now() - skew) / 1000)),
+      v = [(d / 86400) | 0, ((d % 86400) / 3600) | 0, ((d % 3600) / 60) | 0, d % 60],
+      from = d >= 86400 ? 0 : d >= 3600 ? 1 : 2;
+    if (!d) B[0].parentElement.style.display = 'none';
     B.forEach((b, i) => {
-      const x = String(v[i]).padStart(2, '0');
-      if (b.textContent !== x) b.textContent = x;
+      if (b.hidden !== i < from) b.hidden = i < from;
+      const x = i > from ? String(v[i]).padStart(2, '0') : String(v[i]),
+        t = N[i][v[i] === 1 ? 0 : 1];
+      if (b.firstChild.textContent !== x) b.firstChild.textContent = x;
+      if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
     });
   };
+  e._tick();
 }
 
 function fit() {
@@ -2201,7 +2214,7 @@ if (MON) {
           k: '0',
           type: 'welcome',
           text: 'Καλώς ήρθατε στο Eurovisionfun!',
-          sub: 'Σε λίγο ψηφίζουμε μαζί για το Sing for Greece 2027.',
+          sub: 'Σε λίγο παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u00a0Οι\u00a0Φιναλίστ.',
         },
         true,
       );
