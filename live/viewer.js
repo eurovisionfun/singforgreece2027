@@ -972,7 +972,7 @@ const S = {
   }),
   vote: (s) => ({
     cls: 's-vote',
-    h: `${card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Ψηφίστε τους όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
+    h: `${card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλτε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
     go: voteGo,
   }),
   result: (s) => ({
@@ -1149,7 +1149,7 @@ const settle = (box) => box.querySelectorAll(':scope > .up').forEach((d) => d.cl
   };
 function boardSet(e, rows, prev, anim) {
   if (!rows.length) {
-    e.querySelector('.lead').innerHTML = '<p class="soft">Δεν έχει ολοκληρωθεί ακόμα καμία ψηφοφορία.</p>';
+    e.querySelector('.lead').innerHTML = '<p class="soft">Οι πρώτες καρδιές έρχονται σε λίγο.</p>';
     return;
   }
   const box = e.querySelector('.rows');
@@ -1579,7 +1579,7 @@ async function story(L) {
   x.textAlign = 'center';
   x.fillStyle = '#fff';
   font(700, 36);
-  x.fillText('Ψηφίστε κι εσείς στο eurovisionfun.com', X / 2, 1228 + (L.length - 1) * 94 + 62);
+  x.fillText('Φτιάξτε κι εσείς το δικό σας στο eurovisionfun.com', X / 2, 1228 + (L.length - 1) * 94 + 62);
   const b = await new Promise((r) => c.toBlob(r, 'image/png')),
     u = URL.createObjectURL(b),
     file = new File([b], 'to-top-mou-sing-for-greece.png', { type: 'image/png' }),
@@ -1596,7 +1596,7 @@ async function story(L) {
   if (can) d.querySelector('.sh').onclick = () => navigator.share({ files: [file] }).catch(() => {});
   return c;
 }
-const SAY = ['', 'Δεν μας κέρδισε', 'Έτσι κι έτσι', 'Μας άρεσε!', 'Πολύ καλό!', 'Άριστα!'];
+const SAY = ['', 'Θέλουμε να γνωριστούμε καλύτερα', 'Μας κίνησε την περιέργεια', 'Μας αρέσει!', 'Ανυπομονούμε!', 'Μας έκλεψε την καρδιά!'];
 function send(q, v) {
   store.v[q] = v;
   keep();
@@ -1632,8 +1632,8 @@ function voteGo(e, s) {
     box.classList.toggle('off', shut || !!MON);
     if (!hold) show(mine);
     const n = g ? g.n : 0,
-      cnt = n ? (n === 1 ? '1 ψήφος' : `${n.toLocaleString('el-GR')} ψήφοι`) : '';
-    ln.textContent = [shut ? 'Η ψηφοφορία έκλεισε.' : mine ? 'Ευχαριστούμε για την ψήφο σας!' : 'Πατήστε τις καρδιές για να ψηφίσετε.', cnt]
+      cnt = n ? (n === 1 ? 'Συμμετέχει 1 Eurofan.' : `Συμμετέχουν ${n.toLocaleString('el-GR')} Eurofans.`) : '';
+    ln.textContent = [shut ? 'Μαζέψαμε τις καρδιές σας!' : mine ? 'Οι καρδιές σας έφτασαν!' : 'Πατήστε τις καρδιές.', cnt]
       .filter(Boolean)
       .join(' ');
     if (bar) bar.hidden = !c.end;
@@ -1720,9 +1720,9 @@ function resultGo(e, s) {
       });
     ln.textContent = g.n
       ? g.n === 1
-        ? 'Μέσος όρος από 1 ψήφο'
-        : `Μέσος όρος από ${g.n.toLocaleString('el-GR')} ψήφους`
-      : 'Δεν υπάρχουν ακόμα ψήφοι.';
+        ? 'Μέσος όρος από 1 Eurofan'
+        : `Μέσος όρος από ${g.n.toLocaleString('el-GR')} Eurofans`
+      : 'Οι πρώτες καρδιές έρχονται σε λίγο.';
   };
   e._sync();
   let from = 0,
@@ -1759,8 +1759,8 @@ function pollGo(e) {
       b.style.cursor = c.on ? 'pointer' : 'default';
     });
     ln.textContent =
-      (c.on ? (mine ? 'Ευχαριστούμε για την ψήφο σας!' : 'Ψηφίστε για να δείτε τα ποσοστά.') : 'Η ψηφοφορία έκλεισε.') +
-      (g.n ? (g.n === 1 ? ' 1 ψήφος' : ` ${g.n.toLocaleString('el-GR')} ψήφοι`) : '');
+      (c.on ? (mine ? 'Ευχαριστούμε για την απάντηση!' : 'Διαλέξτε για να δείτε τι λένε και οι υπόλοιποι.') : 'Ευχαριστούμε που συμμετείχατε!') +
+      (g.n ? (g.n === 1 ? ' Συμμετέχει 1 Eurofan.' : ` Συμμετέχουν ${g.n.toLocaleString('el-GR')} Eurofans.`) : '');
   };
   B.forEach(
     (b) =>
@@ -2214,7 +2214,7 @@ if (MON) {
           k: '0',
           type: 'welcome',
           text: 'Καλώς ήρθατε στο Eurovisionfun!',
-          sub: 'Σε λίγο παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u00a0Οι\u00a0Φιναλίστ.',
+          sub: 'Σε λίγο παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u2060\u00a0Οι\u00a0Φιναλίστ.',
         },
         true,
       );
