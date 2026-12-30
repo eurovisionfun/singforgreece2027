@@ -650,6 +650,26 @@ const VG = (id) =>
     `<linearGradient id="${id}" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#ff8cf2"/><stop offset=".5" stop-color="#d52df2"/><stop offset="1" stop-color="#6d1fe6"/></linearGradient>`,
   five = () =>
     `<svg class="five" viewBox="-2 -2 604 99" aria-hidden="true"><defs>${VG('fg')}<clipPath id="fv"><rect x="-2" y="-4" width="0" height="104"/></clipPath></defs>${[0, 1].map((k) => `<g ${k ? 'clip-path="url(#fv)"' : 'class="ol"'}>${[0, 1, 2, 3, 4].map((i) => `<path d="${D}" transform="translate(${i * 125} 0)" ${k ? `class="fl" fill="url(#fg)"` : ''}/>`).join('')}</g>`).join('')}</svg>`;
+/* on the quiet scenes the two logos of the header come down into the picture */
+const LOGOS = '<div class="logos" aria-hidden="true"><i></i><s></s><i></i></div>',
+  clockOf = (s) =>
+    s.until
+      ? `<div class="clock up" style="--d:600ms">${['ώρες', 'λεπτά', 'δεύτερα'].map((x) => `<div><b>00</b><span>${x}</span></div>`).join('')}</div>`
+      : '';
+function logos() {
+  const top = $('top'),
+    box = el && el.querySelector('.logos'),
+    p = top.getBoundingClientRect();
+  [...top.querySelectorAll('img')].forEach((g, i) => {
+    if (!box) {
+      g.style.transform = '';
+      return;
+    }
+    const r = box.querySelectorAll('i')[i].getBoundingClientRect();
+    if (r.height && g.offsetHeight)
+      g.style.transform = `translate(${(r.left - p.left - g.offsetLeft).toFixed(1)}px,${(r.top - p.top - g.offsetTop).toFixed(1)}px) scale(${(r.height / g.offsetHeight).toFixed(4)})`;
+  });
+}
 const S = {
   wait: (s) => ({ cls: 's-wait', h: `${hb(String(s.n || ''))}<h1 class="big">${words(s.text, 150)}</h1>` }),
   reveal: (s) => ({
@@ -659,7 +679,7 @@ const S = {
   }),
   vote: (s) => ({
     cls: 's-vote',
-    h: `${card(s)}<div class="act"><h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
+    h: `${card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Ψηφίστε τους όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
     go: voteGo,
   }),
   result: (s) => ({
@@ -674,20 +694,15 @@ const S = {
   }),
   poll: (s) => ({
     cls: 's-poll',
-    h: `<h1 class="big">${words(s.text, 80)}</h1><div class="opts">${s.opts.map((o, i) => `<button data-v="${i + 1}" class="up" style="--d:${300 + i * 90}ms"><i></i><span>${esc(o)}</span><em></em></button>`).join('')}</div><p class="soft"></p>`,
+    h: `${LOGOS}<h1 class="big">${words(s.text, 80)}</h1><div class="opts">${s.opts.map((o, i) => `<button data-v="${i + 1}" class="up" style="--d:${300 + i * 90}ms"><i></i><span>${esc(o)}</span><em></em></button>`).join('')}</div><p class="soft"></p>`,
     go: pollGo,
   }),
   semis: (s) => ({
     cls: 's-semis',
     h: `<div class="cols">${[1, 2]
-      .map(
-        (k) =>
-          `<section><h2><em>${k}ος</em> ημιτελικός</h2><ol>${Array.from({ length: Math.max(10, s['s' + k].length) }, (_, i) => {
-            const a = s['s' + k][i];
-            return `<li class="up ${a ? '' : 'no'}" data-n="${esc(a || '')}" style="--d:${120 + i * 55}ms"><b>${i + 1}</b><span>${esc(a || '')}</span></li>`;
-          }).join('')}</ol></section>`,
-      )
+      .map((k) => `<section><h2><em>${k}ος</em> ημιτελικός</h2>${s.d && s.d[k - 1] ? `<p class="soft">${esc(s.d[k - 1])}</p>` : ''}<ol></ol></section>`)
       .join('')}</div>`,
+    go: semisGo,
   }),
   news: (s) => ({
     cls: 's-news',
@@ -701,9 +716,24 @@ const S = {
     cls: 's-social',
     h: `${s.text ? `<h1 class="big">${words(s.text, 60)}</h1>` : ''}<div class="frame"><div class="card pop" style="--d:150ms;aspect-ratio:${s.ar || '9/16'}"><iframe src="${esc(embedOk(s.src))}" title="${esc(s.text || 'Ανάρτηση')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe></div></div><a href="${esc(safe(s.url))}" target="_blank" rel="noopener">Άνοιγμα στο ${esc(s.site)}</a>`,
   }),
+  quote: (s) => ({
+    cls: 's-quote',
+    h: `<div class="pic">${hb(s.photo ? '' : String(s.n || ''))}<div class="man"></div></div><div class="txt"><blockquote class="${s.text.length > 100 ? 'long' : ''}">${words('«' + s.text.replace(/^[«"“\s]+|[»"”\s]+$/g, '') + '»', 260)}</blockquote><p class="by up" style="--d:900ms">${esc(s.name)}</p></div>`,
+    go: man,
+  }),
+  top5: (s) => ({
+    cls: 's-top5',
+    h: `<h1 class="big up">Το Top ${Math.min(5, s.arts.length)} σας!</h1><p class="soft up" style="--d:120ms"></p><div class="picks">${s.arts.map((a, i) => `<button class="pk up" data-id="${esc(a.id)}" style="--d:${Math.min(12, i) * 50 + 200}ms"><b></b><span class="im"></span><span class="nm1">${esc(a.name)}</span><em></em></button>`).join('')}</div><button class="go5 up" style="--d:500ms">Πάρτε το story σας</button>`,
+    go: topGo,
+  }),
+  welcome: (s) => ({
+    cls: 's-welcome',
+    h: `${LOGOS}${hb('')}<div class="txt"><h1 class="big">${words(s.text, 200)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}</div>`,
+    go: clockGo,
+  }),
   msg: (s) => ({
     cls: 's-msg',
-    h: `<h1 class="big">${words(s.text, 100)}</h1>${s.sub ? `<p class="soft up" style="--d:600ms">${esc(s.sub)}</p>` : ''}${s.until ? `<div class="clock up" style="--d:500ms">${['ώρες', 'λεπτά', 'δεύτερα'].map((x) => `<div><b>00</b><span>${x}</span></div>`).join('')}</div>` : ''}`,
+    h: `${LOGOS}<h1 class="big">${words(s.text, 250)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}`,
     go: clockGo,
   }),
 };
@@ -873,7 +903,346 @@ function boardGo(e, s) {
     };
   }
 }
-const SAY = ['', 'Δεν με κέρδισε', 'Έτσι κι έτσι', 'Μου άρεσε', 'Πολύ καλό!', 'Άριστα!'];
+/* ---- the draw: first the semi-final, then the place, and with the place the row locks ---- */
+const LOCK = `<svg class="bd" viewBox="0 -34 100 131" aria-hidden="true"><path class="sh" d="M31 16V-6a19 19 0 0 1 38 0V16"/><path class="ho" d="${D}"/><path class="hf" d="${D}" fill="url(#lk)"/></svg>`;
+function semiRow(x) {
+  const l = document.createElement('li');
+  l.dataset.id = x.id;
+  l.innerHTML = x.n ? `<b>${LOCK}<i></i></b><span>${esc(x.n)}</span>` : `<b><i>${x.at}</i></b><span></span>`;
+  l.classList.toggle('no', !x.n);
+  return l;
+}
+/* locked ones stand in their place, the rest fill the free places in the order they were drawn */
+function semiPlan(L) {
+  const n = Math.max(10, L.length, ...L.map((x) => x.p || 0)),
+    A = Array(n).fill(null),
+    free = [];
+  for (const x of L)
+    if (x.p && !A[x.p - 1]) A[x.p - 1] = { id: x.i, n: x.n, p: x.p };
+    else free.push(x);
+  for (let i = 0; i < n && free.length; i++)
+    if (!A[i]) {
+      const x = free.shift();
+      A[i] = { id: x.i, n: x.n, p: 0 };
+    }
+  return A.map((x, i) => ({ ...(x || { id: 'e' + (i + 1), n: '', p: 0 }), at: i + 1 }));
+}
+function semiSet(e, s, k, anim) {
+  const ol = e.querySelector(`section:nth-child(${k}) ol`),
+    was = new Map([...ol.children].map((l) => [l.dataset.id, [l, l.offsetTop]])),
+    P = semiPlan(s['s' + k]),
+    E = P.map((x) => {
+      const h = was.get(x.id),
+        l = h ? h[0] : semiRow(x);
+      if (x.n && h && l.querySelector('span').textContent !== x.n) l.querySelector('span').textContent = x.n;
+      return l;
+    });
+  if (E.length !== ol.children.length || E.some((l, i) => ol.children[i] !== l)) ol.replaceChildren(...E);
+  P.forEach((x, i) => {
+    const l = E[i],
+      h = was.get(x.id),
+      lockd = l.classList.contains('lk');
+    if (!x.n) return;
+    if (!anim) {
+      l.classList.toggle('lk', !!x.p);
+      l.querySelector('i').textContent = x.p || '';
+      return;
+    }
+    let wait_ = 0;
+    if (!h) {
+      l.classList.add('veil');
+      boxIn(l, '', () => l.classList.remove('veil'));
+      wait_ = 1500;
+    } else {
+      const dy = h[1] - l.offsetTop;
+      if (dy) {
+        l.classList.add('mvg');
+        l.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 1200, easing: 'cubic-bezier(.6,0,.15,1)' }).onfinish = () =>
+          l.classList.remove('mvg');
+        if (x.p) wait_ = 1050;
+      }
+    }
+    if (x.p && (!lockd || l.querySelector('i').textContent !== String(x.p))) {
+      l.dataset.to = x.p;
+      setTimeout(() => {
+        if (l.isConnected && l.dataset.to === String(x.p)) lockRow(l, x.p);
+      }, wait_ + 150);
+    } else if (!x.p && lockd) {
+      delete l.dataset.to;
+      l.classList.remove('lk', 'lkg');
+      l.querySelector('i').textContent = '';
+    }
+  });
+}
+function lockRow(l, p) {
+  const b = l.querySelector('b');
+  l.querySelector('i').textContent = p;
+  l.classList.add('lk');
+  l.classList.remove('lkg');
+  void l.offsetWidth;
+  l.classList.add('lkg');
+  setTimeout(() => l.classList.remove('lkg'), 2200);
+  heat = 0.5;
+  if (CALM) return;
+  for (const k of [0, 1]) {
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    r.setAttribute('viewBox', '0 0 100 95');
+    r.setAttribute('class', 'rg');
+    r.innerHTML = `<path d="${D}"/>`;
+    b.appendChild(r);
+    r.animate(
+      [
+        { transform: 'scale(1)', opacity: 0.9 },
+        { transform: `scale(${2.2 + k})`, opacity: 0 },
+      ],
+      { duration: 1100, delay: 420 + k * 140, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' },
+    ).onfinish = () => r.remove();
+  }
+}
+function semisGo(e, s) {
+  e.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${VG('lk')}</defs></svg>`);
+  for (const k of [1, 2]) {
+    semiSet(e, s, k, false);
+    [...e.querySelectorAll(`section:nth-child(${k}) ol li`)].forEach((l, i) => {
+      l.classList.add('up');
+      l.style.setProperty('--d', 120 + i * 50 + 'ms');
+      setTimeout(() => l.classList.remove('up'), 6000);
+    });
+  }
+}
+/* ---- the viewer's own five, from the hearts they gave; it stays on their phone ---- */
+function topGo(e, s) {
+  const N = Math.min(5, s.arts.length),
+    B = [...e.querySelectorAll('.pk')],
+    by = new Map(s.arts.map((a) => [a.id, a])),
+    note = e.querySelector('.soft'),
+    go = e.querySelector('.go5'),
+    mineOf = (a) => store.v[a.q] || 0;
+  let P = (store.t5 || []).filter((i) => by.has(i));
+  if (!P.length)
+    P = s.arts
+      .filter((a) => mineOf(a) > 0)
+      .sort((a, b) => mineOf(b) - mineOf(a))
+      .slice(0, N)
+      .map((a) => a.id);
+  /* the chosen ones first, then the rest by hearts */
+  const order = [...s.arts].sort((a, b) => {
+      const x = P.indexOf(a.id),
+        y = P.indexOf(b.id);
+      return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || mineOf(b) - mineOf(a);
+    }),
+    box = e.querySelector('.picks');
+  order.forEach((a) => box.append(B.find((b) => b.dataset.id === a.id)));
+  e._sync = () => {
+    for (const b of B) {
+      const a = by.get(b.dataset.id),
+        i = P.indexOf(a.id),
+        im = b.querySelector('.im'),
+        h = mineOf(a);
+      b.classList.toggle('on', i >= 0);
+      b.setAttribute('aria-pressed', String(i >= 0));
+      b.querySelector('b').textContent = i >= 0 ? i + 1 : '';
+      b.querySelector('em').innerHTML = h ? h + heart() : '';
+      if (pic(a.photo) && !im.firstChild) im.innerHTML = `<img src="${pic(a.photo)}" alt="">`;
+    }
+    note.textContent = P.length < N ? `Διαλέξτε με τη σειρά, ${P.length} από ${N}.` : 'Πατήστε κάποιον για να τον αλλάξετε.';
+    go.disabled = P.length < N;
+  };
+  B.forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = b.dataset.id,
+          i = P.indexOf(id);
+        if (i >= 0) P.splice(i, 1);
+        else if (P.length < N) P.push(id);
+        else return;
+        store.t5 = P;
+        keep();
+        e._sync();
+      }),
+  );
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      await story(P.map((i) => by.get(i)));
+    } catch (x) {
+      console.warn('story', x);
+    }
+    go.disabled = false;
+  };
+  if (MON) e.querySelectorAll('button').forEach((b) => (b.tabIndex = -1));
+  e._sync();
+}
+const loadPic = async (id) => {
+  if (!id) return null;
+  for (let i = 0; i < 12 && !pic(id); i++) {
+    if (i % 4 === 0) {
+      wantT = 0;
+      need(id);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (!pic(id)) return null;
+  const g = new Image();
+  g.src = pic(id);
+  try {
+    await g.decode();
+    return g;
+  } catch (e) {
+    return null;
+  }
+};
+async function story(L) {
+  const c = document.createElement('canvas'),
+    X = 1080,
+    Y = 1920;
+  c.width = X;
+  c.height = Y;
+  const x = c.getContext('2d'),
+    font = (w, s) => (x.font = `${w} ${s}px PN,sans-serif`),
+    fit = (t, w, s, max) => {
+      for (font(w, s); x.measureText(t).width > max && s > 22; ) font(w, (s -= 2));
+      return s;
+    };
+  await document.fonts.ready;
+  const pics = await Promise.all(L.map((a) => loadPic(a.photo))),
+    g = x.createRadialGradient(X / 2, 700, 0, X / 2, 700, 1300);
+  g.addColorStop(0, '#321483');
+  g.addColorStop(0.5, '#1a0a55');
+  g.addColorStop(1, '#0f0538');
+  x.fillStyle = g;
+  x.fillRect(0, 0, X, Y);
+  x.globalAlpha = 0.1;
+  for (let i = 7; i >= 0; i--) fold(x, 900, 1500, 260 * Math.pow(1.42, i), i ? 260 * Math.pow(1.42, i - 1) : 0, 4, i);
+  x.globalAlpha = 1;
+  const [ef, sf] = [...document.querySelectorAll('#top img')];
+  const h1 = 82,
+    h2 = 104,
+    w1 = (ef.naturalWidth / ef.naturalHeight) * h1,
+    w2 = (sf.naturalWidth / sf.naturalHeight) * h2,
+    x0 = (X - w1 - w2 - 72) / 2;
+  x.drawImage(ef, x0, 272 - h1 / 2, w1, h1);
+  x.fillStyle = 'rgba(255,255,255,.35)';
+  x.fillRect(x0 + w1 + 35, 272 - 40, 2, 80);
+  x.drawImage(sf, x0 + w1 + 72, 272 - h2 / 2, w2, h2);
+  x.textAlign = 'center';
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#fff';
+  font(800, 76);
+  x.fillText(`Το δικό μου Top ${L.length}`, X / 2, 416);
+  /* the first one inside the heart */
+  const cx = X / 2,
+    cy = 762,
+    w = 520;
+  x.strokeStyle = '#c9a6ff';
+  x.lineWidth = 2;
+  [1.16, 1.36, 1.62].forEach((k, i) => {
+    x.globalAlpha = 0.42 - i * 0.12;
+    x.beginPath();
+    hp(x, cx, cy, w * k);
+    x.stroke();
+  });
+  x.globalAlpha = 1;
+  for (let i = LN - 1; i >= 0; i--) {
+    const s = w / Math.pow(RR, LN - 1 - i);
+    fold(x, cx, cy, s, i ? s / RR : 0, i, -i);
+  }
+  const top = cy - 0.456 * w,
+    p = pics[0];
+  if (p) {
+    const o = document.createElement('canvas');
+    o.width = X;
+    o.height = Y;
+    const y = o.getContext('2d');
+    y.save();
+    y.beginPath();
+    if (L[0].cut) {
+      hp(y, cx, cy, w);
+      y.rect(cx - w, top - w, w * 2, w * 1.29);
+      y.clip();
+      const bw = w,
+        bh = w * 1.07,
+        k = Math.min(bw / p.width, bh / p.height);
+      y.drawImage(p, cx - (p.width * k) / 2, top - 0.1235 * w + bh - p.height * k, p.width * k, p.height * k);
+      y.restore();
+      y.globalCompositeOperation = 'destination-in';
+      const f = y.createLinearGradient(0, top - 0.1235 * w, 0, top + 0.95 * w);
+      f.addColorStop(0.8, '#000');
+      f.addColorStop(0.98, 'transparent');
+      y.fillStyle = f;
+      y.fillRect(0, 0, X, Y);
+    } else {
+      hp(y, cx, cy, w * 0.82);
+      y.clip();
+      const bw = w * 0.82,
+        k = Math.max(bw / p.width, bw / p.height);
+      y.drawImage(p, cx - (p.width * k) / 2, cy - 0.456 * bw, p.width * k, p.height * k);
+      y.restore();
+    }
+    x.drawImage(o, 0, 0);
+  }
+  x.fillStyle = '#fff';
+  const s1 = fit(L[0].name, 800, 66, 900);
+  x.fillText(L[0].name, X / 2, 1104);
+  const nw = x.measureText(L[0].name).width;
+  void s1;
+  x.fillStyle = '#aef36f';
+  font(800, 60);
+  x.textAlign = 'right';
+  if (nw < 760) x.fillText('1', X / 2 - nw / 2 - 26, 1104);
+  /* the rest */
+  L.slice(1).forEach((a, i) => {
+    const y = 1150 + i * 96;
+    x.fillStyle = 'rgba(46,24,112,.92)';
+    x.beginPath();
+    x.roundRect(150, y, 780, 84, 22);
+    x.fill();
+    x.fillStyle = '#aef36f';
+    x.textAlign = 'center';
+    font(800, 40);
+    x.fillText(String(i + 2), 200, y + 56);
+    x.save();
+    x.beginPath();
+    hp(x, 278, y + 41, 66);
+    x.clip();
+    const q = pics[i + 1],
+      gr = x.createLinearGradient(245, y, 311, y + 70);
+    gr.addColorStop(0, '#ff66ec');
+    gr.addColorStop(0.55, '#9222ee');
+    gr.addColorStop(1, '#3b14ae');
+    x.fillStyle = gr;
+    x.fillRect(240, y, 80, 84);
+    if (q) {
+      const k = Math.max(66 / q.width, 66 / q.height);
+      x.drawImage(q, 278 - (q.width * k) / 2, y + 10, q.width * k, q.height * k);
+    }
+    x.restore();
+    x.fillStyle = '#fff';
+    x.textAlign = 'left';
+    fit(a.name, 700, 38, 570);
+    x.fillText(a.name, 336, y + 55);
+  });
+  x.textAlign = 'center';
+  x.fillStyle = '#fff';
+  font(700, 36);
+  x.fillText('Ψηφίστε κι εσείς στο eurovisionfun.com', X / 2, 1580);
+  const b = await new Promise((r) => c.toBlob(r, 'image/png')),
+    u = URL.createObjectURL(b),
+    file = new File([b], 'to-top-mou-sing-for-greece.png', { type: 'image/png' }),
+    can = !!(navigator.canShare && navigator.canShare({ files: [file] })),
+    d = document.createElement('div');
+  d.className = 'ov';
+  d.innerHTML = `<img src="${u}" alt="Το δικό μου Top ${L.length}"><p class="soft">Πατήστε παρατεταμένα στην εικόνα για αποθήκευση.</p><div>${can ? '<button class="sh">Κοινοποίηση</button>' : ''}<a href="${u}" download="${file.name}">Αποθήκευση</a><button class="cl">Κλείσιμο</button></div>`;
+  app.append(d);
+  const close = () => {
+    d.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  };
+  d.querySelector('.cl').onclick = close;
+  if (can) d.querySelector('.sh').onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  return c;
+}
+const SAY = ['', 'Δεν μας κέρδισε', 'Έτσι κι έτσι', 'Μας άρεσε!', 'Πολύ καλό!', 'Άριστα!'];
 function send(q, v) {
   store.v[q] = v;
   keep();
@@ -891,7 +1260,8 @@ function voteGo(e, s) {
   const B = [...e.querySelectorAll('.stars button')],
     box = e.querySelector('.stars'),
     say = e.querySelector('.say'),
-    ln = e.querySelector('.soft');
+    ln = e.querySelector('.soft'),
+    bar = e.querySelector('.tb');
   let hold = 0;
   const show = (v) => {
     B.forEach((b, i) => {
@@ -908,12 +1278,9 @@ function voteGo(e, s) {
     box.classList.toggle('off', shut || !!MON);
     if (!hold) show(mine);
     const n = g ? g.n : 0,
-      cnt = n ? `${n === 1 ? 'Έχει ψηφίσει 1 άτομο' : `Έχουν ψηφίσει ${n.toLocaleString('el-GR')} άτομα`}.` : '';
-    ln.textContent = shut
-      ? `Η ψηφοφορία έκλεισε. ${cnt}`
-      : mine
-        ? `Η ψήφος σου μέτρησε. Μπορείς να την αλλάξεις όσο είναι ανοιχτή η ψηφοφορία. ${cnt}`
-        : `Πάτα πάνω στις καρδιές για να ψηφίσεις. Άριστα το 5. ${cnt}`;
+      cnt = n ? (n === 1 ? '1 ψήφος' : `${n.toLocaleString('el-GR')} ψήφοι`) : '';
+    ln.textContent = [shut ? 'Η ψηφοφορία έκλεισε.' : mine ? 'Η ψήφος σας μέτρησε!' : 'Πατήστε τις καρδιές για να ψηφίσετε.', cnt].filter(Boolean).join(' ');
+    if (bar) bar.hidden = !c.end;
   };
   const at = (x) => {
     let v = 1;
@@ -972,6 +1339,7 @@ function voteGo(e, s) {
   const tb = e.querySelector('.tb i');
   if (tb)
     e._tick = () => {
+      if (!cur.end) return;
       const L = (cur.end - Date.now() - skew) / (cur.len || 1);
       tb.style.transform = `scaleX(${cl(L)})`;
     };
@@ -996,8 +1364,8 @@ function resultGo(e, s) {
       });
     ln.textContent = g.n
       ? g.n === 1
-        ? 'Μέσος όρος στα 5, από 1 ψήφο.'
-        : `Μέσος όρος στα 5, από ${g.n.toLocaleString('el-GR')} ψήφους.`
+        ? 'Μέσος όρος από 1 ψήφο'
+        : `Μέσος όρος από ${g.n.toLocaleString('el-GR')} ψήφους`
       : 'Δεν υπάρχουν ακόμα ψήφοι.';
   };
   e._sync();
@@ -1037,10 +1405,10 @@ function pollGo(e) {
     ln.textContent =
       (c.on
         ? mine
-          ? 'Η ψήφος σου μέτρησε. Μπορείς να την αλλάξεις όσο είναι ανοιχτή η ψηφοφορία.'
-          : 'Διάλεξε μία απάντηση για να δεις τα ποσοστά.'
+          ? 'Η ψήφος σας μέτρησε!'
+          : 'Ψηφίστε για να δείτε τα ποσοστά.'
         : 'Η ψηφοφορία έκλεισε.') +
-      (g.n ? (g.n === 1 ? ' Έχει ψηφίσει 1 άτομο.' : ` Έχουν ψηφίσει ${g.n.toLocaleString('el-GR')} άτομα.`) : '');
+      (g.n ? (g.n === 1 ? ' 1 ψήφος' : ` ${g.n.toLocaleString('el-GR')} ψήφοι`) : '');
   };
   B.forEach(
     (b) =>
@@ -1101,7 +1469,9 @@ function clockGo(e, s) {
   };
 }
 
-function fit() {}
+function fit() {
+  if (el && el.classList.contains('in')) logos();
+}
 function road(p) {
   const r = $('road');
   r.hidden = !p || !p.of;
@@ -1126,7 +1496,7 @@ function mount(s, run) {
   const [e, d] = build(s);
   stage.replaceChildren(e);
   el = e;
-  $('love').hidden = !!MON || s.type === 'news' || s.type === 'social';
+  $('love').hidden = !!MON || s.type === 'news' || s.type === 'social' || s.type === 'top5';
   fit();
   if (d.go) d.go(e, s);
   if (run) start();
@@ -1134,6 +1504,7 @@ function mount(s, run) {
 function start() {
   if (!el) return;
   el.classList.add('in');
+  logos();
   if (el._now) {
     const e = el;
     setTimeout(
@@ -1174,39 +1545,11 @@ function patch(s) {
       }
       if (!el._now) boardSet(el, s.rows, o.rows, true);
     }
-  } else if (s.type === 'semis') {
-    for (const k of [1, 2]) {
-      const li = [...el.querySelectorAll(`section:nth-child(${k}) li`)],
-        was = li.map((l) => l.dataset.n).filter(Boolean),
-        N = s['s' + k];
-      if (N.length > li.length) {
-        mount(s, true);
-        return;
-      }
-      li.forEach((l, i) => {
-        const n = N[i] || '';
-        if (l.dataset.n === n) return;
-        l.dataset.n = n;
-        l.classList.remove('up');
-        const q = boxQ.findIndex((b) => b.l === l);
-        if (q >= 0) {
-          boxQ[q].c.remove();
-          boxQ.splice(q, 1);
-        }
-        if (n && !was.includes(n)) boxIn(l, n);
-        else {
-          const sp = l.querySelector('span');
-          sp.textContent = n;
-          l.classList.toggle('no', !n);
-          sp.classList.remove('nm');
-          void sp.offsetWidth;
-          if (n) sp.classList.add('nm');
-        }
-      });
-    }
+  } else if (s.type === 'semis' && JSON.stringify(o.d) === JSON.stringify(s.d)) {
+    for (const k of [1, 2]) semiSet(el, s, k, true);
   } else if (
     JSON.stringify({ ...o, on: 0, end: 0, len: 0, g: 0 }) !== JSON.stringify({ ...s, on: 0, end: 0, len: 0, g: 0 }) ||
-    !!o.end !== !!s.end
+    (!!s.end && !o.end)
   )
     mount(s, true);
   if (el._sync) el._sync();
@@ -1269,7 +1612,7 @@ function go(s) {
         if (el._photo) el._photo();
       }
       if (this.next !== this.used) patch(this.next);
-      if (cur.type === 'board') softPhotos();
+      if (cur.type === 'board' || cur.type === 'top5') softPhotos();
       const n = wait;
       wait = null;
       if (n) go(n);
@@ -1345,7 +1688,7 @@ function hear(m) {
     if (m.sc) {
       go(m.sc);
       (m.sc.photo ? [m.sc.photo] : [])
-        .concat((m.sc.rows || []).map((r) => r.photo))
+        .concat((m.sc.rows || m.sc.arts || []).map((r) => r.photo))
         .filter(Boolean)
         .filter((i) => !photos[i])
         .slice(0, 1)
@@ -1367,7 +1710,7 @@ function hear(m) {
       delete frag[m.id];
       if (cur && !tr) {
         if (cur.type === 'reveal') man(el, cur);
-        else if (cur.photo === m.id || (cur.rows || []).some((r) => r.photo === m.id)) softPhotos();
+        else if (cur.photo === m.id || (cur.rows || cur.arts || []).some((r) => r.photo === m.id)) softPhotos();
       }
     }
   } else if (m.t === 'love') {
@@ -1390,7 +1733,14 @@ function softPhotos() {
       wantT = 0;
       need(n.photo);
     }
-  } else if ((cur.type === 'vote' || cur.type === 'result') && cur.name) man(el, cur);
+  } else if (cur.type === 'top5') {
+    if (el._sync) el._sync();
+    const n = cur.arts.find((r) => r.photo && !pic(r.photo));
+    if (n) {
+      wantT = 0;
+      need(n.photo);
+    }
+  } else if (el.querySelector('.man') && cur.name) man(el, cur);
 }
 let mine = 0;
 $('love').onclick = () => {
@@ -1464,9 +1814,8 @@ if (MON) {
       mount(
         {
           k: '0',
-          type: 'msg',
-          text: 'Η ζωντανή παρουσίαση ξεκινάει σε λίγο',
-          sub: 'Μείνε σε αυτή τη σελίδα. Μόλις βγούμε στον αέρα, θα αλλάξει μόνη της.',
+          type: 'welcome',
+          text: 'Ξεκινάμε σε λίγο!', sub: 'Μείνετε συντονισμένοι στο Eurovisionfun.',
         },
         true,
       );

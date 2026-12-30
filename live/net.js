@@ -1,111 +1,19 @@
-/* How the control reaches the viewers.
-   On our own server (Cloudflare): viewers read the scene every few seconds and send votes, the control writes with its code.
-   On github.io, only for tests: Supabase broadcast, nothing is stored anywhere. */
 const Net = (() => {
   const Q = new URLSearchParams(location.search),
     LOCAL = Q.has('local'),
-    ROOM = 'evf-live-' + (Q.get('room') || 'test'),
-    CF = !LOCAL && !/\.github\.io$/.test(location.hostname) && location.port !== '8900';
-  const CFG = { url: 'https://qvkryczcydbvqaglalzm.supabase.co', key: 'sb_publishable_A3B09-Jx0ZPOG95ux5W90w_ew2ijOQE' };
-  const script = (u) =>
-    new Promise((ok, no) => {
-      const s = document.createElement('script');
-      s.src = u;
-      s.onload = ok;
-      s.onerror = () => {
-        s.remove();
-        no(new Error('script'));
-      };
-      document.head.append(s);
-    });
+    ROOM = 'evf-live-' + (Q.get('room') || 'live'),
+    OFF = /\.github\.io$/.test(location.hostname),
+    CF = !LOCAL && !OFF;
   let send = () => {},
     up = false,
-    sb = null,
-    ch = null,
     hear = () => {},
-    state = () => {},
-    tries = 0,
-    timer = 0,
-    since = 0,
-    turn = 0;
+    state = () => {};
   const set = (v) => {
-    if (v) tries = 0;
     if (up !== v || v) {
       up = v;
       state(v);
     }
   };
-  /* one line at a time; if it drops, a new one is opened, a little later every time so that thousands of phones do not knock together */
-  function again(ms) {
-    clearTimeout(timer);
-    timer = setTimeout(join, ms ?? Math.min(15000, 1200 * Math.pow(1.7, tries++)) * (0.6 + Math.random() * 0.8));
-  }
-  async function join() {
-    clearTimeout(timer);
-    since = Date.now();
-    if (LOCAL) {
-      if (!ch) {
-        ch = new BroadcastChannel(ROOM);
-        ch.onmessage = (e) => hear(e.data);
-        send = (m) => ch.postMessage(m);
-      }
-      set(true);
-      return;
-    }
-    try {
-      if (!window.supabase) await script('supabase.js');
-      if (!sb)
-        sb = window.supabase.createClient(CFG.url, CFG.key, {
-          auth: { persistSession: false, autoRefreshToken: false },
-          realtime: { worker: true },
-        });
-      const old = ch,
-        my = ++turn;
-      ch = null;
-      if (old)
-        try {
-          await Promise.race([sb.removeChannel(old), new Promise((r) => setTimeout(r, 2500))]);
-        } catch (e) {}
-      if (my !== turn) return;
-      const me = (ch = sb.channel(ROOM, { config: { broadcast: { self: false, ack: false } } }));
-      me.on('broadcast', { event: 'm' }, (x) => {
-        if (ch === me) hear(x.payload);
-      }).subscribe((s) => {
-        if (ch !== me) return;
-        if (s === 'SUBSCRIBED') {
-          clearTimeout(timer);
-          set(true);
-        } else {
-          set(false);
-          again();
-        }
-      });
-      send = (m) => {
-        if (up && ch) ch.send({ type: 'broadcast', event: 'm', payload: m });
-      };
-    } catch (e) {
-      console.warn('net', e);
-      set(false);
-      again();
-    }
-  }
-  const kick = () => {
-    if (!LOCAL && !up && Date.now() - since > 1500 && started) {
-      tries = 0;
-      join();
-    }
-  };
-  let started = false;
-  addEventListener('online', kick);
-  addEventListener('offline', () => {
-    if (started && !LOCAL) set(false);
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) kick();
-  });
-  addEventListener('pageshow', (e) => {
-    if (e.persisted) kick();
-  });
   /* ---------- our own server ---------- */
   const later = (ms) => new Promise((r) => setTimeout(r, ms)),
     call = async (p, o = {}) => {
@@ -233,7 +141,7 @@ const Net = (() => {
       hear({ t: 'tot', ...m });
       const s = last && last.sc;
       if (s)
-        for (const p of new Set([s.photo, ...(s.rows || []).map((x) => x.photo)]))
+        for (const p of new Set([s.photo, ...(s.rows || []).map((x) => x.photo), ...(s.arts || []).map((x) => x.photo)]))
           if (p && !m.have.includes(p) && !up[p]) hear({ t: 'need', id: p, d: 'server' });
       return true;
     }
@@ -298,6 +206,7 @@ const Net = (() => {
   let key = '';
   return {
     CF,
+    OFF,
     cid: Math.random().toString(36).slice(2, 12),
     /* true: right code, false: wrong, null: no answer, 'nokey': the server has no code yet */
     async login(k) {
@@ -313,18 +222,6 @@ const Net = (() => {
       }
     },
     open(h, s = () => {}, role = 'viewer') {
-      if (CF) {
-        hear = (m) => {
-          try {
-            h(m);
-          } catch (e) {
-            console.warn('message', e);
-          }
-        };
-        state = s;
-        (role === 'control' ? operator : viewer)();
-        return;
-      }
       hear = (m) => {
         try {
           h(m);
@@ -333,8 +230,13 @@ const Net = (() => {
         }
       };
       state = s;
-      started = true;
-      return join();
+      if (CF) (role === 'control' ? operator : viewer)();
+      else if (LOCAL) {
+        const b = new BroadcastChannel(ROOM);
+        b.onmessage = (e) => hear(e.data);
+        send = (m) => b.postMessage(m);
+        set(true);
+      }
     },
     send: (m) => {
       try {

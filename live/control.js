@@ -23,10 +23,17 @@ const demo = () => ({
   votes: {},
   txt: {},
   total: 20,
-  poll: { id: uid(), text: 'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;', opts: ['Ο πρώτος', 'Ο δεύτερος', 'Είναι ισάξιοι'] },
+  poll: { id: uid(), text: 'Ποιος ημιτελικός είναι πιο δυνατός;', opts: ['Ο πρώτος', 'Ο δεύτερος', 'Είναι ισάξιοι'] },
   news: { q: '', items: [], off: [] },
-  social: { url: '', text: 'Δες το απόσπασμα που ανέβασε η ομάδα μας' },
-  msg: { text: 'Επιστρέφουμε σε λίγο', sub: 'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.', until: '' },
+  social: { url: '', text: 'Δείτε το στα social μας!' },
+  welcome: {
+    text: 'Καλώς ήρθατε στο LIVE μας!',
+    sub: 'Ψηφίστε τους αγαπημένους σας στο Sing for Greece 2027.',
+    until: '',
+  },
+  msg: { text: 'Επιστρέφουμε σε λίγο!', sub: 'Μείνετε συντονισμένοι στο Eurovisionfun.', until: '' },
+  auto: { sec: 30 },
+  semi: { d1: 'Τρίτη 9 Φεβρουαρίου', d2: 'Πέμπτη 11 Φεβρουαρίου' },
 });
 D = D ? { ...demo(), ...D } : demo();
 if (D.ver !== 2) {
@@ -35,6 +42,20 @@ if (D.ver !== 2) {
   D.ver = 2;
 }
 D.out = D.out || [];
+for (const k in D.txt) if (['Η κατάταξη του κοινού', 'Η γνώμη του κοινού μας', 'Η γνώμη σας'].includes(D.txt[k])) delete D.txt[k];
+D.rem = D.rem || {};
+D.dec = D.dec || {};
+/* texts nobody touched follow the new wording */
+{
+  const N = demo(),
+    was = { 'Επιστρέφουμε σε λίγο': 1, 'Μείνετε στη σελίδα, η παρουσίαση συνεχίζεται.': 1, 'Δες το απόσπασμα που ανέβασε η ομάδα μας': 1, 'Ποιος ημιτελικός σας φαίνεται πιο δυνατός;': 1 };
+  for (const [o, n] of [
+    [D.msg, N.msg],
+    [D.social, N.social],
+    [D.poll, N.poll],
+  ])
+    for (const k of ['text', 'sub']) if (was[o[k]]) o[k] = n[k];
+}
 D.ep = D.ep || 0;
 /* saving: texts and votes in localStorage a moment after the change, photos in their own database so they never fill it */
 let idle = false,
@@ -99,7 +120,7 @@ async function photosLoad() {
       vals = await tx('readonly', (s) => s.getAll());
     ids.forEach((id, i) => {
       stored.add(id);
-      if (D.arts.some((a) => a.photo === id)) D.photos[id] = vals[i];
+      if (D.arts.some((a) => a.photo === id) || Object.values(D.rem).some((r) => r.photo === id)) D.photos[id] = vals[i];
     });
   } catch (e) {
     console.warn('photos', e);
@@ -137,9 +158,13 @@ const FLOW = [
     ['reveal', 'Αποκάλυψη'],
     ['vote', 'Ψηφοφορία'],
     ['result', 'Μέσος όρος'],
+    ['quote', 'Φράση'],
   ],
   GEN = [
-    ['board', 'Scoreboard'],
+    ['welcome', 'Καλωσόρισμα'],
+    ['auto', 'Αυτόματο Ψηφίστε'],
+    ['board', 'Κατάταξη'],
+    ['top5', 'Το Top 5 μου'],
     ['poll', 'Ερώτηση'],
     ['semis', 'Ημιτελικοί'],
     ['news', 'Άρθρα'],
@@ -176,20 +201,48 @@ const ep = () => (D.ep ? '~' + D.ep : ''),
 
 /* ---------- scenes ---------- */
 function defText(s) {
-  const a = art(s.a),
-    n = a ? D.arts.indexOf(a) + 1 : 0;
   return (
     {
-      wait: () =>
-        `Αναμένουμε την ανακοίνωση του επόμενου καλλιτέχνη, που παίρνει την ${ord(n)} θέση στους ημιτελικούς του Sing for Greece 2027`,
-      reveal: () => 'Το επόμενο όνομα του Sing for Greece 2027 είναι…',
-      vote: () => 'Πόσες καρδιές δίνετε;',
-      result: () => 'Η γνώμη του κοινού μας',
-      board: () => 'Η κατάταξη του κοινού',
+      wait: () => 'Αναμένουμε τον επόμενο καλλιτέχνη…',
+      reveal: () => 'Το επόμενο όνομα είναι…',
+      vote: () => 'Πώς σας φαίνεται;',
+      result: () => 'Η γνώμη της κοινότητας μας',
+      board: () => 'Η κατάταξη της κοινότητας μας',
       poll: () => D.poll.text,
     }[s.t]?.() || ''
   );
 }
+/* first comes the semi-final, later the place in it: so < 1000 is only the order they were drawn, 1000 + n is place n */
+const placeOf = (a) => (a.so > 1000 ? a.so - 1000 : 0),
+  semiList = (k) =>
+    D.arts
+      .filter((a) => a.semi === k && a.name.trim())
+      .sort((p, q) => (p.so || 999) - (q.so || 999))
+      .map((a) => ({ i: a.id, n: a.name.trim(), p: placeOf(a) }));
+function setSemi(a, k) {
+  if (a.semi === k) return;
+  a.semi = k;
+  a.so = k ? 1 + Math.max(0, ...D.arts.filter((x) => x !== a && x.semi === k && x.so < 1000).map((x) => x.so || 0)) : 0;
+  save();
+  paint();
+}
+function setPlace(a, p) {
+  const o = p && D.arts.find((x) => x !== a && x.semi === a.semi && placeOf(x) === p);
+  if (o) {
+    say(`Τη θέση ${p} την έχει ήδη: ${o.name.trim()}.`);
+    paint();
+    return;
+  }
+  a.so = p ? 1000 + p : 1 + Math.max(0, ...D.arts.filter((x) => x !== a && x.semi === a.semi && x.so < 1000).map((x) => x.so || 0));
+  save();
+  paint();
+}
+const placeOpts = (a) => {
+  const n = Math.max(10, D.arts.filter((x) => x.semi === a.semi).length);
+  return [[0, 'Θέση'], ...Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)])];
+};
+/* everybody announced so far, in the order of the evening */
+const outList = () => D.arts.filter((a) => D.out.includes(a.id) && a.name.trim());
 const textOf = (s) => D.txt[keyOf(s)] ?? defText(s);
 function scene(s) {
   const a = art(s.a),
@@ -222,20 +275,23 @@ function scene(s) {
           .filter((r) => r.n)
           .sort((p, q) => q.v - p.v || q.n - p.n),
       };
+    case 'quote':
+      return { type: 'quote', text: (a.quote || '').trim(), ...id, ...ph };
+    case 'auto': {
+      const L = outList();
+      return L.length ? { ...scene({ t: 'vote', a: L[0].id }), auto: [1, L.length] } : { type: 'msg', text: 'Δεν έχει ανακοινωθεί κανείς ακόμα', sub: '' };
+    }
+    case 'top5':
+      return { type: 'top5', arts: outList().map((a) => ({ id: a.id, q: 'a:' + a.id + ep(), name: a.name.trim(), song: a.song.trim(), photo: a.photo || '', cut: !!a.cut })) };
     case 'poll':
       return { type: 'poll', q: qOf(s), text: x, opts: D.poll.opts.map((o) => o.trim()).filter(Boolean), on: true };
+    case 'welcome': {
+      const w = D.welcome,
+        u = w.until ? untilOf(w.until) : 0;
+      return { type: 'welcome', text: w.text, sub: w.sub, ...(u ? { until: u } : {}) };
+    }
     case 'semis':
-      return {
-        type: 'semis',
-        s1: D.arts
-          .filter((a) => a.semi === 1)
-          .sort((p, q) => (p.so || 99) - (q.so || 99))
-          .map((a) => a.name.trim()),
-        s2: D.arts
-          .filter((a) => a.semi === 2)
-          .sort((p, q) => (p.so || 99) - (q.so || 99))
-          .map((a) => a.name.trim()),
-      };
+      return { type: 'semis', d: [D.semi.d1, D.semi.d2], s1: semiList(1), s2: semiList(2) };
     case 'news':
       return { type: 'news', items: D.news.items.filter((i) => !D.news.off.includes(i.u)).slice(0, 5) };
     case 'social': {
@@ -279,8 +335,10 @@ const ready = (s) => {
     const a = art(s.a);
     if (!a) return 'Πρόσθεσε πρώτα έναν καλλιτέχνη.';
     if (s.t !== 'wait' && !a.name.trim()) return 'Γράψε πρώτα το όνομα του καλλιτέχνη.';
+    if (s.t === 'quote' && !(a.quote || '').trim()) return 'Γράψε πρώτα τη φράση του καλλιτέχνη.';
     if (s.t === 'result' && !agg(qOf(s)).n) return 'Δεν υπάρχουν ακόμα ψήφοι για αυτόν τον καλλιτέχνη.';
   }
+  if ((s.t === 'auto' || s.t === 'top5') && !outList().length) return 'Δεν έχει ανακοινωθεί ακόμα κανένας καλλιτέχνης.';
   if (s.t === 'board' && !scene(s).rows.length) return 'Δεν υπάρχουν ακόμα ψήφοι για να βγει κατάταξη.';
   if (s.t === 'poll' && scene(s).opts.length < 2) return 'Γράψε τουλάχιστον δύο απαντήσεις.';
   if (s.t === 'news' && !scene(s).items.length) return 'Φόρτωσε πρώτα τα άρθρα.';
@@ -309,7 +367,7 @@ const photoMsg = (id) => {
 };
 const allowed = () => {
   const s = live && live.sc;
-  return s ? [s.photo, ...(s.rows || []).map((r) => r.photo)].filter(Boolean) : [];
+  return s ? [s.photo, ...(s.rows || []).map((r) => r.photo), ...(s.arts || []).map((r) => r.photo)].filter(Boolean) : [];
 };
 const stateMsg = () => {
   const q = live && live.sc.q;
@@ -331,17 +389,18 @@ function pushState(now) {
   lastState = t;
   both(stateMsg());
 }
-function goLive(s = sel) {
+function goLive(s = sel, auto = null, quiet = false) {
   const w = ready(s);
   if (w) {
     say(w);
     return;
   }
-  const same = live && live.key === keyOf(s) && s.t !== 'social' && s.t !== 'news',
+  const same = !auto && live && live.key === keyOf(s) && s.t !== 'social' && s.t !== 'news',
     sc = scene(s);
   sc.k = same ? live.sc.k : 'k' + Date.now().toString(36) + ++take;
   if (sc.type === 'vote' || sc.type === 'poll') {
-    const sec = +(D.sec || 0);
+    const sec = auto ? auto.sec : +(D.sec || 0);
+    if (auto) sc.auto = auto.at;
     if (same && live.sc.on) {
       sc.end = live.sc.end;
       sc.len = live.sc.len;
@@ -361,12 +420,13 @@ function goLive(s = sel) {
     else sc.prev = (same ? live.sc.rows : D.rank || []).map((r) => ({ id: r.id, v: r.v }));
     D.rank = sc.rows.map((r) => ({ id: r.id, v: r.v }));
   }
-  live = { key: keyOf(s), s: { ...s }, sc };
+  live = { key: keyOf(s), s: { ...s }, sc, ...(auto ? { auto: true } : {}) };
   D.live = live;
   if (sc.photo) for (const m of photoMsg(sc.photo)) both(m);
   pushState(true);
   save();
-  paint();
+  if (auto || quiet) soft();
+  else paint();
   say(same ? 'Η αλλαγή βγήκε στον αέρα.' : '');
 }
 function shut(on = false) {
@@ -376,10 +436,53 @@ function shut(on = false) {
   delete live.sc.len;
   pushState(true);
   save();
-  paint();
+  if (live.auto) soft();
+  else paint();
+}
+/* refresh what changed on the page without touching a form somebody is typing in */
+function soft() {
+  lists();
+  btns();
+  votes();
+}
+/* the breaks: everybody announced so far, one after the other, round and round until it is stopped */
+function autoGo(id) {
+  const L = outList();
+  if (!L.length) return;
+  const i = Math.max(
+      0,
+      L.findIndex((a) => a.id === id),
+    ),
+    a = L[i];
+  goLive({ t: 'vote', a: a.id }, { sec: +(D.auto.sec || 30), at: [i + 1, L.length] });
+}
+function autoNext() {
+  const L = outList(),
+    i = L.findIndex((a) => a.id === live.s.a);
+  autoGo(L[(i + 1) % L.length] && L[(i + 1) % L.length].id);
+}
+function autoStop() {
+  if (!live) return;
+  delete live.auto;
+  delete live.next;
+  shut();
+}
+function takeIt() {
+  if (sel.t !== 'auto') return goLive();
+  if (live && live.auto) return autoStop();
+  const w = ready(sel);
+  if (w) say(w);
+  else autoGo();
 }
 every(400, () => {
-  if (live && live.sc.end && live.sc.on && Date.now() > live.sc.end) shut();
+  if (!live || idle) return;
+  if (live.sc.end && live.sc.on && Date.now() > live.sc.end) {
+    shut();
+    if (live.auto) live.next = Date.now() + 2300;
+  } else if (live.auto && !live.sc.on) {
+    if (!live.next) live.next = Date.now() + 2300;
+    if (Date.now() > live.next) autoNext();
+  }
 });
 every(4000, () => pushState());
 let dirty = false;
@@ -610,7 +713,7 @@ function paint() {
         { c: 'w2' },
       ),
       field(
-        'Θέση στη σειρά',
+        'Σειρά ανακοίνωσης',
         'select',
         D.arts.indexOf(a) + 1,
         (v) => {
@@ -620,22 +723,14 @@ function paint() {
         },
         { opts: D.arts.map((_, i) => [i + 1, i + 1]) },
       ),
-      field(
-        'Ημιτελικός',
-        'select',
-        a.semi,
-        (v) => {
-          a.semi = +v;
-          a.so = v > 0 ? 1 + Math.max(0, ...D.arts.filter((x) => x !== a && x.semi === +v).map((x) => x.so || 0)) : 0;
-        },
-        {
-          opts: [
-            [0, 'Δεν έχει κληρωθεί'],
-            [1, '1ος'],
-            [2, '2ος'],
-          ],
-        },
-      ),
+      field('Ημιτελικός', 'select', a.semi, (v) => setSemi(a, +v), {
+        opts: [
+          [0, 'Δεν έχει κληρωθεί'],
+          [1, '1ος'],
+          [2, '2ος'],
+        ],
+      }),
+      ...(a.semi ? [field('Θέση στον ημιτελικό', 'select', placeOf(a), (v) => setPlace(a, +v), { opts: placeOpts(a) })] : []),
     );
     w.append(p, g);
     W.append(w);
@@ -653,12 +748,19 @@ function paint() {
       fl.append(b);
     });
     W.append(fl);
-    F.append(
-      field(sel.t === 'reveal' ? 'Τι γράφει πριν εμφανιστεί το όνομα' : 'Κείμενο στην οθόνη', 'textarea', textOf(sel), (v) => {
-        if (v === defText(sel)) delete D.txt[keyOf(sel)];
-        else D.txt[keyOf(sel)] = v;
-      }),
-    );
+    if (sel.t === 'quote') {
+      const f = field('Τι είπε στη συνέντευξη', 'textarea', a.quote || '', (v) => {
+        a.quote = v;
+      });
+      f.lastChild.maxLength = 180;
+      F.append(f, note('Βγαίνει μόνη της μέσα σε εισαγωγικά. Έως 180 χαρακτήρες, όσο πιο σύντομη τόσο καλύτερα.'));
+    } else
+      F.append(
+        field(sel.t === 'reveal' ? 'Τι γράφει πριν εμφανιστεί το όνομα' : 'Κείμενο στην οθόνη', 'textarea', textOf(sel), (v) => {
+          if (v === defText(sel)) delete D.txt[keyOf(sel)];
+          else D.txt[keyOf(sel)] = v;
+        }),
+      );
     if (sel.t === 'vote') F.append(sec());
     const r = document.createElement('div');
     const x = document.createElement('button');
@@ -668,6 +770,7 @@ function paint() {
       if (x.dataset.s) {
         delete D.photos[a.photo];
         D.arts.splice(D.arts.indexOf(a), 1);
+        if (D.rem[a.rid || a.id]) D.dec[a.rid || a.id] = { no: 1 };
         sel = { t: 'wait', a: D.arts[0] && D.arts[0].id };
         save();
         paint();
@@ -696,7 +799,34 @@ function paint() {
       r.append(y);
     }
     F.append(r);
-  } else if (sel.t === 'board')
+  } else if (sel.t === 'auto')
+    F.append(
+      field(
+        'Χρόνος για τον καθένα',
+        'select',
+        D.auto.sec,
+        (v) => {
+          D.auto.sec = +v;
+        },
+        {
+          opts: [
+            [15, '15 δευτερόλεπτα'],
+            [20, '20 δευτερόλεπτα'],
+            [30, '30 δευτερόλεπτα'],
+            [45, '45 δευτερόλεπτα'],
+            [60, '1 λεπτό'],
+          ],
+        },
+      ),
+      note(
+        `Για τις διαφημίσεις. Περνάνε ένας ένας όσοι έχουν ανακοινωθεί (${outList().length} μέχρι τώρα) και ξαναρχίζει από την αρχή. Σταματάει με το κουμπί ή μόλις βγάλεις άλλη σκηνή. Άφησε ανοιχτή αυτή τη σελίδα.`,
+      ),
+    );
+  else if (sel.t === 'top5')
+    F.append(
+      note('Για το τέλος. Ο κάθε θεατής βλέπει το δικό του Top 5 από τις ψήφους που έδωσε, το αλλάζει αν θέλει και παίρνει έτοιμο story.'),
+    );
+  else if (sel.t === 'board')
     F.append(
       field('Τίτλος', 'input', textOf(sel), (v) => {
         D.txt.board = v;
@@ -733,13 +863,62 @@ function paint() {
       }),
     );
     F.append(sec(), r);
-  } else if (sel.t === 'semis')
+  } else if (sel.t === 'welcome') {
     F.append(
-      note(
-        'Σε κάθε καλλιτέχνη διάλεξε ημιτελικό, με τη σειρά που βγαίνουν στην κλήρωση. Αν η σκηνή είναι ήδη στον αέρα, το όνομα εμφανίζεται μόνο του στη στήλη του.',
+      field('Καλωσόρισμα', 'textarea', D.welcome.text, (v) => {
+        D.welcome.text = v;
+      }),
+      field('Μικρότερο κείμενο από κάτω', 'input', D.welcome.sub, (v) => {
+        D.welcome.sub = v;
+      }),
+      field(
+        'Αντίστροφη μέτρηση μέχρι (προαιρετικά)',
+        'input',
+        D.welcome.until,
+        (v) => {
+          D.welcome.until = v;
+        },
+        { type: 'datetime-local' },
       ),
     );
-  else if (sel.t === 'news') {
+  } else if (sel.t === 'semis') {
+    F.append(note('Πάτα ημιτελικό μόλις βγει και διάλεξε θέση όταν ανακοινωθεί. Αν η σκηνή είναι στον αέρα, όλα γίνονται μόνα τους μπροστά στο κοινό.'));
+    const box = document.createElement('div');
+    box.className = 'drawl';
+    for (const a of D.arts.filter((x) => x.name.trim())) {
+      const r = document.createElement('div'),
+        n = document.createElement('span'),
+        s = document.createElement('select');
+      r.className = 'drawr';
+      n.textContent = a.name.trim();
+      r.append(n);
+      for (const k of [1, 2]) {
+        const b = document.createElement('button');
+        b.className = 'b s';
+        b.textContent = k + 'ος';
+        b.setAttribute('aria-pressed', String(a.semi === k));
+        b.setAttribute('aria-label', `${a.name.trim()}, ${k}ος ημιτελικός`);
+        b.onclick = () => setSemi(a, a.semi === k ? 0 : k);
+        r.append(b);
+      }
+      for (const [v, t] of placeOpts(a)) s.add(new Option(t, v));
+      s.value = placeOf(a);
+      s.disabled = !a.semi;
+      s.setAttribute('aria-label', 'Θέση: ' + a.name.trim());
+      s.onchange = () => setPlace(a, +s.value);
+      r.append(s);
+      box.append(r);
+    }
+    const dt = document.createElement('div');
+    dt.className = 'g2';
+    for (const k of ['d1', 'd2'])
+      dt.append(
+        field(`Ημερομηνία ${k[1]}ου`, 'input', D.semi[k], (v) => {
+          D.semi[k] = v;
+        }),
+      );
+    F.append(box, dt);
+  } else if (sel.t === 'news') {
     const r = document.createElement('div');
     r.style.cssText = 'display:flex;gap:8px';
     const i = document.createElement('input');
@@ -804,6 +983,7 @@ function paint() {
   btns();
   votes();
   preview();
+  inbox();
 }
 const note = (t) => {
     const p = document.createElement('p');
@@ -839,6 +1019,11 @@ const note = (t) => {
       },
     );
 function btns() {
+  if (sel.t === 'auto') {
+    $('take').textContent = live && live.auto ? 'Σταμάτα το' : 'Ξεκίνα το';
+    $('take2').hidden = true;
+    return;
+  }
   const on = live && live.key === keyOf(sel),
     q = on && live.sc.q && live.sc.type !== 'result';
   $('take').textContent = on && !['social', 'news'].includes(sel.t) ? 'Ενημέρωση στον αέρα' : 'Βγάλε το στον αέρα';
@@ -852,7 +1037,7 @@ function btns() {
   }
   if (live && live.sc.type === 'semis') {
     const s = scene({ t: 'semis' });
-    if (JSON.stringify([s.s1, s.s2]) !== JSON.stringify([live.sc.s1, live.sc.s2])) goLive({ t: 'semis' });
+    if (JSON.stringify([s.s1, s.s2]) !== JSON.stringify([live.sc.s1, live.sc.s2])) goLive({ t: 'semis' }, null, true);
   }
 }
 function votes() {
@@ -868,6 +1053,82 @@ function votes() {
         (s.type === 'vote' ? `<br>${s.on ? 'Η ψηφοφορία είναι ανοιχτή.' : 'Η ψηφοφορία έκλεισε.'}` : '');
 }
 /* photos: background off when possible, small enough to travel fast */
+function pack(o, cut) {
+  if (cut) o = trim(o);
+  let z = Math.min(1, 1000 / Math.max(o.width, o.height)),
+    b = '';
+  for (let q = 0.86; q > 0.4; q -= 0.1) {
+    const t = document.createElement('canvas');
+    t.width = Math.round(o.width * z);
+    t.height = Math.round(o.height * z);
+    const y = t.getContext('2d');
+    y.imageSmoothingQuality = 'high';
+    y.drawImage(o, 0, 0, t.width, t.height);
+    b = t.toDataURL('image/webp', q);
+    if (!b.startsWith('data:image/webp')) b = t.toDataURL(cut ? 'image/png' : 'image/jpeg', q);
+    if (b.length < 190000) break;
+    z *= 0.88;
+  }
+  return b;
+}
+function putPhoto(a, b, cut) {
+  const was = a.photo;
+  a.photo = uid();
+  if (was) delete D.photos[was];
+  a.cut = cut;
+  D.photos[a.photo] = b;
+}
+/* the photo of somebody who is already on the air goes out the moment it arrives */
+function lateph(a) {
+  if (live && live.s.a === a.id && live.sc.type === 'reveal' && live.sc.photo !== a.photo) {
+    const s = scene(live.s);
+    live.sc.photo = s.photo;
+    live.sc.cut = s.cut;
+    for (const m of photoMsg(s.photo)) both(m);
+    pushState(true);
+    save();
+  }
+}
+function teamUi() {
+  const b = $('team'),
+    t = $('teamT');
+  b.textContent = Team.on ? 'Αποσύνδεση' : 'Σύνδεση με τα social';
+  t.textContent = !Team.on
+    ? 'Ονόματα, τραγούδια, ημιτελικοί και φωτογραφίες έρχονται από την πλατφόρμα των social και περιμένουν να τα περάσεις εσύ.'
+    : Team.lost
+      ? 'Χάθηκε η σύνδεση με την πλατφόρμα, ξαναπροσπαθεί. Συνεχίζεις κανονικά με όσα έχουν έρθει.'
+      : `Συνδεδεμένο με τα social${Team.waiting ? `, έρχονται ακόμα ${Team.waiting} φωτογραφίες` : ''}. Ό,τι αλλάζεις εδώ μένει μόνο εδώ.`;
+}
+$('team').onclick = () => {
+  if (Team.on) {
+    Team.out();
+    return;
+  }
+  $('teamMsg').textContent = '';
+  $('teamDlg').showModal();
+  $('teamCode').focus();
+};
+$('teamForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const b = $('teamGo');
+  b.disabled = true;
+  $('teamMsg').textContent = '';
+  let w = '';
+  try {
+    w = await Team.login($('teamCode').value);
+  } catch (x) {
+    w = 'Η πλατφόρμα δεν απαντάει. Δοκίμασε ξανά.';
+  }
+  b.disabled = false;
+  $('teamMsg').textContent = w;
+  if (!w) {
+    $('teamCode').value = '';
+    $('teamDlg').close();
+  }
+};
+$('inb').onclick = () => $('inbox').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+$('teamX').onclick = () => $('teamDlg').close();
+every(6000, () => Team.sync());
 async function addPhoto(a, file) {
   if (!file || !file.type.startsWith('image/')) return;
   const im = await createImageBitmap(file).catch(() => null);
@@ -901,26 +1162,8 @@ async function addPhoto(a, file) {
       say('Το φόντο δεν αφαιρέθηκε, οπότε η φωτογραφία θα μπει μέσα σε καρδιά.');
     }
   }
-  if (cut) o = trim(o);
-  let z = Math.min(1, 1000 / Math.max(o.width, o.height)),
-    b = '';
-  for (let q = 0.86; q > 0.4; q -= 0.1) {
-    const t = document.createElement('canvas');
-    t.width = Math.round(o.width * z);
-    t.height = Math.round(o.height * z);
-    const y = t.getContext('2d');
-    y.imageSmoothingQuality = 'high';
-    y.drawImage(o, 0, 0, t.width, t.height);
-    b = t.toDataURL('image/webp', q);
-    if (!b.startsWith('data:image/webp')) b = t.toDataURL(cut ? 'image/png' : 'image/jpeg', q);
-    if (b.length < 190000) break;
-    z *= 0.88;
-  }
   if (!art(a.id)) return;
-  if (a.photo) delete D.photos[a.photo];
-  a.photo = uid();
-  a.cut = cut;
-  D.photos[a.photo] = b;
+  putPhoto(a, pack(o, cut), cut);
   save();
   paint();
 }
@@ -985,7 +1228,7 @@ async function loadNews() {
     say('Τα άρθρα δεν φόρτωσαν από το eurovisionfun.com. Δοκίμασε ξανά σε λίγο.');
   }
 }
-$('take').onclick = () => goLive();
+$('take').onclick = () => takeIt();
 $('add').onclick = () => {
   const a = { id: uid(), name: '', song: '', photo: '', cut: false, semi: 0 };
   D.arts.push(a);
@@ -1048,7 +1291,7 @@ addEventListener('keydown', (e) => {
   if (FLOW[+e.key - 1] && art(sel.a)) {
     sel = { t: FLOW[+e.key - 1][0], a: sel.a };
     paint();
-  } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') goLive();
+  } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') takeIt();
 });
 if (D.live && (D.live.key.indexOf(':') < 0 || art(D.live.s.a))) {
   live = D.live;
@@ -1089,6 +1332,12 @@ async function enter(k) {
 }
 let opened = false;
 async function admit() {
+  if (Net.OFF) {
+    $('lock').hidden = false;
+    for (const id of ['code', 'lockGo']) $(id).hidden = true;
+    $('lockMsg').textContent = 'Το control δεν ανοίγει από εδώ.';
+    return;
+  }
   if (!Net.CF) {
     boot();
     return;
@@ -1121,10 +1370,11 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=8585dbec&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=8585dbec&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=020a7870&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=020a7870&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
-  photosLoad();
+  teamUi();
+  photosLoad().then(() => Team.sync());
   Net.open(
     hear,
     (ok) => {

@@ -136,9 +136,16 @@ async function same(a, b) {
   const [x, y] = await Promise.all([h(a), h(b)]);
   return crypto.subtle.timingSafeEqual(x, y);
 }
+/* wrong codes from the same address: after 20 it stops answering for ten minutes */
+const wrong = new Map();
 async function control(req, env, url) {
+  const ip = req.headers.get('cf-connecting-ip') || '',
+    bad = wrong.get(ip);
+  if (bad && bad.n >= 20 && Date.now() - bad.t < 600000) return json({ err: 'wait' }, 429, { 'retry-after': '600' });
   if (!env.CONTROL_KEY || env.CONTROL_KEY.length < 10) return json({ err: 'nokey' }, 503);
   if (!(await same((req.headers.get('authorization') || '').replace(/^Bearer /, ''), env.CONTROL_KEY))) {
+    if (wrong.size > 5000) wrong.clear();
+    wrong.set(ip, { n: (bad && Date.now() - bad.t < 600000 ? bad.n : 0) + 1, t: Date.now() });
     await scheduler.wait(700);
     return json({ err: 'key' }, 401);
   }
