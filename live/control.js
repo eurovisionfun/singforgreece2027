@@ -621,7 +621,7 @@ function soft() {
   btns();
   votes();
 }
-/* the breaks: everybody announced so far, one after the other, round and round until it is stopped */
+/* the breaks: everybody announced so far, one after the other, and at the end the ranking */
 function autoGo(id) {
   const L = outList();
   if (!L.length) return;
@@ -635,7 +635,13 @@ function autoGo(id) {
 function autoNext() {
   const L = outList(),
     i = L.findIndex((a) => a.id === live.s.a);
-  autoGo(L[(i + 1) % L.length] && L[(i + 1) % L.length].id);
+  if (i >= 0 && L[i + 1]) return autoGo(L[i + 1].id);
+  /* after the last one: the ranking */
+  if (!ready({ t: 'board' })) return goLive({ t: 'board', a: sel.a }, null, true);
+  delete live.auto;
+  delete live.next;
+  save();
+  soft();
 }
 function autoStop() {
   if (!live) return;
@@ -1703,8 +1709,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=3d6c99dc&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=3d6c99dc&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=9ff11d01&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=9ff11d01&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());
