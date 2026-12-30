@@ -312,20 +312,27 @@ const placeOpts = (a) => {
   return [[0, 'Θέση'], ...Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)])];
 };
 /* everybody announced so far, in the order of the evening */
+/* the order of the evening: the number of an artist is his turn in it, never his place in the list on the left */
+const said = () => D.out.filter((i) => art(i)),
+  turnOf = (id) => {
+    const L = said(),
+      i = L.indexOf(id);
+    return i < 0 ? L.length + 1 : i + 1;
+  };
 const outList = () => D.arts.filter((a) => D.out.includes(a.id) && a.name.trim());
 const textOf = (s) => D.txt[keyOf(s)] ?? defText(s);
 function scene(s) {
   const a = art(s.a),
     ph = a && a.photo ? { photo: a.photo, cut: a.cut } : {},
-    id = a ? { n: D.arts.indexOf(a) + 1, name: a.name.trim(), song: a.song.trim() } : {},
+    id = a ? { n: turnOf(a.id), name: a.name.trim(), song: a.song.trim() } : {},
     x = textOf(s);
   switch (s.t) {
     case 'wait':
-      return { type: 'wait', n: D.arts.indexOf(a) + 1, of: D.total, text: x };
+      return { type: 'wait', n: turnOf(s.a), of: D.total, text: x };
     case 'reveal':
       return {
         type: 'reveal',
-        n: D.arts.indexOf(a) + 1,
+        n: turnOf(s.a),
         name: a.name.trim() || 'Όνομα',
         song: a.song.trim(),
         pre: x,
@@ -521,7 +528,11 @@ const stateMsg = () => {
     agg: q ? { [q]: agg(q, most(live.sc)) } : {},
   };
 };
-const prog = () => ({ n: D.out.filter((i) => art(i)).length, of: D.total });
+/* while we wait for somebody, he and those after him have not been announced yet */
+const prog = (s = live && live.s) => {
+  const n = said().length;
+  return { n: s && s.t === 'wait' ? turnOf(s.a) - 1 : s && s.t === 'reveal' ? Math.max(n, turnOf(s.a)) : n, of: D.total };
+};
 let lastState = 0;
 function pushState(now) {
   const t = Date.now();
@@ -535,6 +546,8 @@ function goLive(s = sel, auto = null, quiet = false) {
     say(w);
     return;
   }
+  /* waited for and announced again: the evening goes on from here, what came after it was a rehearsal */
+  if (s.t === 'reveal' && live && live.s.t === 'wait' && live.s.a === s.a && D.out.includes(s.a)) D.out = said().slice(0, turnOf(s.a));
   const same = !auto && live && live.key === keyOf(s) && s.t !== 'social' && s.t !== 'news',
     sc = scene(s);
   sc.k = same ? live.sc.k : 'k' + Date.now().toString(36) + ++take;
@@ -786,7 +799,7 @@ function preview() {
     const s = scene(sel),
       q = s.q;
     if (s.type === 'vote' || s.type === 'poll') s.on = true;
-    const j = JSON.stringify(s);
+    const j = JSON.stringify([s, prog(sel)]);
     if (j === pk) return;
     pk = j;
     s.k = 'p';
@@ -794,7 +807,7 @@ function preview() {
     toFrame('pre', {
       t: 'state',
       now: Date.now(),
-      pg: prog(),
+      pg: prog(sel),
       sc: s,
       agg: q ? { [q]: agg(q, most(s)) } : {},
     });
@@ -1554,7 +1567,7 @@ $('reset').onclick = (e) => {
     save();
     dirty = true;
     paint();
-    if (live && live.sc.q && !ready(live.s)) goLive(live.s);
+    if (live && (live.sc.q || live.s.t === 'wait') && live.s.t !== 'quiz' && !ready(live.s)) goLive(live.s);
     say('Μηδενίστηκαν οι ψήφοι και η πρόοδος της βραδιάς.');
   } else {
     b.dataset.s = 1;
@@ -1675,8 +1688,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=0b7f7f30&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=0b7f7f30&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=6a8420b0&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=6a8420b0&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());
