@@ -96,6 +96,78 @@ const Cut = (() => {
     for (let i = 0; i < N; i++) if (lab[i] && area[lab[i]] < lim) out[i] = 255;
     return out;
   }
+  /* clothes in the colour of the background come out of the model half transparent: everything well inside the person
+     becomes solid, only the outline stays soft. Gaps between arms and body stay open. */
+  function solid(m, w, h, T = 14) {
+    const N = w * h,
+      seen = new Uint8Array(N),
+      stack = new Int32Array(N),
+      gap = new Uint8Array(N);
+    for (let s = 0; s < N; s++) {
+      if (seen[s] || m[s] > T) continue;
+      let sp = 0,
+        n = 0,
+        rim = false;
+      const part = [];
+      stack[sp++] = s;
+      seen[s] = 1;
+      while (sp) {
+        const i = stack[--sp],
+          x = i % w;
+        part.push(i);
+        n++;
+        if (!x || x === w - 1 || i < w || i >= N - w) rim = true;
+        for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+          if (j >= 0 && j < N && !seen[j] && m[j] <= T) {
+            seen[j] = 1;
+            stack[sp++] = j;
+          }
+      }
+      if (rim || n > N * 0.0004) for (const i of part) gap[i] = 1;
+    }
+    /* the faint fringe that touches a real gap belongs to the outline, a faint patch inside the clothes does not */
+    const R = Math.max(3, Math.max(w, h) / 114);
+    let edge = [];
+    for (let i = 0; i < N; i++) if (gap[i]) edge.push(i);
+    for (let k = 0; k < R * 1.5 && edge.length; k++) {
+      const next = [];
+      for (const i of edge) {
+        const x = i % w;
+        for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+          if (j >= 0 && j < N && !gap[j] && m[j] <= 90) {
+            gap[j] = 1;
+            next.push(j);
+          }
+      }
+      edge = next;
+    }
+    const d = new Float32Array(N).fill(1e6);
+    for (let i = 0; i < N; i++) if (gap[i]) d[i] = 0;
+    const lo = (i, j, c) => {
+      if (d[j] + c < d[i]) d[i] = d[j] + c;
+    };
+    for (let i = 0; i < N; i++) {
+      const x = i % w;
+      if (x) lo(i, i - 1, 1);
+      if (i >= w) {
+        lo(i, i - w, 1);
+        if (x) lo(i, i - w - 1, 1.41);
+        if (x < w - 1) lo(i, i - w + 1, 1.41);
+      }
+    }
+    for (let i = N - 1; i >= 0; i--) {
+      const x = i % w;
+      if (x < w - 1) lo(i, i + 1, 1);
+      if (i < N - w) {
+        lo(i, i + w, 1);
+        if (x) lo(i, i + w - 1, 1.41);
+        if (x < w - 1) lo(i, i + w + 1, 1.41);
+      }
+    }
+    const out = new Uint8Array(N);
+    for (let i = 0; i < N; i++) out[i] = gap[i] ? m[i] : Math.max(m[i], Math.min(255, Math.max(0, ((d[i] - R * 0.6) / R) * 255)));
+    return out;
+  }
   /* the soft edge takes its colour from the person inside it, so no rim of the old background shows on the blue */
   function cleanEdge(px, w, h) {
     const r = Math.max(3, Math.round(Math.max(w, h) / 160)),
@@ -212,7 +284,7 @@ const Cut = (() => {
       f[i + N] = (d[i * 4 + 1] - 128) / 256;
       f[i + 2 * N] = (d[i * 4 + 2] - 128) / 256;
     }
-    const m = cleanMask((await ask(W, { x: f }, [f.buffer], 180000)).m),
+    const m = solid(cleanMask((await ask(W, { x: f }, [f.buffer], 180000)).m), n, n, 40),
       mc = mk(n, n),
       mx = mc.getContext('2d'),
       id = mx.createImageData(n, n);
@@ -238,7 +310,21 @@ const Cut = (() => {
     y.putImageData(all, 0, 0);
     return o;
   }
+  /* a picture that is already cut: same treatment, on its own transparency */
+  function mend(c) {
+    const x = c.getContext('2d', { willReadFrequently: true }),
+      d = x.getImageData(0, 0, c.width, c.height),
+      m = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < m.length; i++) m[i] = d.data[i * 4 + 3];
+    const s = solid(m, c.width, c.height);
+    for (let i = 0; i < m.length; i++) d.data[i * 4 + 3] = s[i];
+    x.putImageData(d, 0, 0);
+    return c;
+  }
   return {
+    solid,
+    mend,
+    edge: cleanEdge,
     run: (i, s) => {
       const r = q.then(() => run(i, s));
       q = r.catch(() => {});

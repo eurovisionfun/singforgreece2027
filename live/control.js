@@ -126,6 +126,7 @@ async function photosLoad() {
     console.warn('photos', e);
     phDb = null;
   }
+  await mendOld();
   phReady = true;
   save();
   paint();
@@ -136,6 +137,32 @@ async function photosLoad() {
     localStorage.setItem(KEY + '-safe', JSON.stringify({ ...D, photos: undefined }));
     navigator.storage && navigator.storage.persist && navigator.storage.persist();
   } catch (e) {}
+}
+/* photos cut before the clothes were kept solid get the same treatment once */
+async function mendOld() {
+  if (D.sol) return;
+  const L = [...D.arts, ...Object.values(D.rem)].filter((a) => a.photo && a.cut && D.photos[a.photo]),
+    done = {};
+  for (const a of L) {
+    const old = a.photo;
+    try {
+      if (!done[old]) {
+        const im = await createImageBitmap(await (await fetch(D.photos[old])).blob()),
+          c = document.createElement('canvas');
+        c.width = im.width;
+        c.height = im.height;
+        c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
+        done[old] = uid();
+        D.photos[done[old]] = pack(Cut.mend(c), true);
+      }
+      a.photo = done[old];
+      if (live && live.sc.photo === old) live.sc.photo = a.photo;
+    } catch (e) {
+      console.warn('mend', e);
+    }
+  }
+  for (const o in done) delete D.photos[o];
+  D.sol = 1;
 }
 let sel = { t: 'wait', a: D.arts[0] && D.arts[0].id },
   live = null,
@@ -1370,8 +1397,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=020a7870&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=020a7870&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=1d0aa07d&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=1d0aa07d&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());

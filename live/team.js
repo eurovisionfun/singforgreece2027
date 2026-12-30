@@ -128,7 +128,11 @@ const Team = (() => {
           const g = x.getImageData(0, 0, c.width, c.height).data;
           x.drawImage(im, 0, 0);
           const d = x.getImageData(0, 0, c.width, c.height);
-          for (let i = 0; i < g.length; i += 4) d.data[i + 3] = Math.max(0, Math.min(255, (g[i] - 6) * 1.05));
+          const m0 = new Uint8Array(c.width * c.height);
+          for (let i = 0; i < m0.length; i++) m0[i] = Math.max(0, Math.min(255, (g[i * 4] - 6) * 1.05));
+          const m1 = Cut.solid(m0, c.width, c.height);
+          for (let i = 0; i < m1.length; i++) d.data[i * 4 + 3] = m1[i];
+          Cut.edge(d.data, c.width, c.height);
           x.putImageData(d, 0, 0);
           cut = true;
         } else {
