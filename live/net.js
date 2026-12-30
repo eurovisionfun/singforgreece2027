@@ -98,6 +98,22 @@ const Net = (() => {
         pics[i] = 0;
       }
     }
+    /* a snippet is asked for once and stays in the memory of the phone while it is needed */
+    async function film(i) {
+      if (pics[i]) return;
+      pics[i] = 1;
+      const c = new AbortController(),
+        t = setTimeout(() => c.abort(), 45000);
+      try {
+        const r = await fetch('/api/m/' + i, { credentials: 'omit', signal: c.signal });
+        if (!r.ok) throw new Error(r.status);
+        hear({ t: 'clip', id: i, b: await r.blob() });
+      } catch (e) {
+      } finally {
+        clearTimeout(t);
+        setTimeout(() => (pics[i] = 0), 2500);
+      }
+    }
     let id = '';
     send = (m) => {
       if (m.d) id = m.d;
@@ -108,7 +124,7 @@ const Net = (() => {
       if (m.t === 'love') {
         own += m.n;
         call('/api/v', { method: 'POST', body: JSON.stringify({ l: m.n }) }).catch(() => {});
-      } else if (m.t === 'need') pic(m.id);
+      } else if (m.t === 'need') m.c ? film(m.id) : pic(m.id);
     };
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) poll();
@@ -204,7 +220,27 @@ const Net = (() => {
     };
   }
   let key = '';
+  /* a snippet goes up in pieces */
+  async function clip(id, b) {
+    const z = 800000,
+      n = Math.ceil(b.size / z);
+    try {
+      for (let i = 0; i < n; i++) {
+        const r = await fetch(`/api/c/m/${id}/${i}/${n}`, {
+          method: 'PUT',
+          credentials: 'omit',
+          headers: { authorization: 'Bearer ' + key, 'content-type': 'video/mp4' },
+          body: b.slice(i * z, (i + 1) * z),
+        });
+        if (!r.ok) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
   return {
+    clip,
     CF,
     OFF,
     cid: Math.random().toString(36).slice(2, 12),

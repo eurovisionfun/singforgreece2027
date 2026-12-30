@@ -36,11 +36,16 @@ const Team = (() => {
     }
   }
   async function login(code) {
-    if (!S.client) S.client = 'live-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    if (!S.client)
+      S.client = 'live-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
     const s = await rpc('evf_status');
     if (!s || !s.ready) return 'Η πλατφόρμα δεν έχει ακόμα κωδικό ομάδας.';
     const r = await rpc('evf_login', { p_code: code, p_name: 'Control του LIVE', p_client: S.client, p_channel: null });
-    if (r.error) return { code: 'Ο κωδικός δεν είναι σωστός.', wait: 'Έγιναν πολλές προσπάθειες. Δοκίμασε ξανά σε δέκα λεπτά.' }[r.error] || 'Δεν έγινε η σύνδεση.';
+    if (r.error)
+      return (
+        { code: 'Ο κωδικός δεν είναι σωστός.', wait: 'Έγιναν πολλές προσπάθειες. Δοκίμασε ξανά σε δέκα λεπτά.' }[r.error] ||
+        'Δεν έγινε η σύνδεση.'
+      );
     S.token = r.token;
     rev = 0;
     fails = 0;
@@ -53,6 +58,11 @@ const Team = (() => {
     mem();
     teamUi();
   }
+  /* the 16:9 one when there is, otherwise the picture inside the vertical one */
+  const clipOf_ = (c) => {
+    const o = c && (c.x && c.x.path ? c.x : c.path ? c : null);
+    return o ? { cl: String(o.path), cq: o === c ? 'v' : 'x', cd: +o.dur || 0 } : { cl: '', cq: '', cd: 0 };
+  };
   /* D.rem: what the team has now. D.dec: what the operator already decided about it. */
   function merge(rows) {
     let ch = false;
@@ -66,7 +76,15 @@ const Team = (() => {
         }
         continue;
       }
-      const n = { name: String(r.name || '').trim(), song: String(r.song || '').trim(), semi: r.semi | 0, so: r.so | 0, ord: +r.ord || 0, ph: r.photo_rev || 0 };
+      const n = {
+        name: String(r.name || '').trim(),
+        song: String(r.song || '').trim(),
+        semi: r.semi | 0,
+        so: r.so | 0,
+        ord: +r.ord || 0,
+        ph: r.photo_rev || 0,
+        ...clipOf_(r.clip),
+      };
       if (!old || Object.keys(n).some((k) => old[k] !== n[k])) ch = true;
       D.rem[r.id] = { ...old, ...n };
     }
@@ -91,6 +109,7 @@ const Team = (() => {
       fails = 0;
       last = Date.now();
       if (merge(r.artists || [])) save();
+      autoIn();
       inbox();
       photosIn();
     } catch (e) {
@@ -150,6 +169,7 @@ const Team = (() => {
         now.pr = want;
         D.photos[now.photo] = pack(out, cut);
         save();
+        autoIn();
         inbox();
         teamUi();
       }
@@ -160,6 +180,7 @@ const Team = (() => {
     }
   }
   return {
+    clipUrl: (p) => `${URL_}/storage/v1/object/public/evf-clips/${p.split('/').map(encodeURIComponent).join('/')}`,
     login,
     sync,
     out,
@@ -173,7 +194,8 @@ const Team = (() => {
       return last;
     },
     get waiting() {
-      return Object.entries(D.rem).filter(([id, r]) => r.ph && r.pr !== r.ph && (D.dec[id] || {}).ph !== r.ph && !(D.dec[id] || {}).no).length;
+      return Object.entries(D.rem).filter(([id, r]) => r.ph && r.pr !== r.ph && (D.dec[id] || {}).ph !== r.ph && !(D.dec[id] || {}).no)
+        .length;
     },
   };
 })();
@@ -207,7 +229,8 @@ function waiting() {
       continue;
     }
     for (const k of ['name', 'song']) if (r[k] && r[k] !== a[k].trim() && r[k] !== d[k]) L.push({ id, k, r, a });
-    if (r.semi && drawKey(r) !== drawKey(a) && drawKey(r) !== d.draw && !(r.semi === a.semi && !placeOf(r))) L.push({ id, k: 'draw', r, a });
+    if (r.semi && drawKey(r) !== drawKey(a) && drawKey(r) !== d.draw && !(r.semi === a.semi && !placeOf(r)))
+      L.push({ id, k: 'draw', r, a });
     if (hasPic(r) && d.ph !== r.ph && a.photo !== r.photo) L.push({ id, k: 'ph', r, a });
   }
   return L;
@@ -218,7 +241,10 @@ function decide(x) {
   if (all || x.k === 'name') d.name = x.r.name;
   if (all || x.k === 'song') d.song = x.r.song;
   if (all || x.k === 'draw') d.draw = drawKey(x.r);
-  if (x.k === 'ph' || (all && hasPic(x.r))) d.ph = x.r.ph;
+  if (x.k === 'ph' || (all && hasPic(x.r))) {
+    d.ph = x.r.ph;
+    d.pp = x.r.photo;
+  }
   delete drafts[x.id + 'name'];
   delete drafts[x.id + 'song'];
 }
@@ -270,6 +296,61 @@ function takeIn(x) {
   paint();
   if (x.k === 'ph') lateph(a);
 }
+/* whatever the team writes goes straight into the list and the order, never on the air: that is always our own press.
+   What the operator has corrected here, and what the audience is looking at right now, still waits for him in the inbox. */
+const seenNow = (a) => !!live && !!a && (live.s.a === a.id || ['board', 'moods', 'semis', 'top5'].includes(live.s.t));
+function canIn(x) {
+  if (x.k === 'new') return !(x.r.semi && live && live.s.t === 'semis');
+  const a = x.a,
+    d = D.dec[x.id] || {};
+  if (seenNow(a)) return false;
+  if (x.k === 'name' || x.k === 'song') return !a[x.k].trim() || a[x.k].trim() === d[x.k];
+  if (x.k === 'ph') return !a.photo || a.photo === d.pp;
+  const p = placeOf(x.r);
+  if (p && D.arts.some((y) => y !== a && y.semi === x.r.semi && placeOf(y) === p)) return false;
+  return !a.semi || drawKey(a) === d.draw;
+}
+function autoIn() {
+  if (D.tin === false || reh) return;
+  let n = 0;
+  hush = true;
+  try {
+    for (let i = 0, L; i < 60 && (L = waiting().filter(canIn)).length; i++) {
+      for (const x of L) takeIn(x);
+      n += L.length;
+    }
+    if (byTeam()) n++;
+  } finally {
+    hush = false;
+  }
+  if (!n) return;
+  save();
+  if (D.nx) {
+    /* the next one may be somebody else now */
+    const s = sceneAt(D.nx);
+    if (s && FNAME[s.t] && FNAME[sel.t] && !D.out.includes(sel.a) && s.t === sel.t) pick(s);
+  }
+  const f = document.activeElement;
+  if (f && /INPUT|TEXTAREA|SELECT/.test(f.tagName) && ($('who').contains(f) || $('form').contains(f))) soft();
+  else paint();
+  pk = '';
+  preview();
+}
+/* those not announced yet stand in the order of the platform; if somebody else comes first, the operator picks him
+   and that stays, until the team changes the order again */
+function byTeam() {
+  const key = Object.entries(D.rem)
+    .sort((p, q) => p[1].ord - q[1].ord)
+    .map((e) => e[0])
+    .join();
+  if (D.ordK === key) return false;
+  D.ordK = key;
+  const L = rest().filter((a) => D.rem[a.rid || a.id]),
+    S = [...L].sort((p, q) => D.rem[p.rid || p.id].ord - D.rem[q.rid || q.id].ord),
+    at = L.map((a) => D.arts.indexOf(a));
+  at.forEach((i, k) => (D.arts[i] = S[k]));
+  return true;
+}
 function leaveOut(x) {
   decide(x);
   if (x.k === 'new') D.dec[x.id].no = 1;
@@ -280,8 +361,14 @@ function inbox(force) {
     L = waiting(),
     no = Object.keys(D.rem).filter((id) => (D.dec[id] || {}).no && !mine(id) && D.rem[id].name),
     air = (x) =>
-      live && ((live.sc.type === 'semis' && (x.k === 'draw' || (x.k === 'new' && x.r.semi))) || (x.k === 'ph' && live.sc.type === 'reveal' && live.s.a === x.a.id)),
-    sig = JSON.stringify([L.map((x) => [x.id, x.k, x.r, x.a && [x.a.name, x.a.song, x.a.semi, x.a.so], !!hasPic(x.r), !!air(x)]), no, Team.on]);
+      live &&
+      ((live.sc.type === 'semis' && (x.k === 'draw' || (x.k === 'new' && x.r.semi))) ||
+        (x.k === 'ph' && live.sc.type === 'reveal' && live.s.a === x.a.id)),
+    sig = JSON.stringify([
+      L.map((x) => [x.id, x.k, x.r, x.a && [x.a.name, x.a.song, x.a.semi, x.a.so], !!hasPic(x.r), !!air(x)]),
+      no,
+      Team.on,
+    ]);
   $('inb').hidden = !L.length;
   $('inb').textContent = L.length === 1 ? '1 νέο από τα social' : L.length + ' νέα από τα social';
   if (sig === inWas && !force) return;
@@ -292,7 +379,21 @@ function inbox(force) {
   const H = document.createElement('h2');
   H.textContent = 'Από τα social';
   const out = [H];
-  if (!L.length) out.push(note('Ό,τι βάζει η ομάδα περιμένει εδώ. Στη βραδιά μπαίνει μόνο ό,τι περάσεις εσύ.'));
+  out.push(
+    tick_('Ό,τι βάζει η ομάδα μπαίνει μόνο του στη ροή', D.tin !== false, (v) => {
+      D.tin = v;
+      if (v) autoIn();
+      inbox(true);
+    }),
+  );
+  if (!L.length)
+    out.push(
+      note(
+        D.tin === false
+          ? 'Ό,τι βάζει η ομάδα περιμένει εδώ. Στη βραδιά μπαίνει μόνο ό,τι περάσεις εσύ.'
+          : 'Στον αέρα βγαίνει μόνο ό,τι πατήσεις εσύ. Εδώ περιμένουν όσα έχεις διορθώσει ή δείχνεις εκείνη τη στιγμή.',
+      ),
+    );
   if (L.length > 1)
     out.push(
       mini('Πέρνα τα όλα', () => {
@@ -336,7 +437,13 @@ function inbox(force) {
       p.alt = '';
       im.append(p);
     }
-    h.textContent = { new: 'Νέος καλλιτέχνης', name: `Άλλαξαν το όνομα: ${x.a && x.a.name}`, song: `Τραγούδι: ${x.a && x.a.name}`, draw: x.a && x.a.name, ph: `Φωτογραφία: ${x.a && x.a.name}` }[x.k];
+    h.textContent = {
+      new: 'Νέος καλλιτέχνης',
+      name: `Άλλαξαν το όνομα: ${x.a && x.a.name}`,
+      song: `Τραγούδι: ${x.a && x.a.name}`,
+      draw: x.a && x.a.name,
+      ph: `Φωτογραφία: ${x.a && x.a.name}`,
+    }[x.k];
     g.append(h);
     if (x.k === 'new') g.append(inp('name', 'Όνομα'), inp('song', 'Τραγούδι'));
     if (x.k === 'name') g.append(inp('name', 'Όνομα'));

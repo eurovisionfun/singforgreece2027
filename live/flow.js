@@ -47,10 +47,28 @@ function flowInit() {
   D.flow = D.flow || [];
   D.hist = D.hist || [];
   D.fo = { ...FDEF, ...(D.fo || {}) };
-  if (!D.flow.length && !D.fmade) {
-    makeFlow({ ...D.fo, total: D.total || 20 });
-    D.fmade = 1;
-  }
+  /* once: everybody starts again from the order as it was made the first time */
+  if ((!D.flow.length && !D.fmade) || D.fv !== 2) flowDef();
+  D.fmade = 1;
+  D.fv = 2;
+}
+
+/* the order as it was in the beginning; those already announced stay behind us */
+function flowDef() {
+  D.fo = { ...FDEF };
+  D.total = FDEF.total;
+  makeFlow(D.fo);
+  const n = D.out.filter((i) => art(i)).length,
+    x = n && D.flow.find((y) => y.n === n + 1);
+  if (x) D.nx = { id: x.id, k: 0 };
+}
+function flowBack() {
+  flowDef();
+  save();
+  cue(D.nx);
+  paint();
+  say('Η ροή γύρισε όπως ήταν στην αρχή.');
+  scrollCue();
 }
 
 /* ---------- the pointer ---------- */

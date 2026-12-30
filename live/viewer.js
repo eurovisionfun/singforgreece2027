@@ -355,6 +355,11 @@ const card = (s) =>
   s.name
     ? `<div class="who"><div class="pic">${hb(s.photo ? '' : String(s.n || ''))}<div class="man"></div></div><h2 class="up" style="--d:140ms">${esc(s.name)}</h2>${s.song ? `<p class="up" style="--d:220ms">${esc(s.song)}</p>` : ''}</div>`
     : '';
+/* the breaks: the snippet of the team in the place of the photo */
+const SPK =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L13 19V5L7.6 9.5z"/><path class="w" d="M16.2 9a4.2 4.2 0 0 1 0 6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="m16.4 9.6 5 5m0-5-5 5"/></svg>',
+  filmCard = (s) =>
+    `<div class="who"><div class="clip pop" style="--d:120ms">${mini('ld')}<button class="snd" hidden>${SPK}<span></span></button></div><h2 class="up" style="--d:180ms">${esc(s.name)}</h2>${s.song ? `<p class="up" style="--d:250ms">${esc(s.song)}</p>` : ''}</div>`;
 let store = {};
 try {
   store = JSON.parse(localStorage.getItem('evfl') || '{}');
@@ -971,8 +976,8 @@ const S = {
     go: moodsGo,
   }),
   vote: (s) => ({
-    cls: 's-vote',
-    h: `${card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
+    cls: 's-vote' + (s.clip ? ' film' : ''),
+    h: `${s.clip ? filmCard(s) : card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
     go: voteGo,
   }),
   result: (s) => ({
@@ -1609,8 +1614,89 @@ function send(q, v) {
     Net.send({ t: 'vote', q, d: store.d, v });
   }, 3500);
 }
+/* one player for the whole evening: once somebody has asked for the sound, he keeps it for the next ones too */
+const VD = document.createElement('video'),
+  films = {};
+let loud = false;
+VD.muted = VD.loop = VD.playsInline = true;
+VD.setAttribute('playsinline', '');
+VD.setAttribute('muted', '');
+VD.setAttribute('aria-label', 'Απόσπασμα του τραγουδιού');
+function wantFilm(id) {
+  if (id && !films[id]) Net.send({ t: 'need', c: 1, id });
+}
+function filmGo(e, s) {
+  const box = e.querySelector('.clip'),
+    b = box.querySelector('.snd'),
+    t0 = Date.now();
+  const say = () => {
+      b.classList.toggle('on', !VD.muted);
+      b.lastChild.textContent = VD.muted ? 'Άκουσέ το' : 'Χωρίς ήχο';
+    },
+    play = () => {
+      VD.muted = !loud || !!MON;
+      VD.play()
+        .catch(() => {
+          VD.muted = true;
+          return VD.play();
+        })
+        .catch(() => {})
+        .then(say);
+    };
+  const put = () => {
+    if (!films[s.clip] || box.contains(VD)) return;
+    if (VD._id !== s.clip) {
+      VD._id = s.clip;
+      VD.src = films[s.clip];
+    }
+    box.prepend(VD);
+    VD.onplaying = () => box.classList.add('go');
+    play();
+    b.hidden = !!MON;
+    say();
+  };
+  b.onclick = () => {
+    loud = VD.muted;
+    play();
+    if (loud) VD.currentTime = 0;
+  };
+  /* no snippet after a while: the photo takes its place */
+  const plain = () => {
+    if (!e.isConnected || box.classList.contains('go')) return;
+    e.classList.remove('film');
+    const d = document.createElement('div');
+    d.innerHTML = card(s);
+    e.querySelector('.who').replaceWith(d.firstElementChild);
+    man(e, s);
+    if (e._photo) e._photo();
+    e._film = null;
+    VD.pause();
+  };
+  VD.onerror = () => {
+    if (box.contains(VD)) plain();
+  };
+  const tm = setInterval(() => {
+    if (box.classList.contains('go')) return clearInterval(tm);
+    if (Date.now() - t0 > 11000) {
+      clearInterval(tm);
+      plain();
+    } else if (!films[s.clip]) wantFilm(s.clip);
+  }, 3000);
+  e._film = put;
+  e._play = () => box.contains(VD) && VD.paused && play();
+  e._off = () => {
+    clearInterval(tm);
+    VD.pause();
+  };
+  if (films[s.clip]) put();
+  else wantFilm(s.clip);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && el && el._play) el._play();
+});
 function voteGo(e, s) {
-  if (s.name) man(e, s);
+  if (s.clip) filmGo(e, s);
+  else if (s.name) man(e, s);
   const B = [...e.querySelectorAll('.stars button')],
     box = e.querySelector('.stars'),
     say = e.querySelector('.say'),
@@ -1759,7 +1845,11 @@ function pollGo(e) {
       b.style.cursor = c.on ? 'pointer' : 'default';
     });
     ln.textContent =
-      (c.on ? (mine ? 'Ευχαριστούμε για την απάντηση!' : 'Διάλεξε για να δεις τι λένε και οι υπόλοιποι.') : 'Ευχαριστούμε που συμμετείχες!') +
+      (c.on
+        ? mine
+          ? 'Ευχαριστούμε για την απάντηση!'
+          : 'Διάλεξε για να δεις τι λένε και οι υπόλοιποι.'
+        : 'Ευχαριστούμε που συμμετείχες!') +
       (g.n ? (g.n === 1 ? ' Συμμετέχει 1 Eurofan.' : ` Συμμετέχουν ${g.n.toLocaleString('el-GR')} Eurofans.`) : '');
   };
   B.forEach(
@@ -1941,7 +2031,8 @@ function patch(s) {
   } else if (s.type === 'semis' && JSON.stringify(o.d) === JSON.stringify(s.d)) {
     for (const k of [1, 2]) semiSet(el, s, k, true);
   } else if (
-    JSON.stringify({ ...o, on: 0, end: 0, len: 0, g: 0, ok: 0 }) !== JSON.stringify({ ...s, on: 0, end: 0, len: 0, g: 0, ok: 0 }) ||
+    JSON.stringify({ ...o, on: 0, end: 0, len: 0, g: 0, ok: 0, cn: 0 }) !==
+      JSON.stringify({ ...s, on: 0, end: 0, len: 0, g: 0, ok: 0, cn: 0 }) ||
     (!!s.end && !o.end && s.type !== 'quiz')
   )
     melt(s);
@@ -2023,6 +2114,7 @@ function go(s) {
 
 /* ---------- live ---------- */
 let heard = 0,
+  early = '',
   skew = 0,
   seq = -1;
 const frag = {};
@@ -2084,6 +2176,11 @@ function hear(m) {
     }
     if (m.sc) {
       go(m.sc);
+      /* the next snippet comes quietly, each phone at its own moment */
+      if (m.sc.cn && !films[m.sc.cn] && early !== m.sc.cn) {
+        const c = (early = m.sc.cn);
+        setTimeout(() => wantFilm(c), 2500 + Math.random() * 7000);
+      }
       (m.sc.photo ? [m.sc.photo] : [])
         .concat((m.sc.rows || m.sc.arts || []).map((r) => r.photo))
         .filter(Boolean)
@@ -2109,6 +2206,17 @@ function hear(m) {
         if (cur.type === 'reveal') man(el, cur);
         else if (cur.photo === m.id || (cur.rows || cur.arts || []).some((r) => r.photo === m.id)) softPhotos();
       }
+    }
+  } else if (m.t === 'clip') {
+    if (!films[m.id] && m.b) {
+      const now = cur ? [cur.clip, cur.cn] : [];
+      for (const i in films)
+        if (!now.includes(i) && VD._id !== i) {
+          URL.revokeObjectURL(films[i]);
+          delete films[i];
+        }
+      films[m.id] = URL.createObjectURL(m.b);
+      if (el && el._film && cur.clip === m.id) el._film();
     }
   } else if (m.t === 'love') {
     if (!$('love').hidden || MON) float(Math.min(14, m.n));

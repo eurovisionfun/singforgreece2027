@@ -373,6 +373,13 @@ const said = () => D.out.filter((i) => art(i)),
   };
 const outList = () => D.arts.filter((a) => D.out.includes(a.id) && a.name.trim());
 const textOf = (s) => D.txt[keyOf(s)] ?? defText(s);
+/* in the breaks the snippet plays instead of the photo; cn is the next one, so that it is already there when its turn comes */
+const clipIn = (L, i) => {
+  if (D.auto.clips === false) return {};
+  const c = L[i] && Clips.of(L[i]),
+    n = L[i + 1] && Clips.of(L[i + 1]);
+  return { ...(c ? { clip: c } : {}), ...(n ? { cn: n } : {}) };
+};
 function scene(s) {
   const a = art(s.a),
     ph = a && a.photo ? { photo: a.photo, cut: a.cut } : {},
@@ -418,7 +425,7 @@ function scene(s) {
     case 'auto': {
       const L = outList();
       return L.length
-        ? { ...scene({ t: 'vote', a: L[0].id }), auto: [1, L.length] }
+        ? { ...scene({ t: 'vote', a: L[0].id }), auto: [1, L.length], ...clipIn(L, 0) }
         : { type: 'msg', text: 'Δεν έχει ανακοινωθεί κανείς ακόμα', sub: '' };
     }
     case 'top5':
@@ -605,7 +612,7 @@ function goLive(s = sel, auto = null, quiet = false) {
   sc.k = same ? live.sc.k : 'k' + Date.now().toString(36) + ++take;
   if (sc.type === 'vote' || sc.type === 'poll') {
     const sec = auto ? auto.sec : +(D.sec || 0);
-    if (auto) sc.auto = auto.at;
+    if (auto) Object.assign(sc, { auto: auto.at }, clipIn(outList(), auto.at[0] - 1));
     if (same && live.sc.on) {
       sc.end = live.sc.end;
       sc.len = live.sc.len;
@@ -640,6 +647,8 @@ function goLive(s = sel, auto = null, quiet = false) {
   };
   D.live = live;
   if (sc.photo) for (const m of photoMsg(sc.photo)) both(m);
+  clipSend(sc.clip);
+  clipSend(sc.cn);
   pushState(true);
   save();
   if (auto || quiet) soft();
@@ -788,6 +797,7 @@ function counted(m) {
 function hear(m) {
   if (!m || !m.t || idle) return;
   if (m.t === 'tot') {
+    if (m.hm) Clips.seen(m.hm);
     counted(m);
     return;
   }
@@ -822,6 +832,11 @@ function hear(m) {
     if (V[m.d] !== v) {
       V[m.d] = v;
       dirty = true;
+    }
+  } else if (m.t === 'need' && m.c) {
+    if (live && [live.sc.clip, live.sc.cn].includes(m.id) && Date.now() - (sent[m.id] || 0) > 3000) {
+      sent[m.id] = Date.now();
+      clipSend(m.id);
     }
   } else if (m.t === 'need') {
     if (allowed().includes(m.id) && Date.now() - (sent[m.id] || 0) > 1200) {
@@ -871,6 +886,7 @@ function preview() {
     pk = j;
     s.k = 'p';
     for (const id of [s.photo, ...(s.rows || []).map((r) => r.photo)].filter(Boolean)) photoMsg(id).forEach((m) => toFrame('pre', m));
+    if (s.clip) toFrame('pre', { t: 'clip', id: s.clip, b: Clips.blob(s.clip) });
     toFrame('pre', {
       t: 'state',
       now: Date.now(),
@@ -889,6 +905,7 @@ addEventListener('message', (e) => {
     preview();
   } else if (live) {
     allowed().forEach((p) => photoMsg(p).forEach((m) => toFrame('air', m)));
+    for (const c of [live.sc.clip, live.sc.cn]) if (c && Clips.blob(c)) toFrame('air', { t: 'clip', id: c, b: Clips.blob(c) });
     toFrame('air', stateMsg());
   }
 });
@@ -986,7 +1003,28 @@ const field = (l, tag, val, on, o = {}) => {
   };
   return L;
 };
+const tick_ = (t, on, f) => {
+  const l = document.createElement('label'),
+    c = document.createElement('input');
+  c.type = 'checkbox';
+  c.checked = on;
+  c.onchange = () => {
+    f(c.checked);
+    save();
+    pk = '';
+    preview();
+  };
+  l.className = 'tk1';
+  l.append(c, ' ' + t);
+  return l;
+};
+let hush = false;
 function paint() {
+  if (hush) return;
+  painted();
+  clipUi();
+}
+function painted() {
   lists();
   const f = FLOW.some((x) => x[0] === sel.t),
     a = f && art(sel.a),
@@ -1063,6 +1101,10 @@ function paint() {
     );
     w.append(p, g);
     W.append(w);
+    const cb = document.createElement('div');
+    cb.id = 'clipBox';
+    cb.className = 'clb';
+    W.append(cb);
     const fl = document.createElement('div');
     fl.className = 'flow';
     FLOW.forEach(([t, n], i) => {
@@ -1148,8 +1190,12 @@ function paint() {
         },
       ),
       note(
-        `Για τις διαφημίσεις. Περνάνε ένας ένας όσοι έχουν ανακοινωθεί (${outList().length} μέχρι τώρα) και ξαναρχίζει από την αρχή. Σταματάει με το κουμπί ή μόλις βγάλεις άλλη σκηνή. Άφησε ανοιχτή αυτή τη σελίδα.`,
+        `Για τις διαφημίσεις. Περνάνε ένας ένας όσοι έχουν ανακοινωθεί (${outList().length} μέχρι τώρα) και στο τέλος βγαίνει η κατάταξη. Σταματάει με το κουμπί ή μόλις βγάλεις άλλη σκηνή. Άφησε ανοιχτή αυτή τη σελίδα.`,
       ),
+      tick_('Παίξε το απόσπασμα 16:9 όπου υπάρχει', D.auto.clips !== false, (v) => {
+        D.auto.clips = v;
+      }),
+      Object.assign(note(''), { id: 'clipBox' }),
     );
   else if (sel.t === 'top5')
     F.append(
@@ -1594,7 +1640,7 @@ function teamUi() {
     t = $('teamT');
   b.textContent = Team.on ? 'Αποσύνδεση' : 'Σύνδεση με τα social';
   t.textContent = !Team.on
-    ? 'Ονόματα, τραγούδια, ημιτελικοί και φωτογραφίες έρχονται από την πλατφόρμα των social και περιμένουν να τα περάσεις εσύ.'
+    ? 'Ονόματα, σειρά, τραγούδια, φωτογραφίες και αποσπάσματα έρχονται από την πλατφόρμα των social. Στον αέρα βγαίνουν μόνο όταν το πατήσεις εσύ.'
     : Team.lost
       ? 'Χάθηκε η σύνδεση με την πλατφόρμα, ξαναπροσπαθεί. Συνεχίζεις κανονικά με όσα έχουν έρθει.'
       : `Συνδεδεμένο με τα social${Team.waiting ? `, έρχονται ακόμα ${Team.waiting} φωτογραφίες` : ''}. Ό,τι αλλάζεις εδώ μένει μόνο εδώ.`;
@@ -1632,6 +1678,10 @@ $('inb').onclick = () => {
 };
 $('teamX').onclick = () => $('teamDlg').close();
 every(6000, () => Team.sync());
+every(2500, () => {
+  Clips.run();
+  Clips.up();
+});
 async function addPhoto(a, file) {
   if (!file || !file.type.startsWith('image/')) return;
   const im = await createImageBitmap(file).catch(() => null);
@@ -1895,6 +1945,11 @@ $('mkB').onclick = () => {
     else if (e.name) e.value = o[e.name];
   $('mkDlg').showModal();
 };
+$('mkR').onclick = () => {
+  flowBack();
+  $('mkDlg').close();
+};
+$('clipDlg').onclose = () => $('clipV').pause();
 $('mkForm').onsubmit = (e) => {
   e.preventDefault();
   const o = { st: [] };
@@ -1995,15 +2050,19 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=a0d4cea1&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=a0d4cea1&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=59a082c2&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=59a082c2&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();
   tick();
   scrollCue();
   teamUi();
-  photosLoad().then(() => Team.sync());
+  Promise.all([photosLoad(), Clips.open()]).then(() => {
+    pk = '';
+    preview();
+    Team.sync();
+  });
   Net.open(
     hear,
     (ok) => {

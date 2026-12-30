@@ -16,6 +16,7 @@ const json = (x, s = 200, h = {}) =>
 /* ---------- one per server copy: a fresh scene for everybody without asking the counter each time ---------- */
 const mem = { txt: '', at: 0, busy: 0 },
   photos = new Map(),
+  clips = new Map(),
   ips = new Map();
 let hits = 0,
   love = 0,
@@ -141,6 +142,33 @@ async function photo(id, env) {
   });
 }
 
+/* a snippet of the breaks: read once from the counter, then every copy of the server gives it from its memory */
+async function clip(id, env) {
+  if (!PH.test(id)) return json({ err: 'id' }, 400);
+  let p = clips.get(id);
+  if (!p) {
+    p = show(env).clip(id);
+    clips.set(id, p);
+    p.then(
+      (b) => {
+        if (!b) clips.delete(id);
+        else while (clips.size > 6) clips.delete(clips.keys().next().value);
+      },
+      () => clips.delete(id),
+    );
+  }
+  const b = await p;
+  if (!b) return json({ err: 'none' }, 404);
+  return new Response(b, {
+    headers: {
+      'content-type': 'video/mp4',
+      'cache-control': 'public, max-age=86400, immutable',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'",
+    },
+  });
+}
+
 /* ---------- the control ---------- */
 async function same(a, b) {
   const h = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -162,6 +190,14 @@ async function control(req, env, url) {
   }
   const s = show(env),
     id = url.pathname.slice('/api/c/'.length);
+  if (id.startsWith('m/') && req.method === 'PUT') {
+    const [, k, i, n] = id.split('/');
+    if (!PH.test(k || '') || !/^\d$/.test(i || '') || !/^\d$/.test(n || '') || +i >= +n) return json({ err: 'id' }, 400);
+    const b = await req.arrayBuffer();
+    if (req.headers.get('content-type') !== 'video/mp4' || !b.byteLength || b.byteLength > 900000) return json({ err: 'clip' }, 400);
+    await s.putClip(k, +i, +n, b);
+    return json({ ok: 1 });
+  }
   if (id && req.method === 'PUT') {
     if (!PH.test(id)) return json({ err: 'id' }, 400);
     const t = req.headers.get('content-type') || '',
@@ -195,6 +231,7 @@ export default {
       if (p === '/api/s' && req.method === 'GET') return await scene(env, ctx);
       if (p === '/api/v' && req.method === 'POST') return await voteIn(req, env, ctx);
       if (p.startsWith('/api/p/') && req.method === 'GET') return await photo(p.slice(7), env);
+      if (p.startsWith('/api/m/') && req.method === 'GET') return await clip(p.slice(7), env);
       if (p === '/api/c' || p.startsWith('/api/c/')) return await control(req, env, url);
       if (p.startsWith('/api/')) return json({ err: 'none' }, 404);
       return env.ASSETS.fetch(req);
@@ -211,7 +248,7 @@ export class Show extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(
-      'CREATE TABLE IF NOT EXISTS votes(q TEXT,d TEXT,v INTEGER,PRIMARY KEY(q,d)) WITHOUT ROWID;CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY,t TEXT,b BLOB,at INTEGER);CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);',
+      'CREATE TABLE IF NOT EXISTS votes(q TEXT,d TEXT,v INTEGER,PRIMARY KEY(q,d)) WITHOUT ROWID;CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY,t TEXT,b BLOB,at INTEGER);CREATE TABLE IF NOT EXISTS clips(id TEXT,i INTEGER,n INTEGER,b BLOB,at INTEGER,PRIMARY KEY(id,i)) WITHOUT ROWID;CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);',
     );
     const s = this.sql.exec("SELECT v FROM kv WHERE k='state'").toArray()[0];
     this.state = s ? JSON.parse(s.v) : { sc: null };
@@ -309,6 +346,10 @@ export class Show extends DurableObject {
       n: this.viewers(),
       lv: this.lv,
       other: Object.keys(this.who).some((k) => k !== cid),
+      hm: this.sql
+        .exec('SELECT id FROM clips GROUP BY id HAVING COUNT(*)=MAX(n)')
+        .toArray()
+        .map((r) => r.id),
       have: this.sql
         .exec('SELECT id FROM photos')
         .toArray()
@@ -327,6 +368,21 @@ export class Show extends DurableObject {
   putPhoto(id, t, b) {
     this.sql.exec('INSERT OR REPLACE INTO photos(id,t,b,at) VALUES(?,?,?,?)', id, t, b, Date.now());
     this.sql.exec('DELETE FROM photos WHERE id NOT IN (SELECT id FROM photos ORDER BY at DESC LIMIT 80)');
+  }
+  putClip(id, i, n, b) {
+    this.sql.exec('INSERT OR REPLACE INTO clips(id,i,n,b,at) VALUES(?,?,?,?,?)', id, i, n, b, Date.now());
+    if (i === n - 1) this.sql.exec('DELETE FROM clips WHERE id NOT IN (SELECT id FROM clips GROUP BY id ORDER BY MAX(at) DESC LIMIT 45)');
+  }
+  clip(id) {
+    const L = this.sql.exec('SELECT n,b FROM clips WHERE id=? ORDER BY i', id).toArray();
+    if (!L.length || L.length !== L[0].n) return null;
+    const o = new Uint8Array(L.reduce((a, r) => a + r.b.byteLength, 0));
+    let z = 0;
+    for (const r of L) {
+      o.set(new Uint8Array(r.b), z);
+      z += r.b.byteLength;
+    }
+    return o;
   }
   photo(id) {
     const r = this.sql.exec('SELECT t,b FROM photos WHERE id=?', id).toArray()[0];
