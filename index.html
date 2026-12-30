@@ -335,7 +335,7 @@ body:not(.m-list) .panel{background:var(--panel);border:1px solid var(--line);bo
         <p class="warn" id="iClash" hidden></p>
       </div>
       <section id="infoStep" hidden>
-        <label class="fld">Όνομα καλλιτέχνη<input type="text" id="iName" maxlength="120" placeholder="π.χ. Όνομα ή συγκρότημα" autocomplete="off"></label>
+        <label class="fld">Όνομα καλλιτέχνη<input type="text" id="iName" maxlength="120" placeholder="Όνομα ή συγκρότημα" autocomplete="off"></label>
         <label class="fld">Τίτλος τραγουδιού<input type="text" id="iSong" maxlength="160" placeholder="π.χ. Τίτλος τραγουδιού" autocomplete="off"></label>
         <label class="fld">Instagram (όνομα χρήστη ή σύνδεσμος του προφίλ)<input type="text" id="iTag" placeholder="π.χ. @username" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
         <label class="fld" id="iTag2L"><span></span><input type="text" id="iTag2" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
@@ -902,7 +902,7 @@ let pickTarget=null;
 function pick(t){pickTarget=t;$('file').click();}
 function buildList(){const box=$('alist');box.innerHTML='';
   st.artists.forEach((a,i)=>{const row=document.createElement('div');row.className='arow';row.dataset.lock=a.id;
-    row.innerHTML=`<select class="ann" aria-label="Σειρά ανακοίνωσης"></select><button class="th" title="Φωτογραφία" aria-label="Φωτογραφία"></button><button class="whoB" aria-label="Αλλαγή ${i+1}"><b></b><span></span></button><div class="side2"><div class="mini"><button data-s="1">1ος</button><button data-s="2">2ος</button></div></div><div class="fields"><input type="text" class="nm" placeholder="Όνομα, π.χ. Όνομα Καλλιτέχνη" aria-label="Όνομα ${i+1}"><input type="text" class="sg" placeholder="Τίτλος τραγουδιού" aria-label="Τραγούδι ${i+1}"><input type="text" class="tg" placeholder="Το @ του στο ${CH[st.ch]||'Instagram'}, αν υπάρχει" aria-label="Tag ${i+1}" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="fld plL">Σειρά εμφάνισης στον ημιτελικό<select class="pl"></select></label><div class="mini edit"><button data-a="go">Άνοιγμα σελίδας</button><button data-a="del">Διαγραφή</button></div></div>`;
+    row.innerHTML=`<select class="ann" aria-label="Σειρά ανακοίνωσης"></select><button class="th" title="Φωτογραφία" aria-label="Φωτογραφία"></button><button class="whoB" aria-label="Αλλαγή ${i+1}"><b></b><span></span></button><div class="side2"><div class="mini"><button data-s="1">1ος</button><button data-s="2">2ος</button></div></div><div class="fields"><input type="text" class="nm" placeholder="Όνομα καλλιτέχνη" aria-label="Όνομα ${i+1}"><input type="text" class="sg" placeholder="Τίτλος τραγουδιού" aria-label="Τραγούδι ${i+1}"><input type="text" class="tg" placeholder="Το @ του στο ${CH[st.ch]||'Instagram'}, αν υπάρχει" aria-label="Tag ${i+1}" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="fld plL">Σειρά εμφάνισης στον ημιτελικό<select class="pl"></select></label><div class="mini edit"><button data-a="go">Άνοιγμα σελίδας</button><button data-a="del">Διαγραφή</button></div></div>`;
     const th=row.querySelector('.th');if(a.p){th.classList.add('has');const cn=mk(92,92);th.appendChild(cn);thumb(cn,a.p);}else th.textContent='+';
     th.onclick=()=>pick(a);
     const nm=row.querySelector('.nm'),sg=row.querySelector('.sg');nm.value=a.name;sg.value=a.song;
