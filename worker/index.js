@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const POINTS = 12,
+  SAME = 60 /* new devices that one connection may bring to one vote */,
   ID = /^[\w-]{8,40}$/,
   Q = /^[\w:~-]{2,60}$/,
   PH = /^[\w-]{4,40}$/;
@@ -70,6 +71,15 @@ async function flush(env) {
       await scheduler.wait(300 * (i + 1));
     }
 }
+/* one connection: the whole address, or the first half of a v6 one */
+const line = (req) => {
+  const ip = req.headers.get('cf-connecting-ip') || '';
+  if (!ip.includes(':')) return ip;
+  const [a, b = ''] = ip.split('::'),
+    x = a.split(':'),
+    y = b.split(':').filter(Boolean);
+  return [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y].slice(0, 4).join(':');
+};
 function tooMany(ip) {
   const now = Date.now();
   if (now - ipT > 60000) {
@@ -82,7 +92,8 @@ function tooMany(ip) {
 }
 async function voteIn(req, env, ctx) {
   if (+(req.headers.get('content-length') || 0) > 400) return json({ err: 'size' }, 413);
-  if (tooMany(req.headers.get('cf-connecting-ip') || '')) return json({ err: 'slow' }, 429, { 'retry-after': '20' });
+  const ip = line(req);
+  if (tooMany(ip)) return json({ err: 'slow' }, 429, { 'retry-after': '20' });
   let m;
   try {
     const t = await req.text();
@@ -103,7 +114,7 @@ async function voteIn(req, env, ctx) {
       m.v > POINTS
     )
       return json({ err: 'vote' }, 400);
-    buf.push([m.q, m.d, m.v]);
+    buf.push([m.q, m.d, m.v, ip]);
     if (!flushing || Date.now() - flushing > 3000) {
       flushing = Date.now();
       ctx.waitUntil(flush(env));
@@ -139,13 +150,13 @@ async function same(a, b) {
 /* wrong codes from the same address: after 20 it stops answering for ten minutes */
 const wrong = new Map();
 async function control(req, env, url) {
-  const ip = req.headers.get('cf-connecting-ip') || '',
+  const ip = line(req),
     bad = wrong.get(ip);
   if (bad && bad.n >= 20 && Date.now() - bad.t < 600000) return json({ err: 'wait' }, 429, { 'retry-after': '600' });
   if (!env.CONTROL_KEY || env.CONTROL_KEY.length < 10) return json({ err: 'nokey' }, 503);
   if (!(await same((req.headers.get('authorization') || '').replace(/^Bearer /, ''), env.CONTROL_KEY))) {
     if (wrong.size > 5000) wrong.clear();
-    wrong.set(ip, { n: (bad && Date.now() - bad.t < 600000 ? bad.n : 0) + 1, t: Date.now() });
+    wrong.set(ip, { n: await show(env).bad(ip), t: Date.now() });
     await scheduler.wait(700);
     return json({ err: 'key' }, 401);
   }
@@ -208,6 +219,8 @@ export class Show extends DurableObject {
     for (const r of this.sql.exec('SELECT q,v,COUNT(*) n FROM votes GROUP BY q,v')) this.add(r.q, r.v, r.n);
     this.seen = new Map();
     this.seenQ = '';
+    this.from = new Map();
+    this.wrong = new Map();
     this.hits = [];
     this.lv = 0;
     this.who = {};
@@ -252,14 +265,21 @@ export class Show extends DurableObject {
     let c = 0;
     if (this.seenQ !== s.q) {
       this.seen.clear();
+      this.from.clear();
       this.seenQ = s.q;
       for (const r of this.sql.exec('SELECT d,v FROM votes WHERE q=?', s.q)) this.seen.set(r.d, r.v);
     }
     this.ctx.storage.transactionSync(() => {
-      for (const [q, d, v] of list) {
+      for (const [q, d, v, ip] of list) {
         if (q !== s.q || v > m) continue;
         const o = this.seen.get(d);
         if (o === v) continue;
+        if (!o) {
+          /* counted in memory only, nothing about the connection is written down */
+          const n = this.from.get(ip) || 0;
+          if (n >= SAME) continue;
+          this.from.set(ip, n + 1);
+        }
         this.sql.exec('INSERT INTO votes(q,d,v) VALUES(?,?,?) ON CONFLICT(q,d) DO UPDATE SET v=excluded.v', q, d, v);
         if (o) this.add(q, o, -1);
         this.add(q, v, 1);
@@ -294,6 +314,15 @@ export class Show extends DurableObject {
         .toArray()
         .map((r) => r.id),
     };
+  }
+  /* wrong codes, counted once for all the copies of the server */
+  bad(ip) {
+    const now = Date.now(),
+      w = this.wrong.get(ip);
+    if (this.wrong.size > 20000) this.wrong.clear();
+    const n = (w && now - w.t < 600000 ? w.n : 0) + 1;
+    this.wrong.set(ip, { n, t: now });
+    return n;
   }
   putPhoto(id, t, b) {
     this.sql.exec('INSERT OR REPLACE INTO photos(id,t,b,at) VALUES(?,?,?,?)', id, t, b, Date.now());
