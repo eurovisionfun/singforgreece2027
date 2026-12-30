@@ -185,8 +185,8 @@ function reactGo(e, s) {
     ln.textContent = !mine
       ? 'Ποια είναι η αντίδραση σου;'
       : g && g.n > 1
-        ? `Αντέδρασαν ${g.n.toLocaleString('el-GR')} μαζί σας.`
-        : 'Η πρώτη αντίδραση είναι δική σας!';
+        ? `Αντέδρασαν ${g.n.toLocaleString('el-GR')} μαζί σου.`
+        : 'Η πρώτη αντίδραση είναι δική σου!';
   };
   B.forEach(
     (b, i) =>
@@ -259,15 +259,15 @@ function quizGo(e) {
     const all = [...(c.past || []), [c.q, c.ok]],
       n = right(all);
     ver.className = c.ok && mine ? (mine === c.ok ? 'win' : 'lose') : '';
-    ver.textContent = c.ok ? (MON ? '' : mine === c.ok ? 'Σωστά!' : mine ? 'Λάθος απάντηση' : 'Δεν απαντήσατε') : o ? '' : 'Τέλος χρόνου!';
+    ver.textContent = c.ok ? (MON ? '' : mine === c.ok ? 'Σωστά!' : mine ? 'Λάθος απάντηση' : 'Δεν απάντησες') : o ? '' : 'Τέλος χρόνου!';
     ln.textContent = c.ok
       ? MON
         ? ''
-        : `Έχετε ${n} ${n === 1 ? 'σωστή' : 'σωστές'} στις ${all.length}.`
+        : `Έχεις ${n} ${n === 1 ? 'σωστή' : 'σωστές'} στις ${all.length}.`
       : o
         ? mine
-          ? 'Μπορείτε να την αλλάξετε μέχρι να τελειώσει ο χρόνος.'
-          : 'Διαλέξτε την απάντησή σας.'
+          ? 'Μπορείς να την αλλάξεις μέχρι να τελειώσει ο χρόνος.'
+          : 'Διάλεξε την απάντησή σου.'
         : 'Σε λίγο η σωστή απάντηση.';
     if (c.ok && !told) {
       told = true;
@@ -313,14 +313,14 @@ function scoreGo(e, s) {
   e.querySelector('.ok1').textContent = MON
     ? 'Εδώ ο καθένας βλέπει το δικό του σκορ.'
     : !did
-      ? 'Το χάσατε αυτή τη φορά, μείνετε μαζί μας!'
+      ? 'Το έχασες αυτή τη φορά, μείνε μαζί μας!'
       : n === of
-        ? 'Κερδίσατε! Τα βρήκατε όλα.'
+        ? 'Κέρδισες! Τα βρήκες όλα.'
         : n / of >= 0.6
-          ? 'Μπράβο, τα πήγατε πολύ καλά!'
+          ? 'Μπράβο, τα πήγες πολύ καλά!'
           : n
-            ? 'Καλή προσπάθεια, την επόμενη φορά θα κερδίσετε!'
-            : 'Αυτή τη φορά δεν σας βγήκε, θα υπάρξει και επόμενη!';
+            ? 'Καλή προσπάθεια, την επόμενη φορά θα κερδίσεις!'
+            : 'Αυτή τη φορά δεν σου βγήκε, θα υπάρξει και επόμενη!';
   e.querySelector('.soft').textContent = s.avg ? `Η κοινότητα μας βρήκε κατά μέσο όρο ${num(s.avg)} στις ${of}.` : '';
   if (!MON && of && n === of)
     setTimeout(() => {
@@ -972,7 +972,7 @@ const S = {
   }),
   vote: (s) => ({
     cls: 's-vote',
-    h: `${card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλτε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
+    h: `${card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
     go: voteGo,
   }),
   result: (s) => ({
@@ -997,7 +997,7 @@ const S = {
   }),
   score: (s) => ({
     cls: 's-score',
-    h: `${LOGOS}<h1 class="big up">Το σκορ σας</h1><div class="pts pop"><b></b><span></span></div><div class="hs"></div><p class="ok1 up" style="--d:900ms"></p><p class="soft up" style="--d:1100ms"></p>`,
+    h: `${LOGOS}<h1 class="big up">Το σκορ σου</h1><div class="pts pop"><b></b><span></span></div><div class="hs"></div><p class="ok1 up" style="--d:900ms"></p><p class="soft up" style="--d:1100ms"></p>`,
     go: scoreGo,
   }),
   semis: (s) => ({
@@ -1029,7 +1029,7 @@ const S = {
   }),
   top5: (s) => ({
     cls: 's-top5',
-    h: `<h1 class="big up">Το Top ${Math.min(5, s.arts.length)} σας!</h1><p class="soft up" style="--d:120ms"></p><div class="picks">${s.arts.map((a, i) => `<button class="pk up" data-id="${esc(a.id)}" style="--d:${Math.min(12, i) * 50 + 200}ms"><b></b><span class="im"></span><span class="nm1">${esc(a.name)}</span><em></em></button>`).join('')}</div><button class="go5 up" style="--d:500ms">Πάρτε το story σας</button>`,
+    h: `<h1 class="big up">Το Top ${Math.min(5, s.arts.length)} σου!</h1><p class="soft up" style="--d:120ms"></p><div class="picks">${s.arts.map((a, i) => `<button class="pk up" data-id="${esc(a.id)}" style="--d:${Math.min(12, i) * 50 + 200}ms"><b></b><span class="im"></span><span class="nm1">${esc(a.name)}</span><em></em></button>`).join('')}</div><button class="go5 up" style="--d:500ms">Πάρε το story σου</button>`,
     go: topGo,
   }),
   welcome: (s) => ({
@@ -1394,7 +1394,7 @@ function topGo(e, s) {
       b.querySelector('em').innerHTML = h ? h + heart() : '';
       if (pic(a.photo) && !im.firstChild) im.innerHTML = `<img src="${pic(a.photo)}" alt="">`;
     }
-    note.textContent = P.length < N ? `Διαλέξτε με τη σειρά, ${P.length} από ${N}.` : 'Πατήστε κάποιον για να τον αλλάξετε.';
+    note.textContent = P.length < N ? `Διάλεξε με τη σειρά, ${P.length} από ${N}.` : 'Πάτησε κάποιον για να τον αλλάξεις.';
     go.disabled = P.length < N;
   };
   B.forEach(
@@ -1579,14 +1579,14 @@ async function story(L) {
   x.textAlign = 'center';
   x.fillStyle = '#fff';
   font(700, 36);
-  x.fillText('Φτιάξτε κι εσείς το δικό σας στο eurovisionfun.com', X / 2, 1228 + (L.length - 1) * 94 + 62);
+  x.fillText('Φτιάξε κι εσύ το δικό σου στο eurovisionfun.com', X / 2, 1228 + (L.length - 1) * 94 + 62);
   const b = await new Promise((r) => c.toBlob(r, 'image/png')),
     u = URL.createObjectURL(b),
     file = new File([b], 'to-top-mou-sing-for-greece.png', { type: 'image/png' }),
     can = !!(navigator.canShare && navigator.canShare({ files: [file] })),
     d = document.createElement('div');
   d.className = 'ov';
-  d.innerHTML = `<img src="${u}" alt="Το δικό μου Top ${L.length}"><p class="soft">Πατήστε παρατεταμένα στην εικόνα για αποθήκευση.</p><div>${can ? '<button class="sh">Κοινοποίηση</button>' : ''}<a href="${u}" download="${file.name}">Αποθήκευση</a><button class="cl">Κλείσιμο</button></div>`;
+  d.innerHTML = `<img src="${u}" alt="Το δικό μου Top ${L.length}"><p class="soft">Πάτησε παρατεταμένα στην εικόνα για αποθήκευση.</p><div>${can ? '<button class="sh">Κοινοποίηση</button>' : ''}<a href="${u}" download="${file.name}">Αποθήκευση</a><button class="cl">Κλείσιμο</button></div>`;
   app.append(d);
   const close = () => {
     d.remove();
@@ -1596,7 +1596,7 @@ async function story(L) {
   if (can) d.querySelector('.sh').onclick = () => navigator.share({ files: [file] }).catch(() => {});
   return c;
 }
-const SAY = ['', 'Θέλουμε να γνωριστούμε καλύτερα', 'Μας κίνησε την περιέργεια', 'Μας αρέσει!', 'Ανυπομονούμε!', 'Μας έκλεψε την καρδιά!'];
+const SAY = ['', 'Δεν με κέρδισε', 'Έτσι κι έτσι', 'Μου άρεσε!', 'Πολύ καλό!', 'Άριστα!'];
 function send(q, v) {
   store.v[q] = v;
   keep();
@@ -1633,7 +1633,7 @@ function voteGo(e, s) {
     if (!hold) show(mine);
     const n = g ? g.n : 0,
       cnt = n ? (n === 1 ? 'Συμμετέχει 1 Eurofan.' : `Συμμετέχουν ${n.toLocaleString('el-GR')} Eurofans.`) : '';
-    ln.textContent = [shut ? 'Μαζέψαμε τις καρδιές σας!' : mine ? 'Οι καρδιές σας έφτασαν!' : 'Πατήστε τις καρδιές.', cnt]
+    ln.textContent = [shut ? 'Μαζέψαμε όλες τις καρδιές!' : mine ? 'Οι καρδιές σου έφτασαν!' : 'Πάτησε τις καρδιές.', cnt]
       .filter(Boolean)
       .join(' ');
     if (bar) bar.hidden = !c.end;
@@ -1759,7 +1759,7 @@ function pollGo(e) {
       b.style.cursor = c.on ? 'pointer' : 'default';
     });
     ln.textContent =
-      (c.on ? (mine ? 'Ευχαριστούμε για την απάντηση!' : 'Διαλέξτε για να δείτε τι λένε και οι υπόλοιποι.') : 'Ευχαριστούμε που συμμετείχατε!') +
+      (c.on ? (mine ? 'Ευχαριστούμε για την απάντηση!' : 'Διάλεξε για να δεις τι λένε και οι υπόλοιποι.') : 'Ευχαριστούμε που συμμετείχες!') +
       (g.n ? (g.n === 1 ? ' Συμμετέχει 1 Eurofan.' : ` Συμμετέχουν ${g.n.toLocaleString('el-GR')} Eurofans.`) : '');
   };
   B.forEach(
@@ -1854,7 +1854,7 @@ function build(s) {
   } catch (x) {
     /* a scene that cannot be drawn never leaves an empty screen */
     console.warn('scene', x);
-    d = S.msg({ text: 'Μείνετε μαζί μας!' });
+    d = S.msg({ text: 'Μείνε μαζί μας!' });
   }
   const e = document.createElement('div');
   e.className = 'sc ' + d.cls;
@@ -2213,7 +2213,7 @@ if (MON) {
         {
           k: '0',
           type: 'welcome',
-          text: 'Καλώς ήρθατε στο Eurovisionfun!',
+          text: 'Καλώς ήρθες στο Eurovisionfun!',
           sub: 'Σε λίγο παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u2060\u00a0Οι\u00a0Φιναλίστ.',
         },
         true,

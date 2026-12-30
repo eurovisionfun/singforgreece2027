@@ -23,9 +23,9 @@ const demo = () => ({
   votes: {},
   txt: {},
   total: 20,
-  poll: { id: uid(), text: 'Τι περιμένετε περισσότερο στο Sing for Greece;', opts: ['Τα τραγούδια', 'Τις εμφανίσεις στη σκηνή', 'Να το δούμε όλοι μαζί'] },
+  poll: { id: uid(), text: 'Τι περιμένεις περισσότερο στο Sing for Greece;', opts: ['Τα τραγούδια', 'Τις εμφανίσεις στη σκηνή', 'Να το δούμε όλοι μαζί'] },
   news: { q: '', items: [], off: [] },
-  social: { url: '', text: 'Δείτε το στα social μας!' },
+  social: { url: '', text: 'Δες το στα social μας!' },
   quiz: {
     sec: 15,
     run: 0,
@@ -42,12 +42,12 @@ const demo = () => ({
     ].map(([t, o, ok]) => ({ id: uid(), t, o, ok })),
   },
   welcome: {
-    text: 'Καλώς ήρθατε στο Eurovisionfun!',
+    text: 'Καλώς ήρθες στο Eurovisionfun!',
     sub: 'Παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u2060\u00a0Οι\u00a0Φιναλίστ και γνωρίζουμε τις 20 συμμετοχές που διεκδικούν μια θέση στον μεγάλο τελικό.',
     note: 'Αντιδράσεις από Eurofans για Eurofans, χωρίς κανέναν επίσημο χαρακτήρα.',
     until: '',
   },
-  msg: { text: 'Μείνετε μαζί μας!', sub: 'Όλα τα νέα για το Sing for Greece 2027 στο eurovisionfun.com.', until: '' },
+  msg: { text: 'Μείνε μαζί μας!', sub: 'Όλα τα νέα για το Sing for Greece 2027 στο eurovisionfun.com.', until: '' },
   auto: { sec: 30 },
   semi: { d1: 'Τρίτη 9 Φεβρουαρίου', d2: 'Πέμπτη 11 Φεβρουαρίου' },
 });
@@ -58,7 +58,7 @@ if (D.ver !== 2) {
   D.ver = 2;
 }
 D.out = D.out || [];
-for (const k in D.txt) if (['Οι καρδιές της κοινότητας μας', 'Η κατάταξη της κοινότητας μας', 'Πώς σας φαίνεται;', 'Η κατάταξη του κοινού', 'Η γνώμη του κοινού μας', 'Η γνώμη σας'].includes(D.txt[k])) delete D.txt[k];
+for (const k in D.txt) if (['Πόσες καρδιές στέλνετε;', 'Οι καρδιές της κοινότητας μας', 'Η κατάταξη της κοινότητας μας', 'Πώς σας φαίνεται;', 'Η κατάταξη του κοινού', 'Η γνώμη του κοινού μας', 'Η γνώμη σας'].includes(D.txt[k])) delete D.txt[k];
 D.rem = D.rem || {};
 D.dec = D.dec || {};
 if (D.welcome.note === undefined) D.welcome.note = demo().welcome.note;
@@ -67,6 +67,10 @@ if (D.poll.text === 'Ποιος ημιτελικός είναι πιο δυνα�
 {
   const N = demo(),
     was = {
+      'Δείτε το στα social μας!': 1,
+      'Καλώς ήρθατε στο Eurovisionfun!': 1,
+      'Μείνετε μαζί μας!': 1,
+      'Τι περιμένετε περισσότερο στο Sing for Greece;': 1,
       'Αντιδράσεις από Eurofans για Eurofans, χωρίς επίσημο χαρακτήρα και χωρίς σχέση με την ΕΡΤ.': 1,
       'Μια ψηφοφορία από Eurofans για Eurofans, χωρίς επίσημο χαρακτήρα και χωρίς σχέση με την ΕΡΤ.': 1,
       'Επιστρέφουμε σε λίγο!': 1,
@@ -281,7 +285,7 @@ function defText(s) {
     {
       wait: () => 'Αναμένουμε τον επόμενο καλλιτέχνη…',
       reveal: () => 'Μόλις ανακοινώθηκε…',
-      vote: () => 'Πόσες καρδιές στέλνετε;',
+      vote: () => 'Πώς σου φάνηκε το απόσπασμα;',
       result: () => 'Η γνώμη της κοινότητας μας',
       board: () => 'Η κατάταξη της κοινότητας μας',
       moods: () => 'Τα συναισθήματα της βραδιάς',
@@ -1699,8 +1703,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=2f8585a6&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=2f8585a6&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=3d6c99dc&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=3d6c99dc&mon=air' + (Net.LOCAL ? '&local' : '');
   paint();
   teamUi();
   photosLoad().then(() => Team.sync());
