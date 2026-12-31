@@ -1427,7 +1427,7 @@ function painted() {
   } else if (sel.t === 'start') {
     const w = (D.start = D.start || demo().start);
     for (const [k, l, h] of [
-      ['word', 'Μέσα στην καρδιά', 'input'],
+      ['word', 'Μεγάλη λέξη', 'input'],
       ['text', 'Τίτλος', 'textarea'],
       ['sub', 'Κείμενο', 'textarea'],
       ['who', 'Ονόματα που βγαίνουν πιο έντονα στο κείμενο (με κόμμα)', 'input'],
@@ -2083,8 +2083,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=373fa6d0&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=373fa6d0&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=4a038f9b&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=4a038f9b&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();

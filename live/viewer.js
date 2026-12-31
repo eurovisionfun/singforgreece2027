@@ -948,12 +948,16 @@ function logos() {
   const top = $('top'),
     box = el && el.querySelector('.logos'),
     p = top.getBoundingClientRect();
+  /* when the show begins its logo stands inside the heart, so the one of the header steps aside */
+  top.classList.toggle('one', !!el && el.classList.contains('s-start'));
   [...top.querySelectorAll('img')].forEach((g, i) => {
     if (!box) {
       g.style.transform = '';
       return;
     }
-    const r = box.querySelectorAll('i')[i].getBoundingClientRect();
+    const q = box.querySelectorAll('i')[i];
+    if (!q) return;
+    const r = q.getBoundingClientRect();
     if (r.height && g.offsetHeight)
       g.style.transform = `translate(${(r.left - p.left - g.offsetLeft).toFixed(1)}px,${(r.top - p.top - g.offsetTop).toFixed(1)}px) scale(${(r.height / g.offsetHeight).toFixed(4)})`;
   });
@@ -1050,7 +1054,7 @@ const S = {
   }),
   start: (s) => ({
     cls: 's-start',
-    h: `<canvas class="sl" aria-hidden="true"></canvas>${LOGOS}<div class="gw">${hb('')}<b>${esc(s.word)}</b></div><div class="txt"><h1 class="big">${words(s.text, 750)}</h1>${s.sub ? `<p class="soft up" style="--d:1250ms">${bold(s.sub, s.who)}</p>` : ''}${s.note ? `<p class="soft up fan" style="--d:1650ms">${esc(s.note)}</p>` : ''}</div>`,
+    h: `<canvas class="sl" aria-hidden="true"></canvas><div class="logos" aria-hidden="true"><i></i></div><div class="gw">${hb('')}<img src="sfg.webp" alt="Sing for Greece 2027"></div><div class="txt"><h1>${words(s.word, 500)}</h1><h2 class="big">${words(s.text, 750)}</h2>${s.sub ? `<p class="soft up" style="--d:1250ms">${bold(s.sub, s.who)}</p>` : ''}${s.note ? `<p class="soft up fan" style="--d:1650ms">${esc(s.note)}</p>` : ''}</div>`,
     go: startGo,
   }),
   msg: (s) => ({
