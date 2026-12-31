@@ -277,7 +277,16 @@ function prevStep() {
 }
 function stepBack() {
   const p = prevStep();
-  if (!p) return say('Είσαι στην αρχή της ροής.');
+  if (!p) {
+    /* nothing earlier was on the air: then the choice itself goes one step back */
+    const b = D.nx && before(D.nx);
+    if (!b) return say('Είσαι στο πρώτο βήμα της ροής.');
+    pressed = Date.now();
+    cue(b);
+    paint();
+    say('Επόμενο είναι πάλι το προηγούμενο βήμα.');
+    return scrollCue();
+  }
   const [r, s] = p;
   pressed = Date.now();
   if (s.p) pick(s);
@@ -498,7 +507,7 @@ function deck() {
     : '';
   $('next').disabled = !c;
   $('skip').disabled = !c;
-  $('back').disabled = !D.hist.length && !prevStep();
+  $('back').disabled = !D.hist.length && !prevStep() && !(D.nx && before(D.nx));
   $('brk').textContent = live && live.s.t === 'msg' ? 'Τέλος διαλείμματος' : 'Διάλειμμα';
   /* who is it? as soon as we wait for somebody */
   const ask = c && isArt(x) && c.t === 'reveal' && x.n > said().length,

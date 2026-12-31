@@ -2090,8 +2090,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=75aa754a&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=75aa754a&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=c6b521fe&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=c6b521fe&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();
