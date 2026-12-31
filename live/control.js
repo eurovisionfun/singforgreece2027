@@ -1888,7 +1888,13 @@ $('cp').onclick = () =>
     }, 1500);
   });
 addEventListener('keydown', (e) => {
-  if ((/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !/^(checkbox|radio|range|button)$/.test(e.target.type)) || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey)
+  if (
+    (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !/^(checkbox|radio|range|button)$/.test(e.target.type)) ||
+    document.querySelector('dialog[open]') ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey
+  )
     return;
   if (!$('lock').hidden || !$('busy').hidden) return;
   const btn = e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible');
@@ -2100,8 +2106,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=a8344fa7&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=a8344fa7&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=d4d417eb&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=d4d417eb&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();

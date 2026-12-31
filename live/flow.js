@@ -499,41 +499,246 @@ function deck() {
   $('whois').hidden = !ask;
   if (!ask) return;
   const q = document.createElement('b'),
+    box = document.createElement('div'),
     row = document.createElement('div'),
     f = document.createElement('form'),
-    i = document.createElement('input');
+    i = document.createElement('input'),
+    said0 = said();
   q.textContent = `Ποιος είναι ο ${x.n}ος;`;
+  box.className = 'chipw';
   row.className = 'chips';
-  for (const a of L) {
+  let pickI = 0,
+    opts = [];
+  const add = (n) => {
+    let a = rest().find((y) => !y.name.trim() && !y.photo);
+    if (!a) {
+      a = { id: uid(), name: '', song: '', photo: '', cut: false, semi: 0 };
+      D.arts.push(a);
+    }
+    a.name = n;
+    return a;
+  };
+  /* while a name is typed only those that look like it stay; the bright one is what Enter chooses */
+  const draw = () => {
+    const n = i.value.trim();
+    opts = [];
+    if (n) {
+      const M = D.arts
+        .filter((a) => a.name.trim())
+        .map((a) => ({ a, k: alike(n, a.name), out: said0.indexOf(a.id) }))
+        .filter((m) => m.k > 0)
+        .sort((p, r) => r.k - p.k || p.out - r.out)
+        .slice(0, 8);
+      opts = M.map((m) => ({ a: m.a, k: m.k, out: m.out, t: m.a.name.trim() }));
+      if (!M.some((m) => m.k >= 4)) opts.push({ t: `Νέο όνομα: ${n}`, n, k: 2 });
+      const can = opts.filter((o) => !(o.out >= 0));
+      pickI = Math.max(0, opts.indexOf(can.find((o) => o.k >= 3) || can.find((o) => o.n) || can[0]));
+    } else opts = L.map((a) => ({ a, t: a.name.trim() }));
+    show();
+  };
+  const show = () => {
+    const n = !!i.value.trim();
+    row.replaceChildren(
+      ...opts.map((o, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = o.t;
+        b.setAttribute('aria-pressed', String(n ? k === pickI && !(o.out >= 0) : !!cur && cur.id === o.a.id));
+        if (o.out >= 0) {
+          const e = document.createElement('small');
+          e.textContent = `ανακοινώθηκε ${o.out + 1}ος`;
+          b.append(e);
+          b.disabled = true;
+        }
+        b.onclick = () => {
+          if (moved) return;
+          i.blur();
+          first(o.n ? add(o.n) : o.a);
+        };
+        return b;
+      }),
+    );
+    const on = row.querySelector('[aria-pressed=true]');
+    if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2);
+    ends();
+  };
+  /* left and right with the two arrows, the wheel or by dragging */
+  const arrow = (d, l) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = a.name.trim();
-    b.setAttribute('aria-pressed', String(cur && cur.id === a.id));
-    b.onclick = () => first(a);
-    row.append(b);
-  }
+    b.className = 'ar ' + (d < 0 ? 'al' : 'ag');
+    b.textContent = d < 0 ? '‹' : '›';
+    b.setAttribute('aria-label', l);
+    b.onclick = () => row.scrollBy({ left: d * Math.max(160, row.clientWidth * 0.7), behavior: 'smooth' });
+    return b;
+  };
+  const lf = arrow(-1, 'Προηγούμενα ονόματα'),
+    rg = arrow(1, 'Επόμενα ονόματα'),
+    ends = () => {
+      const m = row.scrollWidth - row.clientWidth;
+      lf.hidden = m < 4 || row.scrollLeft < 4;
+      rg.hidden = m < 4 || row.scrollLeft > m - 4;
+    };
+  row.onscroll = ends;
+  row.addEventListener(
+    'wheel',
+    (e) => {
+      if (row.scrollWidth <= row.clientWidth) return;
+      e.preventDefault();
+      row.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    },
+    { passive: false },
+  );
+  let from = null,
+    moved = false;
+  row.onpointerdown = (e) => {
+    moved = false;
+    if (e.pointerType === 'mouse' && !e.button) from = { x: e.clientX, l: row.scrollLeft };
+  };
+  row.onpointermove = (e) => {
+    if (!from) return;
+    if (!e.buttons) return void (from = null);
+    if (Math.abs(e.clientX - from.x) > 5) moved = true;
+    if (moved) row.scrollLeft = from.l - (e.clientX - from.x);
+  };
+  row.onpointerup = row.onpointerleave = () => (from = null);
   i.id = 'whoN';
-  i.placeholder = L.length ? 'Άλλο όνομα' : 'Γράψε το όνομα';
+  i.placeholder = L.length ? 'Βρες ή γράψε όνομα' : 'Γράψε το όνομα';
   i.setAttribute('aria-label', 'Όνομα που ανακοινώθηκε');
   i.autocomplete = 'off';
+  i.spellcheck = false;
+  i.oninput = draw;
+  i.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      i.value = '';
+      draw();
+      i.blur();
+      whoWas = '';
+      paint();
+      return;
+    }
+    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!d || !i.value.trim() || !opts.length) return;
+    e.preventDefault();
+    for (let k = 0, p = pickI; k < opts.length; k++) {
+      p = (p + d + opts.length) % opts.length;
+      if (!(opts[p].out >= 0)) {
+        pickI = p;
+        break;
+      }
+    }
+    show();
+  };
   f.append(i);
   f.onsubmit = (e) => {
     e.preventDefault();
-    const n = i.value.trim();
-    if (!n) return;
-    let a = rest().find((y) => flat(y.name) === flat(n));
-    if (!a) {
-      a = rest().find((y) => !y.name.trim() && !y.photo);
-      if (!a) {
-        a = { id: uid(), name: '', song: '', photo: '', cut: false, semi: 0 };
-        D.arts.push(a);
-      }
-      a.name = n;
-    }
+    const o = opts[pickI];
+    if (!i.value.trim() || !o) return;
+    if (o.out >= 0) return say(`${o.t}: έχει ήδη ανακοινωθεί.`);
     i.blur();
-    first(a);
+    first(o.n ? add(o.n) : o.a);
   };
-  $('whois').replaceChildren(q, row, f);
+  box.append(lf, row, rg);
+  $('whois').replaceChildren(q, f, box);
+  draw();
+}
+new ResizeObserver(() => {
+  const r = document.querySelector('#whois .chips');
+  if (r && r.onscroll) r.onscroll();
+}).observe(document.getElementById('whois'));
+/* the sound of a name, so that Greek and Latin letters meet: Μάλου is Malu, Στυλιανός is STYLIANOS */
+const SND = [
+  ['ου', 'u'],
+  ['αι', 'e'],
+  ['ει', 'i'],
+  ['οι', 'i'],
+  ['υι', 'i'],
+  ['αυ', 'av'],
+  ['ευ', 'ev'],
+  ['μπ', 'b'],
+  ['ντ', 'd'],
+  ['γκ', 'g'],
+  ['γγ', 'g'],
+  ['θ', 't'],
+  ['χ', 'h'],
+  ['ψ', 'ps'],
+  ['ξ', 'x'],
+  ['α', 'a'],
+  ['β', 'v'],
+  ['γ', 'g'],
+  ['δ', 'd'],
+  ['ε', 'e'],
+  ['ζ', 'z'],
+  ['η', 'i'],
+  ['ι', 'i'],
+  ['κ', 'k'],
+  ['λ', 'l'],
+  ['μ', 'm'],
+  ['ν', 'n'],
+  ['ο', 'o'],
+  ['π', 'p'],
+  ['ρ', 'r'],
+  ['σ', 's'],
+  ['ς', 's'],
+  ['τ', 't'],
+  ['υ', 'i'],
+  ['φ', 'f'],
+  ['ω', 'o'],
+  ['ou', 'u'],
+  ['ph', 'f'],
+  ['th', 't'],
+  ['ch', 'h'],
+  ['kh', 'h'],
+  ['ks', 'x'],
+  ['mp', 'b'],
+  ['nt', 'd'],
+  ['ai', 'e'],
+  ['ei', 'i'],
+  ['oi', 'i'],
+  ['y', 'i'],
+  ['w', 'o'],
+  ['c', 'k'],
+  ['q', 'k'],
+  ['ø', 'o'],
+  ['đ', 'd'],
+  ['ł', 'l'],
+];
+const sound = (t) => {
+  let s = String(t || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  for (const [a, b] of SND) s = s.split(a).join(b);
+  return s
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/(.)\1+/g, '$1')
+    .trim();
+};
+/* 5 the same, 4 the same sound, 3 it starts or continues like this, 1 something close to it, 0 nothing */
+function alike(a, b) {
+  if (flat(a) === flat(b)) return 5;
+  const x = sound(a),
+    y = sound(b);
+  if (!x || !y) return 0;
+  if (x === y) return 4;
+  const W = y.split(' ');
+  if (y.startsWith(x) || W.some((w) => w.startsWith(x)) || x.split(' ').every((p) => W.some((w) => w.startsWith(p)))) return flat(b).split(' ').some((w) => w.startsWith(flat(a))) ? 3.5 : 3;
+  if (x.length < 3) return 0;
+  if (y.includes(x)) return 2.5;
+  const far = (p, q) => {
+    let r = Array.from({ length: q.length + 1 }, (_, k) => k);
+    for (let m = 1; m <= p.length; m++) {
+      const n = [m];
+      for (let k = 1; k <= q.length; k++) n[k] = Math.min(r[k] + 1, n[k - 1] + 1, r[k - 1] + (p[m - 1] === q[k - 1] ? 0 : 1));
+      r = n;
+    }
+    return r[q.length];
+  };
+  return x
+    .split(' ')
+    .some((p) => p.length > 2 && W.some((w) => Math.min(far(p, w), far(p, w.slice(0, p.length))) <= (p.length > 5 ? 2 : 1)))
+    ? 1
+    : 0;
 }
 /* he is the one who comes now: first among those not announced yet */
 function first(a) {

@@ -110,18 +110,17 @@ function fold(x, cx, cy, s, n, i, j) {
     x.fill('evenodd');
   } else x.fill();
 }
-const spr = (n, flip) => {
+/* the small heart: the light of the big one with two levels, so that it stays clean at any size */
+const spr = (flip) => {
   const c = document.createElement('canvas');
   c.width = 200;
   c.height = 192;
   const x = c.getContext('2d');
-  for (let i = n - 1; i >= 0; i--) {
-    const s = 196 / Math.pow(1.42, n - 1 - i);
-    fold(x, 100, 90.5, s, i ? s / 1.42 : 0, i, -i + flip);
-  }
+  fold(x, 100, 90.5, 196, 0, 0.8, 1 + flip);
+  fold(x, 100, 90.5, 196 / 1.5, 0, 0, flip);
   return c;
 };
-const SP = [spr(1, 0), spr(1, 1)],
+const SP = [spr(0), spr(1)],
   SU = SP.map((c) => c.toDataURL('image/png')),
   GR = `<linearGradient id="gf" x1=".12" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff66ec"/><stop offset=".5" stop-color="#9222ee"/><stop offset="1" stop-color="#2a1299"/></linearGradient>`;
 const mini = (c = '') =>
@@ -953,7 +952,7 @@ function need(id) {
 const VG = (id) =>
     `<linearGradient id="${id}" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#ff8cf2"/><stop offset=".5" stop-color="#d52df2"/><stop offset="1" stop-color="#6d1fe6"/></linearGradient>`,
   five = () =>
-    `<svg class="five" viewBox="-2 -2 604 99" aria-hidden="true"><defs>${VG('fg')}<clipPath id="fv"><rect x="-2" y="-4" width="0" height="104"/></clipPath></defs>${[0, 1].map((k) => `<g ${k ? 'clip-path="url(#fv)"' : 'class="ol"'}>${[0, 1, 2, 3, 4].map((i) => `<path d="${D}" transform="translate(${i * 125} 0)" ${k ? `class="fl" fill="url(#fg)"` : ''}/>`).join('')}</g>`).join('')}</svg>`;
+    `<svg class="five" viewBox="-2 -2 604 99" aria-hidden="true"><defs><clipPath id="fv"><rect x="-2" y="-4" width="0" height="104"/></clipPath></defs>${[0, 1].map((k) => `<g ${k ? 'clip-path="url(#fv)"' : 'class="ol"'}>${[0, 1, 2, 3, 4].map((i) => (k ? `<image href="${SU[0]}" x="${i * 125 - 1}" y="0" width="102" height="97.9"/>` : `<path d="${D}" transform="translate(${i * 125} 0)"/>`)).join('')}</g>`).join('')}</svg>`;
 /* on the quiet scenes the two logos of the header come down into the picture */
 const LOGOS = '<div class="logos" aria-hidden="true"><i></i><s></s><i></i></div>',
   clockOf = (s) =>
@@ -966,7 +965,7 @@ function logos() {
     p = top.getBoundingClientRect();
   /* when the show begins its logo stands inside the heart, so the one of the header steps aside */
   top.classList.toggle('one', !!el && el.classList.contains('s-start'));
-  [...top.querySelectorAll('img')].forEach((g, i) => {
+  [...top.querySelectorAll(':scope > img')].forEach((g, i) => {
     if (!box) {
       g.style.transform = '';
       return;
@@ -1003,7 +1002,7 @@ const S = {
   }),
   vote: (s) => ({
     cls: 's-vote' + (s.clip ? ' film' : ''),
-    h: `${s.clip ? filmCard(s) : card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><defs>${VG('v' + v)}</defs><path class="off0" d="${D}"/><path class="lv" d="${D}" fill="url(#v${v})"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
+    h: `${s.clip ? filmCard(s) : card(s)}<div class="act">${s.auto ? `<p class="aut up" style="--d:240ms">Στείλε καρδιές σε όλους! ${s.auto[0]} από ${s.auto[1]}</p>` : ''}<h1 class="ask up" style="--d:300ms">${esc(s.text)}</h1><div class="stars" role="radiogroup" aria-label="Από μία έως πέντε καρδιές">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="false" data-v="${v}" class="pop" style="--d:${380 + v * 60}ms" aria-label="${v} ${v === 1 ? 'καρδιά' : 'καρδιές'}"><svg viewBox="-2 -2 104 99" aria-hidden="true"><path class="off0" d="${D}"/><image class="lv" href="${SU[0]}" x="-1" y="0" width="102" height="97.9"/></svg></button>`).join('')}</div><p class="say"></p></div>${s.end ? '<div class="tb"><i></i></div>' : ''}<p class="soft"></p>`,
     go: voteGo,
   }),
   result: (s) => ({
@@ -1500,7 +1499,7 @@ async function story(L) {
   x.globalAlpha = 0.1;
   for (let i = 7; i >= 0; i--) fold(x, 900, 1500, 260 * Math.pow(1.42, i), i ? 260 * Math.pow(1.42, i - 1) : 0, 4, i);
   x.globalAlpha = 1;
-  const [ef, sf] = [...document.querySelectorAll('#top img')];
+  const [ef, sf] = [...document.querySelectorAll('#top > img')];
   const h1 = 82,
     h2 = 104,
     w1 = (ef.naturalWidth / ef.naturalHeight) * h1,
@@ -2440,7 +2439,7 @@ if (MON) {
   every(2000, () => {
     const off = !Net.up || (heard && Date.now() - heard > 14000);
     $('live').classList.toggle('off', !!off);
-    $('live').lastChild.textContent = off ? 'Σύνδεση…' : 'LIVE';
+    $('live').lastChild.textContent = off ? 'Σύνδεση…' : 'Live Watch Party';
   });
   addEventListener('pageshow', (e) => {
     if (e.persisted) hi();
