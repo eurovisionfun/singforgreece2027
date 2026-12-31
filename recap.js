@@ -133,4 +133,4 @@ async function run(){if(job){job.stop=true;return;}if(Reel.busy){toast('Περί
 async function get(){const k=+st.view===2?2:1,q=shape(),D=done[k+q];if(!D)return;const n=`sfg2027-${k===1?'1os':'2os'}-imitelikos-${q==='x'?'x-16x9':'reel'}.mp4`;try{if(!dl)throw 0;await dl.save({filename:n,data:D.blob,ask:true});}catch(e){if(e&&e.code==='declined')return;toast('Η λήψη δεν λειτουργεί εδώ. Κράτα πατημένο το βίντεο για να το αποθηκεύσεις.');}}
 function init(){$('rcMake').onclick=run;$('rcGet').onclick=get;$('rcCap').onclick=()=>copy(caption2(+st.view===2?2:1),$('rcCap'));addEventListener('beforeunload',e=>{if(job){e.preventDefault();e.returnValue='';}});}
 const stage=(q,k,E,seg,stills)=>({q,k,E,seg,L:null,bg:back0(q),fix:fixed(q),P:E.map(e=>place(e,q)),stills});
-return{state,ui,init,poster,make,frame,stage,caption:caption2,own,done,stop:stopHear,get busy(){return!!job;}};})();
+return{kit:{sound,blobOf,src,best,rms},state,ui,init,poster,make,frame,stage,caption:caption2,own,done,stop:stopHear,get busy(){return!!job;}};})();
