@@ -121,6 +121,130 @@ const Team = (() => {
     }
   }
   const bmp = async (b) => createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b)).blob());
+  /* the photo of the team as it goes on the air: whole clothes, no wall between the curls, and with hq the fine detail too */
+  async function make(o, hq) {
+    const im0 = await bmp(o.photo),
+      c0 = document.createElement('canvas');
+    c0.width = im0.width;
+    c0.height = im0.height;
+    const x0 = c0.getContext('2d', { willReadFrequently: true });
+    x0.drawImage(im0, 0, 0);
+    if (!o.mask) {
+      try {
+        return { out: await Cut.run(c0, hq || (() => {}), hq), cut: true };
+      } catch (e) {
+        if (hq) throw e;
+        const f = Cut.better(im0);
+        return { out: f.changed ? f.c : c0, cut: false };
+      }
+    }
+    const w0 = c0.width,
+      h0 = c0.height,
+      mc = document.createElement('canvas');
+    mc.width = w0;
+    mc.height = h0;
+    const mx = mc.getContext('2d', { willReadFrequently: true });
+    mx.imageSmoothingQuality = 'high';
+    mx.drawImage(await bmp(o.mask), 0, 0, w0, h0);
+    const g = mx.getImageData(0, 0, w0, h0),
+      m0 = new Uint8Array(w0 * h0);
+    for (let i = 0; i < m0.length; i++) m0[i] = Math.max(0, Math.min(255, (g.data[i * 4] - 6) * 1.05));
+    const m1 = Cut.solid(m0, w0, h0, 14, x0.getImageData(0, 0, w0, h0).data);
+    for (let i = 0; i < m1.length; i++) g.data[i * 4 + 3] = m1[i];
+    mx.putImageData(g, 0, 0);
+    const S = hq ? (await Sharp.run(im0, mc, hq)).c : null,
+      fine = Cut.better(S || im0, !!S),
+      im = fine.changed ? fine.c : im0,
+      c = document.createElement('canvas');
+    c.width = im.width;
+    c.height = im.height;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'destination-in';
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(mc, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    Cut.edge(d.data, c.width, c.height);
+    x.globalCompositeOperation = 'source-over';
+    x.putImageData(d, 0, 0);
+    return { out: c, cut: true };
+  }
+  /* when nothing is happening on the air, the photos that are there already get their fine detail, one by one. The new picture
+     takes the place of the old one everywhere */
+  const calm = () => (!live || live.s.t === 'welcome') && !reh;
+  let finerOn = false;
+  const HQ = '~1',
+    bad = new Set();
+  async function finer() {
+    if (finerOn || pics || !phReady || !calm()) return;
+    finerOn = true;
+    const go = () => {
+        if (!calm()) throw new Error('live');
+      },
+      swap = (was, b) => {
+        const id = uid();
+        D.photos[id] = b;
+        for (const a of D.arts) if (a.photo === was) a.photo = id;
+        for (const r of Object.values(D.rem)) if (r.photo === was) r.photo = id;
+        for (const d of Object.values(D.dec)) if (d.pp === was) d.pp = id;
+        delete D.photos[was];
+        return id;
+      };
+    try {
+      for (let k = 0; k < 80 && calm() && !pics; k++) {
+        const e =
+            S.token &&
+            Object.entries(D.rem).find(([, r]) => r.photo && !bad.has(r.photo) && D.photos[r.photo] && r.pr === r.ph && r.hq !== r.ph + HQ),
+          a =
+            !e &&
+            D.arts.find(
+              (a) =>
+                a.photo &&
+                !bad.has(a.photo) &&
+                D.photos[a.photo] &&
+                a.hq !== a.photo &&
+                !Object.values(D.rem).some((r) => r.photo === a.photo),
+            );
+        if (!e && !a) break;
+        const r = e ? e[1] : null,
+          was = r ? r.photo : a.photo,
+          want = r && r.ph;
+        try {
+          if (r) {
+            const o = await rpc('evf_photo', { p_token: S.token, p_id: e[0] });
+            if (o && o.photo) {
+              const { out, cut } = await make(o, go);
+              const now = D.rem[e[0]];
+              if (!now || now.photo !== was || now.ph !== want || !D.photos[was]) continue;
+              go();
+              now.cut = cut;
+              for (const a of D.arts) if (a.photo === was) a.cut = cut;
+              swap(was, pack(out, cut));
+            }
+            if (D.rem[e[0]]) D.rem[e[0]].hq = want + HQ;
+          } else {
+            const s = (await Sharp.run(await createImageBitmap(await (await fetch(D.photos[was])).blob()), null, go)).c;
+            if (a.photo !== was || !D.photos[was]) continue;
+            go();
+            if (s) swap(was, pack(s, a.cut));
+            a.hq = a.photo;
+          }
+        } catch (x) {
+          if (x.message === 'live') break;
+          console.warn('finer', x);
+          /* no connection or no memory: not again before the page is opened anew */
+          bad.add(was);
+        }
+        save();
+        paint();
+        pk = '';
+        preview();
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    } finally {
+      finerOn = false;
+    }
+  }
   async function photosIn() {
     if (pics) return;
     pics = true;
@@ -134,39 +258,7 @@ const Team = (() => {
           r.pr = want;
           continue;
         }
-        const im0 = await bmp(o.photo),
-          fine = Cut.better(im0),
-          im = fine.changed ? fine.c : im0,
-          c = document.createElement('canvas');
-        c.width = im.width;
-        c.height = im.height;
-        const x = c.getContext('2d', { willReadFrequently: true });
-        let cut = false,
-          out = c;
-        x.imageSmoothingQuality = 'high';
-        if (o.mask) {
-          x.drawImage(await bmp(o.mask), 0, 0, c.width, c.height);
-          const g = x.getImageData(0, 0, c.width, c.height).data;
-          x.drawImage(im, 0, 0);
-          const d = x.getImageData(0, 0, c.width, c.height);
-          const m0 = new Uint8Array(c.width * c.height);
-          for (let i = 0; i < m0.length; i++) m0[i] = Math.max(0, Math.min(255, (g[i * 4] - 6) * 1.05));
-          const m1 = Cut.solid(m0, c.width, c.height);
-          for (let i = 0; i < m1.length; i++) d.data[i * 4 + 3] = m1[i];
-          Cut.edge(d.data, c.width, c.height);
-          x.putImageData(d, 0, 0);
-          cut = true;
-        } else {
-          x.drawImage(im, 0, 0);
-          try {
-            const c0 = document.createElement('canvas');
-            c0.width = im0.width;
-            c0.height = im0.height;
-            c0.getContext('2d', { willReadFrequently: true }).drawImage(im0, 0, 0);
-            out = await Cut.run(c0, () => {});
-            cut = true;
-          } catch (e) {}
-        }
+        const { out, cut } = await make(o);
         const now = D.rem[id];
         if (!now) continue;
         drop(now.photo);
@@ -188,6 +280,8 @@ const Team = (() => {
   return {
     clipUrl: (p) => `${URL_}/storage/v1/object/public/evf-clips/${p.split('/').map(encodeURIComponent).join('/')}`,
     login,
+    finer,
+    calm,
     sync,
     out,
     get on() {

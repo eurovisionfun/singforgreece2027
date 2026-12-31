@@ -96,9 +96,90 @@ const Cut = (() => {
     for (let i = 0; i < N; i++) if (lab[i] && area[lab[i]] < lim) out[i] = 255;
     return out;
   }
+  /* between the curls the wall behind still shows: a small spot that was unsure and has the colour of the wall is a gap,
+     not clothes. m: how sure the model was, out: after the clothes were made whole, px: the colours of the photo */
+  function gaps(m, out, w, h, px) {
+    const N = w * h,
+      C = Math.max(12, Math.round(Math.max(w, h) / 28)),
+      gw = Math.ceil(w / C),
+      gh = Math.ceil(h / C),
+      G = [0, 1, 2, 3].map(() => new Float32Array(gw * gh));
+    for (let i = 0; i < N; i++) {
+      if (m[i] > 5) continue;
+      const g = ((((i / w) | 0) / C) | 0) * gw + (((i % w) / C) | 0);
+      G[0][g] += px[i * 4];
+      G[1][g] += px[i * 4 + 1];
+      G[2][g] += px[i * 4 + 2];
+      G[3][g]++;
+    }
+    for (let g = 0; g < gw * gh; g++)
+      if (G[3][g] > C) for (let c = 0; c < 3; c++) G[c][g] /= G[3][g];
+      else G[3][g] = 0;
+    /* where nothing of the wall is seen, its colour comes from the nearest place where it is */
+    for (let r = 0; r < gw + gh; r++) {
+      let open = 0;
+      const add = [];
+      for (let y = 0; y < gh; y++)
+        for (let x = 0; x < gw; x++) {
+          const g = y * gw + x;
+          if (G[3][g]) continue;
+          const v = [0, 0, 0, 0];
+          for (const [a, b] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            const X = x + a,
+              Y = y + b,
+              q = Y * gw + X;
+            if (X < 0 || Y < 0 || X >= gw || Y >= gh || !G[3][q]) continue;
+            for (let c = 0; c < 3; c++) v[c] += G[c][q];
+            v[3]++;
+          }
+          if (v[3]) add.push([g, v]);
+          else open++;
+        }
+      for (const [g, v] of add) {
+        for (let c = 0; c < 3; c++) G[c][g] = v[c] / v[3];
+        G[3][g] = 1;
+      }
+      if (!open && !add.length) break;
+    }
+    const like = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      if (m[i] > 225 || out[i] < m[i] + 24) continue;
+      const g = ((((i / w) | 0) / C) | 0) * gw + (((i % w) / C) | 0);
+      if (!G[3][g]) continue;
+      const d = Math.hypot(px[i * 4] - G[0][g], px[i * 4 + 1] - G[1][g], px[i * 4 + 2] - G[2][g]);
+      like[i] = Math.max(0, Math.min(1, (62 - d) / 26));
+    }
+    const seen = new Uint8Array(N),
+      st = new Int32Array(N);
+    for (let s = 0; s < N; s++) {
+      if (seen[s] || !like[s]) continue;
+      let sp = 0;
+      const part = [];
+      st[sp++] = s;
+      seen[s] = 1;
+      while (sp) {
+        const i = st[--sp],
+          x = i % w;
+        part.push(i);
+        for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+          if (j >= 0 && j < N && !seen[j] && like[j]) {
+            seen[j] = 1;
+            st[sp++] = j;
+          }
+      }
+      /* a large one is a dress in the colour of the wall */
+      if (part.length > N * 0.011) continue;
+      for (const i of part) out[i] = out[i] * (1 - like[i]) + Math.min(m[i], 255) * 0.55 * like[i];
+    }
+  }
   /* clothes in the colour of the background come out of the model half transparent: everything well inside the person
      becomes solid, only the outline stays soft. Gaps between arms and body stay open. */
-  function solid(m, w, h, T = 14) {
+  function solid(m, w, h, T = 14, px = null) {
     const N = w * h,
       seen = new Uint8Array(N),
       stack = new Int32Array(N),
@@ -166,15 +247,16 @@ const Cut = (() => {
     }
     const out = new Uint8Array(N);
     for (let i = 0; i < N; i++) out[i] = gap[i] ? m[i] : Math.max(m[i], Math.min(255, Math.max(0, ((d[i] - R * 0.6) / R) * 255)));
+    if (px) gaps(m, out, w, h, px);
     return out;
   }
   /* a weak photo gets a little help: small ones are enlarged, flat or dark ones get their light back, noise is calmed and soft
      edges are sharpened. Nothing is invented: the face stays the one of the photo. A good photo is left as it is. */
-  function better(src) {
+  function better(src, sharp = false) {
     const W = src.naturalWidth || src.width,
       H = src.naturalHeight || src.height,
       big = Math.max(W, H),
-      f = big < 1000 ? Math.min(2, 1200 / big) : 1,
+      f = !sharp && big < 1000 ? Math.min(2, 1200 / big) : 1,
       c = document.createElement('canvas');
     c.width = Math.round(W * f);
     c.height = Math.round(H * f);
@@ -227,14 +309,14 @@ const Cut = (() => {
       gain = hi < 190 && mean < 100 ? Math.min(1.35, 205 / Math.max(60, hi)) : 1,
       gam = mean < 66 && hi < 235 ? 0.9 : 1,
       tiny = big < 620,
-      calm = noise > 5 || tiny,
-      amt = Math.min(tiny ? 0.3 : 0.38, Math.max(f > 1.05 ? 0.18 : 0, (30 - crisp * f) / 45)),
-      changed = f > 1.05 || black > 1 || gain > 1.03 || gam < 0.985 || calm || amt > 0.12;
+      calm = !sharp && (noise > 5 || tiny),
+      amt = sharp ? 0 : Math.min(tiny ? 0.3 : 0.38, Math.max(f > 1.05 ? 0.18 : 0, (30 - crisp * f) / 45)),
+      changed = sharp || f > 1.05 || black > 1 || gain > 1.03 || gam < 0.985 || calm || amt > 0.12;
     if (!changed) return { c, f, changed };
     /* noise: every point leans on the neighbours that look like it */
     if (calm) {
-      for (let pass = 0; pass < (tiny ? 2 : 1); pass++) {
-        const T = tiny ? 13 : 5 + noise * 1.3,
+      for (let pass = 0; pass < 1; pass++) {
+        const T = tiny ? 8 : 5 + noise * 1.1,
           o = new Uint8ClampedArray(p),
           Q = Float32Array.from(Y),
           off = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
@@ -416,7 +498,7 @@ const Cut = (() => {
     W = w;
   }
   let q = Promise.resolve();
-  async function run(img, say = () => {}) {
+  async function run(img, say = () => {}, hq = null) {
     if (!W) {
       starting =
         starting ||
@@ -440,7 +522,7 @@ const Cut = (() => {
       f[i + N] = (d[i * 4 + 1] - 128) / 256;
       f[i + 2 * N] = (d[i * 4 + 2] - 128) / 256;
     }
-    const m = solid(cleanMask((await ask(W, { x: f }, [f.buffer], 180000)).m), n, n, 40),
+    const m = solid(cleanMask((await ask(W, { x: f }, [f.buffer], 180000)).m), n, n, 40, d),
       mc = mk(n, n),
       mx = mc.getContext('2d'),
       id = mx.createImageData(n, n);
@@ -454,7 +536,14 @@ const Cut = (() => {
     }
     if (on < N * 0.004) throw new Error('empty');
     mx.putImageData(id, 0, 0);
-    const fine = better(img),
+    let S = null;
+    if (hq)
+      try {
+        S = (await Sharp.run(img, mc, (v) => say(`Βελτιώνεται η ποιότητα: ${Math.round(v * 100)}%`))).c;
+      } catch (e) {
+        console.warn('sharp', e);
+      }
+    const fine = better(S || img, !!S),
       pic = fine.changed ? fine.c : img,
       o = mk(pic.width, pic.height),
       y = o.getContext('2d', { willReadFrequently: true });
@@ -484,8 +573,8 @@ const Cut = (() => {
     better,
     mend,
     edge: cleanEdge,
-    run: (i, s) => {
-      const r = q.then(() => run(i, s));
+    run: (i, s, hq) => {
+      const r = q.then(() => run(i, s, hq));
       q = r.catch(() => {});
       return r;
     },

@@ -1642,7 +1642,7 @@ function votes() {
 /* photos: background off when possible, small enough to travel fast */
 function pack(o, cut) {
   if (cut) o = trim(o);
-  let z = Math.min(1, 1000 / Math.max(o.width, o.height)),
+  let z = Math.min(1, 1240 / Math.max(o.width, o.height)),
     b = '';
   for (let q = 0.86; q > 0.4; q -= 0.1) {
     const t = document.createElement('canvas');
@@ -1653,8 +1653,8 @@ function pack(o, cut) {
     y.drawImage(o, 0, 0, t.width, t.height);
     b = t.toDataURL('image/webp', q);
     if (!b.startsWith('data:image/webp')) b = t.toDataURL(cut ? 'image/png' : 'image/jpeg', q);
-    if (b.length < 190000) break;
-    z *= 0.88;
+    if (b.length < 270000) break;
+    z *= 0.92;
   }
   return b;
 }
@@ -1719,6 +1719,7 @@ $('inb').onclick = () => {
 };
 $('teamX').onclick = () => $('teamDlg').close();
 every(6000, () => Team.sync());
+every(7000, () => Team.finer());
 every(2500, () => {
   Clips.run();
   Clips.up();
@@ -1744,10 +1745,12 @@ async function addPhoto(a, file) {
     return n > (d.length / 64) * 0.04;
   };
   let o = c,
+    fine = false,
     cut = alpha(c);
   if (!cut) {
     try {
-      o = await Cut.run(c, say);
+      o = await Cut.run(c, say, Team.calm());
+      fine = Team.calm();
       cut = true;
       say('Η φωτογραφία είναι έτοιμη.');
     } catch (e) {
@@ -1758,6 +1761,7 @@ async function addPhoto(a, file) {
   }
   if (!art(a.id)) return;
   putPhoto(a, pack(o, cut), cut);
+  if (fine) a.hq = a.photo;
   save();
   paint();
 }
@@ -2108,8 +2112,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=6c1e7f10&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=6c1e7f10&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=e0505240&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=e0505240&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();
