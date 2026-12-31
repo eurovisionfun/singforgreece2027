@@ -21,6 +21,20 @@ const heart = (c = '') => `<svg viewBox="0 0 100 95" class="${c}" aria-hidden="t
     /^https:\/\/(www\.instagram\.com|platform\.twitter\.com|www\.tiktok\.com|www\.youtube-nocookie\.com)\//.test(u || '')
       ? u
       : 'about:blank';
+/* older phones (iOS 15) do not know the units of a container; ours is the whole screen, so the plain ones do the same work */
+if (!(window.CSS && CSS.supports && CSS.supports('width', '1cqw')) || new URLSearchParams(location.search).has('nocq'))
+  for (const s of document.querySelectorAll('style'))
+    s.textContent = s.textContent.replace(/(-?\d*\.?\d+)cq([wh])/g, 'calc($1*var(--v$2))').replace(/@container \(/g, '@media (');
+if (!CanvasRenderingContext2D.prototype.roundRect)
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.min(+r || 0, w / 2, h / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+  };
 /* text that comes up word by word */
 const words = (t, d = 0, i0 = 0) => {
   let i = i0;
@@ -390,6 +404,8 @@ function size() {
   W = app.clientWidth;
   H = app.clientHeight;
   if (!W || !H) return;
+  app.style.setProperty('--vw', W / 100 + 'px');
+  app.style.setProperty('--vh', H / 100 + 'px');
   app.style.setProperty('--top', stage.offsetTop + 'px');
   dpr = Math.min(2, devicePixelRatio || 1);
   bd.canvas.width = Math.round(W * Math.min(1.5, dpr));

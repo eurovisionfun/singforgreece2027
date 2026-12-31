@@ -33,17 +33,8 @@ const demo = () => ({
   quiz: {
     sec: 15,
     run: 0,
-    items: [
-      [
-        'Ποια καλλιτέχνιδα εκπροσώπησε πρώτη την Ελλάδα στη Eurovision, το 1974;',
-        ['Ελπίδα', 'Μαρινέλλα', 'Μαριάννα Τόλη', 'Άννα Βίσση'],
-        1,
-      ],
-      ['Με ποιο συγκρότημα πήγε η Έλενα Παπαρίζου στη Eurovision το 2001;', ['One', 'C:Real', 'Antique', 'Hi-5'], 2],
-      ['Πόσους βαθμούς πήρε το «My Number One» στον τελικό του 2005;', ['230', '198', '252', '274'], 0],
-      ['Σε ποια θέση τερμάτισε η Klavdia με την «Αστερομάτα» το 2025;', ['4η', '6η', '8η', '11η'], 1],
-      ['Με ποιο τραγούδι κέρδισε ο Akylas το Sing for Greece 2026;', ['Χάνομαι', 'Paréa', 'Dark Side of the Moon', 'Ferto'], 3],
-    ].map(([t, o, ok]) => ({ id: uid(), t, o, ok })),
+    /* the questions live only in the browser of the control, never in this public code */
+    items: [],
   },
   welcome: {
     text: 'Καλώς ήρθες στο Eurovisionfun!',
@@ -615,6 +606,7 @@ const stateMsg = () => {
     ver: VER,
     now: Date.now(),
     pg: prog(),
+    rz: D.rz || 0,
     sc: live ? live.sc : null,
     agg: q ? { [q]: agg(q, most(live.sc)) } : {},
   };
@@ -1849,6 +1841,7 @@ $('reset').onclick = (e) => {
     D.peak = 0;
     D.nx = D.flow[0] ? { id: D.flow[0].id, k: 0 } : null;
     D.ep++;
+    D.rz = Date.now();
     delete b.dataset.s;
     b.textContent = 'Μηδενισμός βραδιάς';
     save();
@@ -2097,8 +2090,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=17697149&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=17697149&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=a08956c8&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=a08956c8&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();

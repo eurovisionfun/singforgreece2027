@@ -3,7 +3,10 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const POINTS = 12,
-  SAME = 60 /* new devices that one connection may bring to one vote */,
+  /* new devices that one connection may bring to one vote: mobile networks put many people behind the same address,
+     so the limit grows with the vote itself; a phone that was left out tries again a few seconds later */
+  SAME = 150,
+  SHARE = 0.15,
   ID = /^[\w-]{8,40}$/,
   Q = /^[\w:~-]{2,60}$/,
   PH = /^[\w-]{4,40}$/;
@@ -169,6 +172,16 @@ async function clip(id, env) {
   });
 }
 
+/* the ranking as it was last shown on the air, for the posts of the team; public, like the scene it came from */
+const last = { txt: '', at: 0 };
+async function results(env) {
+  if (!last.txt || Date.now() - last.at > 4000) {
+    last.txt = await show(env).results();
+    last.at = Date.now();
+  }
+  return json(last.txt, 200, { 'access-control-allow-origin': '*' });
+}
+
 /* ---------- the control ---------- */
 async function same(a, b) {
   const h = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -227,6 +240,7 @@ export default {
       p = url.pathname,
       o = req.headers.get('origin');
     try {
+      if (p === '/api/r' && req.method === 'GET') return await results(env);
       if (o && o !== url.origin) return json({ err: 'origin' }, 403);
       if (p === '/api/s' && req.method === 'GET') return await scene(env, ctx);
       if (p === '/api/v' && req.method === 'POST') return await voteIn(req, env, ctx);
@@ -252,6 +266,8 @@ export class Show extends DurableObject {
     );
     const s = this.sql.exec("SELECT v FROM kv WHERE k='state'").toArray()[0];
     this.state = s ? JSON.parse(s.v) : { sc: null };
+    const b = this.sql.exec("SELECT v FROM kv WHERE k='board'").toArray()[0];
+    this.board = b ? JSON.parse(b.v) : null;
     this.tot = {};
     for (const r of this.sql.exec('SELECT q,v,COUNT(*) n FROM votes GROUP BY q,v')) this.add(r.q, r.v, r.n);
     this.seen = new Map();
@@ -314,7 +330,7 @@ export class Show extends DurableObject {
         if (!o) {
           /* counted in memory only, nothing about the connection is written down */
           const n = this.from.get(ip) || 0;
-          if (n >= SAME) continue;
+          if (n >= Math.max(SAME, SHARE * ((this.tot[q] || {}).n || 0))) continue;
           this.from.set(ip, n + 1);
         }
         this.sql.exec('INSERT INTO votes(q,d,v) VALUES(?,?,?) ON CONFLICT(q,d) DO UPDATE SET v=excluded.v', q, d, v);
@@ -329,7 +345,8 @@ export class Show extends DurableObject {
   control(m, cid) {
     const now = Date.now();
     if (m && m.t === 'state') {
-      const { t, now: x, agg, ...s } = m;
+      const { t, now: x, agg, rz, ...s } = m;
+      this.keepBoard(s, rz);
       if (typeof s.sc === 'object') {
         const j = JSON.stringify(s);
         if (j !== this.last) {
@@ -355,6 +372,25 @@ export class Show extends DurableObject {
         .toArray()
         .map((r) => r.id),
     };
+  }
+  /* a ranking stays here after its scene has gone; a reset of the evening throws away what came before it */
+  keepBoard(s, rz) {
+    const c = s.sc;
+    if (this.board && rz > this.board.at) {
+      this.board = null;
+      this.sql.exec("DELETE FROM kv WHERE k='board'");
+    }
+    if (!c || c.type !== 'board' || !Array.isArray(c.rows) || !c.rows.length) return;
+    const rows = c.rows.slice(0, 60).map((r) => ({ id: r.id, name: r.name, song: r.song, v: Math.round(r.v * 1000) / 1000 })),
+      of = (s.pg && s.pg.of) || 0,
+      j = JSON.stringify([rows, of]);
+    if (this.board && j === this.boardJ) return;
+    this.boardJ = j;
+    this.board = { at: Date.now(), of, rows };
+    this.sql.exec("INSERT INTO kv(k,v) VALUES('board',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", JSON.stringify(this.board));
+  }
+  results() {
+    return JSON.stringify(this.board || { at: 0, of: 0, rows: [] });
   }
   /* wrong codes, counted once for all the copies of the server */
   bad(ip) {
