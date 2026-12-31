@@ -2422,7 +2422,7 @@ if (MON) {
   every(2000, () => {
     const off = !Net.up || (heard && Date.now() - heard > 14000);
     $('live').classList.toggle('off', !!off);
-    $('live').lastChild.textContent = off ? 'Σύνδεση…' : 'Eurofans';
+    $('live').lastChild.textContent = off ? 'Σύνδεση…' : 'LIVE';
   });
   addEventListener('pageshow', (e) => {
     if (e.persisted) hi();

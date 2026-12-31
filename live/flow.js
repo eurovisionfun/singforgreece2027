@@ -37,7 +37,7 @@ function makeFlow(o) {
   D.hist = [];
 }
 const FDEF = {
-  st: ['wait', 'reveal', 'vote'],
+  st: ['wait', 'reveal', 'vote', 'result', 'mood'],
   total: 20,
   every: 5,
   welcome: true,
@@ -64,6 +64,16 @@ function flowInit() {
     if (a && D.nx && D.nx.id === a.id && !D.nx.k && !D.out.length) D.nx = { id: N[0].id, k: 0 };
   }
   D.fs = 1;
+  /* once: every artist gets all five steps; the place we are at stays the same */
+  if (!D.f5) {
+    const at = D.nx && D.flow.find((x) => x.id === D.nx.id),
+      was = at && isArt(at) ? at.st[D.nx.k] : '';
+    for (const x of D.flow)
+      if (isArt(x) && D.flow.filter((y) => y.n === x.n).length === 1) x.st = [...FDEF.st, ...(x.st.includes('quote') ? ['quote'] : [])];
+    if (was) D.nx.k = Math.max(0, at.st.indexOf(was));
+    D.fo.st = [...FDEF.st];
+  }
+  D.f5 = 1;
   D.fmade = 1;
   D.fv = 2;
 }
