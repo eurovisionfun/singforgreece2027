@@ -199,6 +199,11 @@ function next() {
       return;
     }
     const w = ready(s);
+    if (w && chosen) {
+      /* picked by hand: it says what is missing instead of jumping to something else */
+      say(w);
+      return;
+    }
     if (w) {
       skipped.push(sName(s.t));
       r = after(r);
@@ -207,11 +212,18 @@ function next() {
     pressed = Date.now();
     mark();
     const now = r;
+    /* waiting again for somebody who had come out: he and those after him are still to come, in the same order */
+    if (s.t === 'wait' && x.n <= said().length) {
+      const gone = said().slice(x.n - 1);
+      D.out = said().slice(0, x.n - 1);
+      D.arts = [...gone.map(art), ...D.arts.filter((a) => !gone.includes(a.id))];
+    }
     if (!put(s)) {
       D.hist.pop();
       return;
     }
     D.fl = now;
+    chosen = false;
     cue(after(now));
     paint();
     say(skipped.length ? `Δεν είχε τι να δείξει, οπότε το προσπέρασα: ${skipped.join(', ')}.` : '');
@@ -224,27 +236,39 @@ function next() {
       : 'Η ροή τελείωσε. Πάτα ό,τι θέλεις για να συνεχίσεις από εκεί.',
   );
 }
-function back() {
+/* back and forward only move the choice: what is on the air changes with the big button or with Space, never with these */
+let chosen = false;
+function go(r) {
+  if (!r) return;
+  /* back at the natural next one: the order goes on as if nothing had been touched */
+  const n = D.fl && after(D.fl);
+  chosen = !(n && n.id === r.id && n.k === r.k);
+  cue(r);
+  paint();
+  scrollCue();
+}
+const lastStep = () => {
+  const y = D.flow[D.flow.length - 1];
+  return y ? { id: y.id, k: isArt(y) ? y.st.length - 1 : 0 } : null;
+};
+const back = () => go(D.nx ? before(D.nx) : lastStep());
+/* the end of a break: what was on the air before it returns */
+function unbreak() {
   if (Date.now() - pressed < 900 || idle) return;
   let h;
   while ((h = D.hist.pop())) {
+    if (h.s.t === 'msg' || (FNAME[h.s.t] && !art(h.s.a)) || ready(h.s)) continue;
     if (h.s.p) pick(h.s);
-    /* the count of the evening goes back too */
-    if (h.out) D.out = h.out.filter((i) => art(i));
-    if ((FNAME[h.s.t] && !art(h.s.a)) || ready(h.s)) continue;
     pressed = Date.now();
     put(h.s);
-    D.nx = h.nx;
     D.fl = h.fl;
     cue(D.nx);
     paint();
-    say('Γύρισες στο προηγούμενο.');
-    scrollCue();
     return;
   }
-  stepBack();
+  say('Δεν υπάρχει κάτι πριν από το διάλειμμα. Πάτα Space για το επόμενο.');
 }
-/* nothing usable is remembered: the order itself knows what comes before */
+/* the step before this one in the order */
 const before = (r) => {
   const i = D.flow.findIndex((x) => r && x.id === r.id),
     x = D.flow[i],
@@ -253,59 +277,12 @@ const before = (r) => {
   if (isArt(x) && r.k > 0) return { id: x.id, k: r.k - 1 };
   return y ? { id: y.id, k: isArt(y) ? y.st.length - 1 : 0 } : null;
 };
-/* how many have been announced when the evening stands at this step */
-function outAt(r) {
-  const N = new Set();
-  for (const x of D.flow) {
-    if (isArt(x)) {
-      const k = x.st.indexOf('reveal');
-      if (k >= 0 && (x.id !== r.id || r.k >= k)) N.add(x.n);
-    }
-    if (x.id === r.id) break;
-  }
-  return N.size;
-}
-/* the step before the one on the air (or before the next one, when what is on the air was put by hand) */
-function prevStep() {
-  let r = live && D.fl ? D.fl : D.nx || (D.flow.length ? { id: D.flow[D.flow.length - 1].id, k: 99 } : null);
-  while ((r = before(r))) {
-    const s = sceneAt(r);
-    /* a quiz or a round of votes does not start again by itself */
-    if (s && s.t !== 'quiz' && s.t !== 'auto' && !(FNAME[s.t] && !art(s.a)) && !ready(s)) return [r, s];
-  }
-  return null;
-}
-function stepBack() {
-  const p = prevStep();
-  if (!p) {
-    /* nothing earlier was on the air: then the choice itself goes one step back */
-    const b = D.nx && before(D.nx);
-    if (!b) return say('Είσαι στο πρώτο βήμα της ροής.');
-    pressed = Date.now();
-    cue(b);
-    paint();
-    say('Επόμενο είναι πάλι το προηγούμενο βήμα.');
-    return scrollCue();
-  }
-  const [r, s] = p;
-  pressed = Date.now();
-  if (s.p) pick(s);
-  D.out = said().slice(0, outAt(r));
-  put(s);
-  D.fl = r;
-  cue(after(r));
-  paint();
-  say('Γύρισες στο προηγούμενο βήμα της ροής.');
-  scrollCue();
-}
 function skip() {
-  if (!D.nx) return;
-  cue(after(D.nx));
-  paint();
-  scrollCue();
+  const n = D.nx && after(D.nx);
+  if (n) go(n);
 }
 function brk() {
-  if (live && live.s.t === 'msg') return back();
+  if (live && live.s.t === 'msg') return unbreak();
   mark();
   if (!put({ t: 'msg', a: sel.a })) D.hist.pop();
   paint();
@@ -414,6 +391,7 @@ function flowList() {
       h.setAttribute('aria-label', 'Επόμενο: ' + (isArt(x) ? x.n + 'ος καλλιτέχνης' : sName(x.t)));
       h.onclick = () => {
         open_ = open_ === x.id ? '' : x.id;
+        chosen = true;
         cue({ id: x.id, k: 0 });
         paint();
       };
@@ -429,6 +407,7 @@ function flowList() {
             (isNx && D.nx.k === k ? 'nx ' : '') +
             ((isNx && k < D.nx.k) || (at >= 0 && i < at) || (at < 0 && airAt) ? 'ok' : '');
           b.onclick = () => {
+            chosen = true;
             cue({ id: x.id, k });
             paint();
           };
@@ -506,8 +485,8 @@ function deck() {
       : subOf(x)
     : '';
   $('next').disabled = !c;
-  $('skip').disabled = !c;
-  $('back').disabled = !D.hist.length && !prevStep() && !(D.nx && before(D.nx));
+  $('skip').disabled = !D.nx || !after(D.nx);
+  $('back').disabled = D.nx ? !before(D.nx) : !D.flow.length;
   $('brk').textContent = live && live.s.t === 'msg' ? 'Τέλος διαλείμματος' : 'Διάλειμμα';
   /* who is it? as soon as we wait for somebody */
   const ask = c && isArt(x) && c.t === 'reveal' && x.n > said().length,
@@ -601,7 +580,12 @@ let goOn = 0;
 function flowTimer() {
   if (!goOn || Date.now() < goOn) return;
   goOn = 0;
-  if (D.fauto && live && !live.auto && !live.sc.on) next();
+  if (D.fauto && live && !live.auto && !live.sc.on) {
+    /* by itself it always follows what is on the air, wherever the choice stands */
+    if (D.fl) D.nx = after(D.fl);
+    chosen = false;
+    next();
+  }
 }
 
 /* ---------- rehearsal: everything works, nothing leaves this computer ---------- */

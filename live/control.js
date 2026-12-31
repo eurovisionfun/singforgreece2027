@@ -1888,19 +1888,29 @@ $('cp').onclick = () =>
     }, 1500);
   });
 addEventListener('keydown', (e) => {
-  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey)
+  if ((/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !/^(checkbox|radio|range|button)$/.test(e.target.type)) || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey)
     return;
   if (!$('lock').hidden || !$('busy').hidden) return;
   const btn = e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible');
-  if (e.code === 'Space' && !btn) {
+  /* Space always puts the chosen step on the air, whatever was clicked last */
+  if (e.code === 'Space') {
     e.preventDefault();
     if (!e.repeat) next();
-  } else if (e.key === 'ArrowLeft') back();
-  else if (e.key === 'ArrowRight') skip();
-  else if (FLOW[+e.key - 1] && art(sel.a)) {
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    back();
+  } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    skip();
+  } else if (FLOW[+e.key - 1] && art(sel.a)) {
     sel = { t: FLOW[+e.key - 1][0], a: sel.a };
     paint();
   } else if (e.key === 'Enter' && !btn) takeIt();
+});
+/* a button that was clicked does not keep the keys for itself */
+addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button,input[type=checkbox],input[type=radio]');
+  if (b && e.detail && !b.closest('dialog')) b.blur();
 });
 /* ---------- the parts of the screen ---------- */
 function tab(t) {
@@ -2090,8 +2100,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=c6b521fe&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=c6b521fe&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=a8344fa7&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=a8344fa7&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();
