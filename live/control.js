@@ -48,7 +48,7 @@ const demo = () => ({
   welcome: {
     text: 'Καλώς ήρθες στο Eurovisionfun!',
     sub: 'Παρακολουθούμε μαζί το Sing for Greece 2027\u00a0|\u2060\u00a0Οι\u00a0Φιναλίστ και γνωρίζουμε τις 20 συμμετοχές που διεκδικούν μια θέση στον μεγάλο τελικό.',
-    note: 'Αντιδράσεις από Eurofans για Eurofans, χωρίς κανέναν επίσημο χαρακτήρα.',
+    note: 'Η ψηφοφορία γίνεται από Eurofans για Eurofans και δεν αποτελεί μέρος της επίσημης διαδικασίας του Sing\u00a0for\u00a0Greece\u00a02027.',
     until: '',
   },
   start: {
@@ -101,6 +101,7 @@ if (D.poll.text === 'Ποιος ημιτελικός είναι πιο δυνα�
       'Καλώς ήρθατε στο Eurovisionfun!': 1,
       'Μείνετε μαζί μας!': 1,
       'Τι περιμένετε περισσότερο στο Sing for Greece;': 1,
+      'Αντιδράσεις από Eurofans για Eurofans, χωρίς κανέναν επίσημο χαρακτήρα.': 1,
       'Αντιδράσεις από Eurofans για Eurofans, χωρίς επίσημο χαρακτήρα και χωρίς σχέση με την ΕΡΤ.': 1,
       'Μια ψηφοφορία από Eurofans για Eurofans, χωρίς επίσημο χαρακτήρα και χωρίς σχέση με την ΕΡΤ.': 1,
       'Επιστρέφουμε σε λίγο!': 1,
@@ -242,14 +243,26 @@ let sel = { t: 'welcome', a: D.arts[0] && D.arts[0].id },
   fileFor = null;
 const NOW = Date.now();
 const art = (id) => D.arts.find((a) => a.id === id),
-  say = (t) => {
-    $('msg').textContent = t || '';
+  /* a note stays as long as it takes to read it, and goes at once with the next press */
+  unsay = () => {
     clearTimeout(say.t);
-    if (t)
-      say.t = setTimeout(() => {
-        $('msg').textContent = '';
-      }, 9000);
+    say.end = 0;
+    $('msg').classList.add('off');
+    say.t = setTimeout(() => {
+      $('msg').textContent = '';
+    }, 260);
+  },
+  say = (t) => {
+    clearTimeout(say.t);
+    say.end = 0;
+    $('msg').textContent = t || '';
+    $('msg').classList.remove('off');
+    if (!t) return;
+    const ms = Math.min(7000, Math.max(3200, t.length * 62));
+    say.end = Date.now() + ms;
+    say.t = setTimeout(unsay, ms);
   };
+addEventListener('pointerdown', () => say.end && unsay(), true);
 const FLOW = [
     ['wait', 'Αναμονή'],
     ['reveal', 'Αποκάλυψη'],
@@ -764,6 +777,7 @@ function takeIt() {
   btns();
 }
 every(400, () => {
+  if (say.end && Date.now() > say.end + 300) unsay();
   if (!live || idle) return;
   if (live.sc.type === 'quiz') {
     if (live.sc.on && live.sc.end && Date.now() > live.sc.end) {
@@ -2083,8 +2097,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=26b5cd65&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=26b5cd65&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=17697149&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=17697149&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();
