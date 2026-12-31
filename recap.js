@@ -12,7 +12,7 @@ function state(k){const L=list(k),miss=L.filter(e=>!src(e.a)),un=st.artists.some
   if(L.length&&np.length)out.push(`Λείπει η θέση από: ${short(np.map(e=>e.a))}`);if(two.length)out.push(`Τη θέση ${two[0][0]} την έχουν δύο καλλιτέχνες`);if(miss.length)out.push(miss.length===1?`Λείπει το απόσπασμα από: ${short([miss[0].a])}`:miss.length===L.length?'Δεν υπάρχουν ακόμα αποσπάσματα':`Λείπουν ${miss.length} αποσπάσματα`);
   return{ok:L.length>1&&!un&&!np.length&&!two.length&&!miss.length,out,done:L.length-miss.length,of:Math.max(1,L.length)};}
 const title=k=>up(st.tx['semi'+k].title.replace(/\s*\n\s*/g,' ').trim())||`${k}ΟΣ ΗΜΙΤΕΛΙΚΟΣ`;
-function caption2(k){const L=list(k).filter(e=>e.a.name.trim()),x=st.ch==='x',h=`🇬🇷 SING FOR GREECE 2027 | ${k}ος ΗΜΙΤΕΛΙΚΟΣ`,s=`Ακούστε τα ${L.length} τραγούδια του ${k}ου ημιτελικού με τη σειρά εμφάνισης!`;
+function caption2(k){const L=list(k).filter(e=>e.a.name.trim()),x=st.ch==='x',h=`🇬🇷 SING FOR GREECE 2027 | RECAP ${k}ου ΗΜΙΤΕΛΙΚΟΥ`,s=`Ακούστε τα ${L.length} τραγούδια του ${k}ου ημιτελικού με τη σειρά εμφάνισης!`;
   return[h,s,...(x?[]:[L.map(e=>`${e.n}. ${e.a.name.trim()}${e.a.song.trim()?` – «${e.a.song.trim()}»`:''}`).join('\n')]),'Ποιο τραγούδι ξεχωρίσατε; Πείτε μας στα σχόλια!','📹 ΕΡΤ'].join('\n\n');}
 
 /* ---------- drawing ---------- */
@@ -32,7 +32,7 @@ function equal(c,T,t){const{q}=T,[w,h]=SZ[q],g=EQ[q],rows=Math.ceil(h/g.step)+1,
 function calm(c,T,t){c.drawImage(T.bg,0,0);equal(c,T,t);}
 /* smallest heart that hides the whole frame */
 const cover={};function coverSize(w,h){const k=w+'x'+h;if(cover[k])return cover[k];const x=mk(8,8).getContext('2d');let s=Math.max(w,h);for(;s<12000;s+=80){hPath(x,s);const ox=s/2-w/2,oy=s*.46-h/2;if([[0,0],[w,0],[0,h],[w,h],[w/2,h],[w/2,0]].every(([a,b])=>x.isPointInPath(a+ox,b+oy)))break;}return cover[k]=s*1.04;}
-const G={v:{hx:0,s:190,cy:1306,pill:108,font:62,min:34,song:46,gap:34,win:[540,912,640]},x:{s:114,cy:978,pill:66,font:42,min:28,song:30,gap:10,win:[1400,540,700]}};
+const G={v:{hx:0,s:190,cy:1306,pill:108,font:62,min:34,song:46,gap:34,win:[540,948,590]},x:{s:114,cy:978,pill:66,font:42,min:28,song:30,gap:10,win:[1400,540,700]}};
 const CORE={v:620,x:540};
 /* where the heart rests and how the name sits next to it */
 function place(e,q){const g=G[q],w=SZ[q][0],nm=up(e.a.name.trim())||'ΟΝΟΜΑ',c=mk(8,8).getContext('2d'),max=q==='v'?w-2*84-g.s*.62:1010;let n=g.font;while(n>g.min&&textW(c,nm,800,n)>max-n*.8)n--;const tw=Math.min(max-n*.8,textW(c,nm,800,n)),pw=g.s*.55+tw+n*.62,x0=q==='v'?(w-(g.s*.5+pw))/2+g.s*.5:XB.x+g.s*.46;return{x:x0,y:g.cy,s:g.s,n,nm,tw,pw,song:e.a.song.trim()};}
@@ -57,8 +57,11 @@ function opening(c,T,t){const{q,E,stills,k}=T,[w,h]=SZ[q],[x,y,s0]=G[q].win,run=
   const beat=T.L?Reel.kit.levelAt(T.L,t,0):0;calm(c,T,t,beat);if(q==='v')logosAt(c,q);else Brand.duo(c,190+222,150,1.1);
   const B=s*WIN;Brand.echoes(c,x,y,B,.9,q==='v'?y-B*.47:20,q==='v'?y+B*.56:h-20);Brand.fold(c,x,y,B*(1+.012*beat),0,2.6,2);Brand.fold(c,x,y,s*1.12*(1+.01*beat),0,1.6,1);
   c.save();c.beginPath();Brand.hp(c,x,y,s);c.clip();c.fillStyle='#0a0418';c.fillRect(x-s/2,y-s/2,s,s);const g=stills[i];if(g){const z=Math.max(s/g.width,s*.96/g.height)*(1.12-.08*f),dw=g.width*z,dh=g.height*z;c.imageSmoothingQuality='high';c.drawImage(g,x-dw/2,y-s*.456+(s*.95-dh)/2,dw,dh);}c.restore();
-  c.save();c.textBaseline='alphabetic';const sub=`ΤΑ ${E.length} ΤΡΑΓΟΥΔΙΑ\nΜΕ ΤΗ ΣΕΙΡΑ ΕΜΦΑΝΙΣΗΣ`;
-  if(q==='v'){words(c,title(k),w/2,486,104,w-2*96,'#fff');words(c,sub,w/2,1398,60,w-2*130,LIME);}else{const m=title(k).split(' ');words(c,[m[0],m.slice(1).join(' ')].join('\n'),190,470,132,640,'#fff','left');words(c,sub,193,722,50,640,LIME,'left');}c.restore();}
+  c.save();c.textBaseline='alphabetic';const day=date(k),n=E.length;
+  if(q==='v'){words(c,'RECAP',w/2,446,96,600,LIME);words(c,title(k),w/2,544,92,w-2*110,'#fff');if(day)words(c,day,w/2,1398,58,w-2*130,'#fff');words(c,`ΤΑ ${n} ΤΡΑΓΟΥΔΙΑ\nΜΕ ΤΗ ΣΕΙΡΑ ΕΜΦΑΝΙΣΗΣ`,w/2,day?1454:1410,44,w-2*130,LIME);}
+  else{const m=title(k).split(' ');words(c,'RECAP',190,392,140,640,LIME,'left');words(c,[m[0],m.slice(1).join(' ')].join('\n'),190,520,116,640,'#fff','left');if(day)words(c,day,193,716,54,640,'#fff','left');words(c,`ΤΑ ${n} ΤΡΑΓΟΥΔΙΑ\nΜΕ ΤΗ ΣΕΙΡΑ ΕΜΦΑΝΙΣΗΣ`,193,792,42,640,LIME,'left');}c.restore();}
+/* the day of the semi-final, as it is written on its own post */
+const date=k=>up(String(st.tx['semi'+k].sub||'').replace(/\s+/g,' ').trim());
 const WIN=1.26;
 function logosAt(c,q){const kw=W,kh=H;[W,H]=SZ[q];try{q==='v'?logos(c,292):corners(c,96,72);}finally{W=kw;H=kh;}}
 /* the end: our logo, with a heart that keeps beating */
@@ -99,7 +102,7 @@ async function make(k,q,tell){const M=await Reel.lib(),[w,h]=SZ[q],J=job={stop:f
   S.forEach((s,i)=>{const lo=i?.15:Math.min(IN,Math.max(0,s.dur-seg-1)),hi=Math.max(lo,s.dur-seg-(i===N-1?OUT:0)-1),o=own.get(E[i].a.id);s.at=o===undefined?best(s.P,s.dur,seg,lo,hi):Math.max(0,Math.min(o,s.dur-seg));s.auto=s.at;});
   const total=IN+N*seg+OUT,mixd=mixAll(S,seg,total),L=analyse(mixd,0),T={q,k,E,seg,L,bg:back0(q),fix:fixed(q),P:E.map(e=>place(e,q)),stills:[]};
   for(let i=0;i<N;i++){const s=S[i],g=await new M.CanvasSink(s.vt).getCanvas(Math.min(s.dur-.1,s.at+seg*.5)),c=CROP[s.q],o=mk(960,Math.round(960*c[3]/c[2]));if(g)o.getContext('2d').drawImage(g.canvas,...c,0,0,o.width,o.height);T.stills.push(o);ck();}
-  const c=mk(w,h),x=c.getContext('2d',{alpha:false}),out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()}),V=new M.CanvasSource(c,{codec:'avc',bitrate:8e6,keyFrameInterval:2}),A=new M.AudioSampleSource({codec:'aac',bitrate:192e3});out.addVideoTrack(V,{frameRate:FPS});out.addAudioTrack(A);
+  const c=mk(w,h),x=c.getContext('2d',{alpha:false}),out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()}),V=new M.CanvasSource(c,{codec:'avc',bitrate:12e6,keyFrameInterval:4}),A=new M.AudioSampleSource({codec:'aac',bitrate:192e3});out.addVideoTrack(V,{frameRate:FPS});out.addAudioTrack(A);
   let wl=null,it=null,cur=null,nxt=null;try{wl=await navigator.wakeLock.request('screen');}catch(e){}
   const shut=async()=>{if(cur)cur.close();if(nxt&&nxt!==cur)nxt.close();cur=nxt=null;if(it)await it.return();it=null;};
   try{await out.start();let at=0;const snd=async upto=>{while(at<mixd.n&&at/SR<upto){const n=Math.min(SR,mixd.n-at),f=new Float32Array(n*2);for(let z=0;z<n;z++){f[z*2]=mixd.ch[0][at+z];f[z*2+1]=mixd.ch[1][at+z];}const s=new M.AudioSample({data:f,format:'f32',numberOfChannels:2,sampleRate:SR,timestamp:at/SR});await A.add(s);s.close();at+=n;}};
@@ -111,13 +114,13 @@ async function make(k,q,tell){const M=await Reel.lib(),[w,h]=SZ[q],J=job={stop:f
   return{blob:new Blob([out.target.buffer],{type:'video/mp4'}),dur:total,at:new Map(E.map((e,i)=>[e.a.id,S[i].at])),seg,ids:E.map(e=>e.a.id+e.n+e.s.key).join()};}
 
 /* ---------- a still for the card and the page ---------- */
-function poster(c,k,w,h){const q=w>h?'x':'v',key=JSON.stringify([k,q,st.hue,st.bd,st.tx['semi'+k].title,list(k).length]);if(c.canvas.dataset.k===key)return;c.canvas.dataset.k=key;const[a,b]=SZ[q],o=mk(a,b),x=o.getContext('2d');bigHeart(x,q,{x:a/2,y:b/2,s:100},1,'',1,0,.4,{core:q==='v'?900:830});x.save();x.shadowColor='rgba(70,0,90,.6)';x.shadowBlur=20;words(x,title(k).replace(' ','\n'),a/2,b/2-40,q==='v'?116:108,q==='v'?620:570,'#fff');x.restore();const s=Math.max(w/a,h/b);c.imageSmoothingQuality='high';c.drawImage(o,(w-a*s)/2,(h-b*s)/2,a*s,b*s);}
+function poster(c,k,w,h){const q=w>h?'x':'v',key=JSON.stringify([k,q,st.hue,st.bd,st.tx['semi'+k].title,st.tx['semi'+k].sub,list(k).length]);if(c.canvas.dataset.k===key)return;c.canvas.dataset.k=key;const[a,b]=SZ[q],o=mk(a,b),x=o.getContext('2d');bigHeart(x,q,{x:a/2,y:b/2,s:100},1,'',1,0,.4,{core:q==='v'?900:830});x.save();x.shadowColor='rgba(70,0,90,.6)';x.shadowBlur=20;{const Y=b/2-(q==='v'?20:0),z=q==='v'?1:.92,day=date(k);words(x,'RECAP',a/2,Y-112*z,150*z,600*z,LIME);words(x,title(k).replace(' ','\n'),a/2,Y+2*z,96*z,600*z,'#fff');if(day)words(x,day,a/2,Y+178*z,48*z,560*z,'#fff');}x.restore();const s=Math.max(w/a,h/b);c.imageSmoothingQuality='high';c.drawImage(o,(w-a*s)/2,(h-b*s)/2,a*s,b*s);}
 
 /* ---------- the page ---------- */
 const WHY={cancel:'Η δημιουργία του reel ακυρώθηκε.',few:'Χρειάζονται τουλάχιστον δύο αποσπάσματα.',load:'Ένα από τα αποσπάσματα δεν κατέβηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.',noenc:'Ο browser σου δεν μπορεί να δημιουργήσει βίντεο. Άνοιξε την πλατφόρμα από την τελευταία έκδοση του Chrome ή του Safari.',nodec:'Ο browser σου δεν μπορεί να διαβάσει ένα από τα αποσπάσματα. Δοκίμασε από Chrome ή Safari.'};
 let was='',pct=0,msg='';
 function ui(){const k=+st.view===2?2:1,q=shape(),L=list(k),r=state(k),id=k+q,D=done[id],n=L.filter(e=>src(e.a)).length,busyNow=!!job,now=D&&D.ids!==L.map(e=>{const s=src(e.a);return s?e.a.id+e.n+s.key:'';}).filter(Boolean).join();
-  $('rcT').textContent=`Reel ${k}ου ημιτελικού`;$('rcS').textContent=r.ok?`Υπάρχουν όλα τα αποσπάσματα. Το reel θα έχει διάρκεια περίπου ${Math.round(IN+OUT+n*Math.max(3,Math.min(6,(TOTAL-IN-OUT)/n)))} δευτερόλεπτα.`:r.out.join('. ')+'.'+(n>1?` Μπορείς να το δημιουργήσεις και τώρα, με όσα υπάρχουν (${n} από ${L.length}).`:'');$('rcS').classList.toggle('good',r.ok);
+  $('rcT').textContent=`Recap ${k}ου ημιτελικού`;$('rcS').textContent=r.ok?`Υπάρχουν όλα τα αποσπάσματα. Το reel θα έχει διάρκεια περίπου ${Math.round(IN+OUT+n*Math.max(3,Math.min(6,(TOTAL-IN-OUT)/n)))} δευτερόλεπτα.`:r.out.join('. ')+'.'+(n>1?` Μπορείς να το δημιουργήσεις και τώρα, με όσα υπάρχουν (${n} από ${L.length}).`:'');$('rcS').classList.toggle('good',r.ok);
   const b=$('rcMake');b.disabled=!busyNow&&n<2;b.textContent=busyNow?'Ακύρωση':D?'Δημιουργία ξανά':'Δημιουργία reel';b.className='btn '+(busyNow||(D&&!now)?'cut':'primary');$('rcGet').hidden=!D||busyNow;$('rcCap').hidden=!L.length;$('rcOld').hidden=!D||!now||busyNow;
   $('rcBar').hidden=$('rcMsg').hidden=!busyNow;$('rcBar').firstChild.style.width=pct*100+'%';$('rcMsg').textContent=msg;
   const box=$('rcBox');box.classList.toggle('hz',q==='x');const key=id+(D?D.url:'')+(D?'':'p');if(box.dataset.k!==key){box.dataset.k=key;if(D){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=D.url;box.replaceChildren(v);}else box.replaceChildren(q==='x'?mk(960,540):mk(540,960));}if(!D){const c=box.firstChild;poster(c.getContext('2d'),k,c.width,c.height);}

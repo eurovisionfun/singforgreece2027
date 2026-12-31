@@ -4,8 +4,8 @@ const Reel=(()=>{
 const R={file:null,url:'',v:null,w:16,h:9,dur:0,a:0,b:0,viz:'video',hasV:true,hasA:true,lv:null,frame:'wide',z:1,ox:0,oy:0,gain:1,show:'video',cov:'photo',still:null,near:false,busy:null,thumbs:null};
 /* tall phones fill the screen and trim the sides, so nothing that must be read goes closer to an edge than this */
 const SIDE=120;
-/* two files per artist: v = 1080×1920 for Instagram and TikTok, x = 1920×1080 for X. 20 artists stay under the shared 800 MB */
-const SZ={v:[1080,1920],x:[1920,1080]},MAX={v:16e6,x:22e6};
+/* two files per artist: v = 1080×1920 for Instagram and TikTok, x = 1920×1080 for X. Whoever makes a clip gets it in full quality; the copy for the\n   team shares what is left of the common 800 MB with the clips still to come, up to 48 MB each */
+const SZ={v:[1080,1920],x:[1920,1080]},BEST=10e6,room=k=>{const used=Share.on?+(Share.S.space||0):0,n=Math.max(2,Math.max(20,st.artists.length)*2-st.artists.reduce((s,a)=>s+!!srvClip(a,'v')+!!srvClip(a,'x'),0));return Math.max(k==='x'?20e6:15e6,Math.min(48e6,(820e6-used)/n*(k==='x'?1.3:.7)));},rate=(k,d,fit)=>Math.round(Math.max(1.4e6,Math.min(BEST,((fit?room(k):150e6)*8/d-170e3)*.93)));
 const shapeNow=()=>st.ch==='x'&&R.show==='video'?'x':'v';
 const FR={wide:{x:0,y:565,w:1080,h:608},big:{x:0,y:450,w:1080,h:780},full:{x:0,y:0,w:1080,h:1920}};
 const box=()=>FR[R.frame];
@@ -23,8 +23,9 @@ function placeX(){const s=Math.max(XB.w/R.w,XB.h/R.h),w=R.w*s,h=R.h*s;return{x:X
 function place(){const r=box(),s=Math.max(r.w/R.w,r.h/R.h)*R.z,dw=R.w*s,dh=R.h*s;
   let x=r.x+(r.w-dw)/2+R.ox*r.w,y=r.y+(r.h-dh)/2+R.oy*r.h;x=Math.min(r.x,Math.max(r.x+r.w-dw,x));y=Math.min(r.y,Math.max(r.y+r.h-dh,y));
   R.ox=(x-r.x-(r.w-dw)/2)/r.w;R.oy=(y-r.y-(r.h-dh)/2)/r.h;return{x,y,w:dw,h:dh,s};}
-function names(c,A,y,maxW,big){const nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',song=A.song.trim();let n=big*.74;while(n>38&&textW(c,nm,800,n)>maxW-110)n-=1;const h=badge(c,nm,W/2,y,n);
-  if(song){const t='«'+song+'»',g=fitText(c,t,700,52,30,maxW,false);c.save();c.textAlign='center';glow(c,1.2);font(c,700,g.s);c.fillStyle='#fff';c.fillText(t,W/2,y+h/2+34+g.s*.8);c.restore();}}
+function names(c,A,y,maxW,big){const nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',song=A.song.trim();let n=big*.74;while(n>38&&textW(c,nm,800,n)>maxW-110)n-=1;const h=badge(c,nm,W/2,y,n);label.name=[nm,W/2,y,n,false];label.song=null;
+  if(song){const t='«'+song+'»',g=fitText(c,t,700,52,30,maxW,false);label.song=[t,W/2,y+h/2+34+g.s*.8,g.s,'center'];say(c,label.song);}}
+const label={};function say(c,[t,x,y,s,al]){if(badge.hold)return;c.save();c.textAlign=al;c.textBaseline='alphabetic';glow(c,1.2);font(c,700,s);c.fillStyle='#fff';c.fillText(t,x,y);c.restore();}
 function under(c){drawBack(c);if(R.viz==='audio'){c.save();c.globalAlpha=.1;const G=W===1920?XGRID:GRID;for(let i=0;i<G.cols;i++)for(let k=0;k<G.rows;k++)put1(c,sprite('dim'),i,k,G);c.restore();}}
 /* ---------- the hearts: columns that rise and fall with the sound ---------- */
 const ROW=13,GRID={cols:15,rows:13,w:1080,base:1262,step:61,size:54},FLOOR={cols:15,rows:6,w:1080,base:1874,step:50,size:42},XGRID={cols:27,rows:13,w:1920,base:1000,step:63,size:54},XFLOOR={cols:27,rows:14,w:1920,base:890,step:64,size:48,side:2};
@@ -59,9 +60,12 @@ function over(c,A){const f=R.viz==='audio'?'photo':R.frame;if(f==='photo')front(
   names(c,A,f==='wide'?1290:f==='big'?1345:f==='photo'?1366:1330,W-2*SIDE,88);}
 const hush=(t,d)=>{const q=Math.min(1,d*.25);return Math.cos(Math.PI/2*Math.max(0,Math.min(1,(t-(d-q))/q)));};
 /* the still parts are drawn once and reused for every frame */
-const POP=1.2,back=u=>{u=Math.max(0,Math.min(1,u))-1;return 1+2.9*u*u*u+1.9*u*u;};
-function pop(c,[x,y,s,turn],t){if(t<=0)return;const r=turn-.7*(1-back(t/.45));for(let i=1;i>=0;i--){const q=s/Math.pow(1.5,1-i)*back((t-(1-i)*.11)/.42);if(t<=(1-i)*.11||q<1)continue;c.save();c.translate(x,y);c.rotate(r);Brand.fold(c,0,0,q,0,i*.8,i);c.restore();}}
-function face(c,L,t){if(t>=POP){c.drawImage(L[2],0,0);return;}c.drawImage(L[1],0,0);pop(c,L[3][0],t-.12);pop(c,L[3][1],t-.55);}
+const POP=1.7,back=u=>{u=Math.max(0,Math.min(1,u))-1;return 1+2.9*u*u*u+1.9*u*u;};
+function pop(c,[x,y,s,turn],t,k=1){if(t<=0)return;const r=turn-.7*(1-back(t/.5));for(let i=1;i>=0;i--){const q=s*k/Math.pow(1.5,1-i)*back((t-(1-i)*.13)/.45);if(t<=(1-i)*.13||q<1)continue;c.save();c.translate(x,y);c.rotate(r);Brand.fold(c,0,0,q,0,i*.8,i);c.restore();}}
+function face(c,L,t){const[A,B]=L[3],N=L[4];if(t>=POP){c.drawImage(L[1],0,0);const u=t%5,k=u<.8?.09*Math.max(0,Math.sin(u/.8*Math.PI*3))*(1-u):0;pop(c,A,9,1+k);pop(c,B,9,1+k*1.4);return;}
+  c.drawImage(L[2],0,0);const u=1-Math.pow(1-Math.max(0,Math.min(1,(t-.32)/.6)),3),[x,y,w,h]=N.box;if(u>0){c.save();rr(c,x,y-2,Math.max(h,w*u),h+4,h/2);c.clip();c.translate((1-u)*-h*.7,0);badge.bare=true;badge(c,...N.name);badge.bare=false;c.restore();}
+  if(N.song){const v=1-Math.pow(1-Math.max(0,Math.min(1,(t-.8)/.55)),3);if(v>0){c.save();c.globalAlpha=v;c.translate(0,(1-v)*34);say(c,N.song);c.restore();}}
+  pop(c,A,t-.06);pop(c,B,t-.86);}
 
 /* the wide picture for X: logos in the corners, name and song bottom left over the hearts */
 function overX(c,A){const d=rel('#150538'),p=A.p,cut=p&&st.pm==='cut'&&p.cut,song=A.song.trim(),nm=A.name.trim()?up(A.name.trim()):'ΟΝΟΜΑ ΚΑΛΛΙΤΕΧΝΗ',aud=R.viz==='audio';let g;
@@ -69,11 +73,11 @@ function overX(c,A){const d=rel('#150538'),p=A.p,cut=p&&st.pm==='cut'&&p.cut,son
     g=c.createLinearGradient(0,0,1250,0);g.addColorStop(0,hexA(d,.85));g.addColorStop(.55,hexA(d,.6));g.addColorStop(.72,hexA(d,0));c.fillStyle=g;c.fillRect(0,0,930,H);}
   else{c.save();rr(c,XB.x+1.5,XB.y+1.5,XB.w-3,XB.h-3,21);c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.28)';c.stroke();c.restore();}
   if(aud){c.save();Brand.duo(c,72+246,120,1.15);c.restore();}else{const e=imgs.ef,q=imgs.sfg,cy=997,gap=26,w1=122,w2=176,x2=XB.x+XB.w-w2,x1=x2-gap*2-3-w1;c.save();glow(c,1);if(e)c.drawImage(e,x1,cy-w1*e.height/e.width/2,w1,w1*e.height/e.width);if(q)c.drawImage(q,x2,cy-w2*q.height/q.width/2,w2,w2*q.height/q.width);noGlow(c);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(x2-gap-3,cy-34,3,68);c.restore();}const t=up(st.tx.reel.title.trim().replace(/\n/g,' '));if(t){const f=fitText(c,t,800,44,26,1100,false);c.save();glow(c,1);font(c,800,f.s);c.textAlign='center';c.fillStyle='#fff';if(aud)c.fillText(t,W/2,60);c.restore();}
-  let n=aud?66:44;const max=aud?860:1150;while(n>34&&textW(c,nm,800,n)>max-120)n-=1;const cy=aud?500:972,b=badge(c,nm,aud?64:XB.x-2,cy,n,true);
-  if(song){const f=fitText(c,'«'+song+'»',700,aud?54:33,24,max-60,false);c.save();glow(c,1.2);font(c,700,f.s);c.textAlign='left';c.fillStyle='#fff';c.fillText(f.lines[0],aud?100:XB.x+32,cy+b/2+(aud?22:10)+f.s*.86);c.restore();}}
+  let n=aud?66:44;const max=aud?860:1150;while(n>34&&textW(c,nm,800,n)>max-120)n-=1;const cy=aud?500:972,b=badge(c,nm,aud?64:XB.x-2,cy,n,true);label.name=[nm,aud?64:XB.x-2,cy,n,true];label.song=null;
+  if(song){const f=fitText(c,'«'+song+'»',700,aud?54:33,24,max-60,false);label.song=[f.lines[0],aud?100:XB.x+32,cy+b/2+(aud?22:10)+f.s*.86,f.s,'left'];say(c,label.song);}}
 const LC={v:{},x:{}};
 function sides(c){c.save();c.globalAlpha=.12;for(const i of[0,1,25,26])for(let k=0;k<XFLOOR.rows;k++)put1(c,sprite('dim'),i,k,XFLOOR);c.restore();}
-function layers(A,s=shapeNow()){const C=LC[s],p=A.p,k=JSON.stringify([R.viz,R.viz==='audio'&&p?[p.img.src,p.cut&&p.cut.src,p.v,st.pm]:0,R.frame,st.tx.reel.title,A.name,A.song,st.hue,st.bd]);if(k!==C.k){C.k=k;const[w,q]=SZ[s],a=mk(w,q),b=mk(w,q),kw=W,kh=H;W=w;H=q;try{under(a.getContext('2d'));if(s==='x'&&R.viz!=='audio')sides(a.getContext('2d'));badge.bare=true;(s==='x'?overX:over)(b.getContext('2d'),A);const at=badge.at;badge.bare=false;const f=mk(w,q),x=f.getContext('2d');x.drawImage(b,0,0);at.forEach(p=>heartAt(x,...p));C.y=[a,b,f,at];}finally{badge.bare=false;W=kw;H=kh;}}return C.y;}
+function layers(A,s=shapeNow()){const C=LC[s],p=A.p,k=JSON.stringify([R.viz,R.viz==='audio'&&p?[p.img.src,p.cut&&p.cut.src,p.v,st.pm]:0,R.frame,st.tx.reel.title,A.name,A.song,st.hue,st.bd]);if(k!==C.k){C.k=k;const[w,q]=SZ[s],a=mk(w,q),b=mk(w,q),kw=W,kh=H;W=w;H=q;try{under(a.getContext('2d'));if(s==='x'&&R.viz!=='audio')sides(a.getContext('2d'));badge.bare=true;(s==='x'?overX:over)(b.getContext('2d'),A);const at=badge.at,N={box:badge.box,name:label.name,song:label.song};badge.hold=true;const f=mk(w,q);(s==='x'?overX:over)(f.getContext('2d'),A);badge.hold=false;C.y=[a,b,f,at,N];}finally{badge.bare=badge.hold=false;W=kw;H=kh;}}return C.y;}
 function frame(c,A,put){const wideX=shapeNow()==='x',Y=layers(A),u=Y[0],r=wideX?XB:box(),live=R.v&&!R.v.paused?Math.max(0,R.v.currentTime-R.a):POP;c.drawImage(u,0,0);const top=R.viz!=='audio'&&!wideX&&R.frame==='full',now=R.v?R.v.currentTime:0;if(!top)hearts(c,now);if(R.viz!=='audio'&&put){const p=wideX?placeX():place();c.save();if(wideX)rr(c,r.x,r.y,r.w,r.h,22);else{c.beginPath();c.rect(r.x,r.y,r.w,r.h);}c.clip();c.imageSmoothingQuality='high';put(p);c.restore();}face(c,Y,live);if(top)hearts(c,now);}
 function draw(c,preview){const A=curCong();if(R.show==='cover'){cover(c,A,preview);return;}
   const aud=R.viz==='audio',ok=R.v&&R.v.readyState>=2&&R.hasV;frame(c,A,ok?p=>c.drawImage(R.v,p.x,p.y,p.w,p.h):null);
@@ -134,16 +138,16 @@ async function prepare(){if(!R.file||!R.dur)throw new Error('nofile');const M=aw
   const A=curCong(),a=R.a,b=R.b,d=b-a,J={M,A,a,b,d,g:R.gain,viz:R.viz,frame:R.frame,file:R.file,L:R.lv,P:null,snap:{v:{...place()},x:placeX()},box:{v:{...box()},x:XB},Y:{v:layers(A,'v'),x:layers(A,'x')}};leave();
   if((J.viz==='audio'||!J.L)&&R.hasA&&d<=600){status('Γίνεται ανάλυση του ήχου…');J.P=await pcm(a,b);J.L=J.P?analyse(J.P,a):null;}return J;}
 const NAME={v:'Το κάθετο βίντεο για Instagram και TikTok',x:'Το βίντεο 16:9 για το X'},prog=(k,p)=>{bar(Math.max(2,p*100));status(`${NAME[k]} ετοιμάζεται (${Math.round(p*100)}%). Μην κλείσεις τη σελίδα.`);};
-async function encode(J,shape){const{M,A,a,b,d,g,viz,L}=J;if(viz==='audio')return encodeSound(J,shape);
+async function encode(J,shape,fit){const{M,A,a,b,d,g,viz,L}=J;if(viz==='audio')return encodeSound(J,shape,fit);
   const[CW,CH]=SZ[shape],top=shape==='v'&&J.frame==='full',input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(J.file)}),at=await input.getPrimaryAudioTrack(),vt=await input.getPrimaryVideoTrack();
   if(!vt||!await vt.canDecode())throw new Error('nodec');
   if(at&&!await M.canEncodeAudio('aac')){await loadScript(new URL('aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
   let fps=30;try{fps=(await vt.computePacketStats(120)).averagePacketRate||30;}catch(e){}if(fps>31)fps=fps>49.5&&fps<50.5?25:30;else fps=null;   // 50 and 60 fps are halved, anything else keeps its own rate
-  const vb=Math.round(Math.max(1.4e6,Math.min(8e6,(MAX[shape]*8/d)-170e3)*.94));
+  const vb=rate(shape,d,fit);
   const c=mk(CW,CH),x=c.getContext('2d',{alpha:false}),Y=J.Y[shape],r=J.box[shape],snap=J.snap[shape],o={L,viz,frame:J.frame,k:shape};x.imageSmoothingQuality='high';const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
   const F=Math.min(.12,d/4);let t0=null,v0=null;
   const conv=await M.Conversion.init({input,output:out,tracks:'primary',trim:{start:a,end:b},
-    video:{codec:'avc',bitrate:vb,...(fps?{frameRate:fps}:{}),keyFrameInterval:2,forceTranscode:true,allowTransformationMetadata:false,processedWidth:CW,processedHeight:CH,
+    video:{codec:'avc',bitrate:vb,...(fps?{frameRate:fps}:{}),keyFrameInterval:4,forceTranscode:true,allowTransformationMetadata:false,processedWidth:CW,processedHeight:CH,
       process:s=>{if(v0===null)v0=s.timestamp;const t=s.timestamp-v0;x.drawImage(Y[0],0,0);if(!top)hearts(x,a+t,o);x.save();if(shape==='x')rr(x,r.x,r.y,r.w,r.h,22);else{x.beginPath();x.rect(r.x,r.y,r.w,r.h);}x.clip();s.draw(x,snap.x,snap.y,snap.w,snap.h);x.restore();face(x,Y,t);if(top)hearts(x,a+t,o);return c;}},
     audio:g===0?{discard:true}:{codec:'aac',bitrate:160e3,numberOfChannels:2,sampleRate:48000,forceTranscode:true,sampleFormat:'f32',
       process:s=>{if(t0===null)t0=s.timestamp;const n=s.numberOfFrames,ch=s.numberOfChannels,f=new Float32Array(n*ch);s.copyTo(f,{planeIndex:0,format:'f32'});
@@ -155,9 +159,9 @@ async function encode(J,shape){const{M,A,a,b,d,g,viz,L}=J;if(viz==='audio')retur
   try{await conv.execute();}finally{R.busy=null;bar(null);try{wl&&wl.release();}catch(e){}}
   return{blob:new Blob([out.target.buffer],{type:'video/mp4'}),dur:d,noAudio:!at};}
 /* photo in front, hearts behind: drawn frame by frame, no video to decode, so it is the quickest */
-async function encodeSound(J,shape){const{M,a,d,g,P,L}=J;if(!P)throw new Error('nosound');if(!await M.canEncodeAudio('aac')){await loadScript(new URL('aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
+async function encodeSound(J,shape,fit){const{M,a,d,g,P,L}=J;if(!P)throw new Error('nosound');if(!await M.canEncodeAudio('aac')){await loadScript(new URL('aac.js',location.href).href);window.MediabunnyAacEncoder.registerAacEncoder();}
   const[CW,CH]=SZ[shape],c=mk(CW,CH),x=c.getContext('2d',{alpha:false}),Y=J.Y[shape],o={L,viz:'audio',frame:J.frame,k:shape},fps=30,N=Math.round(d*fps),out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
-  const V=new M.CanvasSource(c,{codec:'avc',bitrate:Math.round(Math.max(1.4e6,Math.min(6e6,(MAX[shape]*8/d)-170e3)*.94)),keyFrameInterval:2}),S=new M.AudioSampleSource({codec:'aac',bitrate:160e3});out.addVideoTrack(V,{frameRate:fps});out.addAudioTrack(S);
+  const V=new M.CanvasSource(c,{codec:'avc',bitrate:rate(shape,d,fit),keyFrameInterval:4}),S=new M.AudioSampleSource({codec:'aac',bitrate:160e3});out.addVideoTrack(V,{frameRate:fps});out.addAudioTrack(S);
   let stop=false;R.busy={cancel:async()=>{stop=true;}};let wl=null;try{wl=await navigator.wakeLock.request('screen');}catch(e){}
   try{await out.start();const F=Math.min(.12,d/4),C=P.ch.length,step=P.sr;let at=0;
     const sound=async upto=>{while(at<P.n&&at/P.sr<upto){const n=Math.min(step,P.n-at),f=new Float32Array(n*C);for(let i=0;i<n;i++){const t=(at+i)/P.sr,k=g*Math.min(1,t/F)*hush(t,d);for(let j=0;j<C;j++)f[i*C+j]=Math.max(-.98,Math.min(.98,P.ch[j][at+i]*k));}const s=new M.AudioSample({data:f,format:'f32',numberOfChannels:C,sampleRate:P.sr,timestamp:at/P.sr});await S.add(s);s.close();at+=n;}};
@@ -171,11 +175,12 @@ let running=false;async function run(){const btn=$('reelMake');if(R.busy){const 
   const A=curCong(),shared=Share.on;if(shared&&!await Share.claim('clip:'+A.id)){toast(`Αυτό το απόσπασμα το ετοιμάζει ήδη: ${Share.holder('clip:'+A.id)}`);return;}
   running=true;btn.textContent='Ακύρωση';btn.classList.add('ghosted');let ups=Promise.resolve(),n=0;
   /* the one this person needs comes first and can be used while the other is being made */
-  try{const J=await prepare();for(const k of st.ch==='x'?['x','v']:['v','x']){const r=await encode(J,k),was=srvClip(A,k);A.local={...A.local,[k]:{blob:r.blob,dur:r.dur,over:was?was.path:'',state:shared?'up':''}};n++;
+  try{const J=await prepare(),later=[];for(const k of st.ch==='x'?['x','v']:['v','x']){const r=await encode(J,k),was=srvClip(A,k),big=shared&&r.blob.size>room(k)*1.06;A.local={...A.local,[k]:{blob:r.blob,dur:r.dur,over:was?was.path:'',state:shared?'up':'',best:true}};n++;
       status(`${NAME[k]} είναι έτοιμο (${(r.blob.size/1e6).toFixed(1).replace('.',',')}MB).${r.noAudio?' Δεν έχει ήχο, επειδή δεν είχε ούτε το αρχικό.':''}`);
-      if(n===1){redo='';if(mat&&foc===A.id)setMod('home');else toast('Το απόσπασμα είναι έτοιμο.');}else render();if(shared)ups=ups.then(()=>Share.sendClip(A,k));}}
+      if(n===1){redo='';if(mat&&foc===A.id)setMod('home');else toast('Το απόσπασμα είναι έτοιμο.');}else render();if(big)later.push(k);else if(shared)ups=ups.then(()=>Share.sendClip(A,k));}
+    for(const k of later){const r=await encode(J,k,true);A.local[k].up=r.blob;ups=ups.then(()=>Share.sendClip(A,k));}}
   catch(e){if(/cancel/i.test(e&&(e.name+e.message)))status('Η δημιουργία του βίντεο ακυρώθηκε.');else{console.error(e);status(WHY[e.message]||'Το βίντεο δεν ολοκληρώθηκε. Δοκίμασε ξανά ή διάλεξε μικρότερο απόσπασμα.');}}
-  finally{btn.textContent='Δημιουργία βίντεο';btn.classList.remove('ghosted');running=false;render();await ups;if(shared)Share.free('clip:'+A.id);}}
+  finally{btn.textContent='Δημιουργία βίντεο';btn.classList.remove('ghosted');running=false;for(const k of'vx'){const l=A.local&&A.local[k];if(shared&&l&&l.state==='up'&&l.blob.size>room(k)*1.06&&!l.up)l.state='fail';}render();await ups;if(shared)Share.free('clip:'+A.id);}}
 /* finished video: watch, save, copy the caption */
 function showVideo(src,name,A){const v=$('fbvid');lastBlob=src instanceof Blob?src:null;lastName=name;if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=lastBlob?URL.createObjectURL(lastBlob):null;
   v.src=lastUrl||src;v.hidden=false;$('fbimg').hidden=true;$('fallback').hidden=false;$('fbsave').hidden=!dl;$('fbsave').textContent='Αποθήκευση βίντεο';$('fbhint').textContent=dl?'':'Κράτα πατημένο το βίντεο για να το αποθηκεύσεις στη συσκευή σου.';

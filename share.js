@@ -65,7 +65,7 @@ async function pull(){if(!S.on||!S.token)return;if(pulling)return pulling;
       const first=!S.log;let ch=merge(r.artists,r.settings);S.rev=Math.max(S.rev,r.rev);
       S.live.forEach(k=>{if(!other(k)){S.live.delete(k);restore(k);ch=true;}});
       if(r.log.length){S.log=r.log[r.log.length-1].id;S.lines=S.lines.concat(r.log).slice(-60);if(!first)r.log.filter(l=>l.client!==S.client).slice(-3).forEach(l=>toast(`${l.who}: ${l.what}`));}
-      if(r.dead&&r.dead.length)sweep(r.dead);mem();S.ready=true;head();paint();if(ch)fresh();getPhotos();if(back)changed();}
+      if(r.space!==undefined)S.space=+r.space;if(r.dead&&r.dead.length)sweep(r.dead);mem();S.ready=true;head();paint();if(ch)fresh();getPhotos();if(back)changed();}
     catch(e){fail(e);}finally{pulling=null;}})();}
 function setRow(a,s,force){const old=a._o;for(const f of ['name','song','tags','semi','so'])if(force||!old||same(a[f],old[f]))a[f]=s[f]===undefined?a[f]:s[f];
   if(force||!old||same(posOf(a),old.pos||{})){a.pos0=s.pos||{};if(a.p){putPos(a);storePhoto(a.p,true);}}a.done=s.done||{};a.clip=s.clip||null;}
@@ -82,7 +82,7 @@ function restore(k){const a=st.artists.find(a=>a.id===k);if(a&&S.srv[k])setRow(a
 let freshT=0;function fresh(){clearTimeout(freshT);freshT=setTimeout(()=>{syncAll();paint();},40);}
 
 /* ---------- photos: ~200 KB each ---------- */
-async function shrink(p){const d=dims(p.img);let m=1280;for(;;){const k=Math.min(1,m/Math.max(d.w,d.h)),c=mk(d.w*k,d.h*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(p.img,0,0,c.width,c.height);
+async function shrink(p){const src=p.raw||p.img,d=dims(src);let m=1280;for(;;){const k=Math.min(1,m/Math.max(d.w,d.h)),c=mk(d.w*k,d.h*k),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
     for(const q of[.84,.74,.62]){const b=await toBlob(c,'image/jpeg',q);if(b&&b.size<330000)return b;}m*=.8;}}
 async function maskOf(p){const d=dims(p.cut),k=Math.min(1,900/Math.max(d.w,d.h)),c=mk(d.w*k,d.h*k),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(p.cut,0,0,c.width,c.height);
   const i=x.getImageData(0,0,c.width,c.height),q=i.data;for(let n=0;n<q.length;n+=4){q[n]=q[n+1]=q[n+2]=q[n+3];q[n+3]=255;}x.putImageData(i,0,0);let b;for(const z of[.85,.7,.5]){b=await toBlob(c,'image/jpeg',z);if(b.size<150000)break;}return b;}
@@ -106,11 +106,11 @@ async function getPhotos(){if(photoBusy)return;photoBusy=true;try{for(const a of
 const clipUrl=p=>`${cfg.url}/storage/v1/object/public/evf-clips/${p}`;
 let going=0;addEventListener('beforeunload',e=>{if(going){e.preventDefault();e.returnValue='';}});
 async function resend(a,kind){const l=a.local&&a.local[kind];if(!l||l.state==='up'||!l.state)return;if(!await claim('clip:'+a.id)){toast(`Αυτό το απόσπασμα το ετοιμάζει τώρα: ${holder('clip:'+a.id)}`);return;}await sendClip(a,kind);free('clip:'+a.id);}
-async function sendClip(a,kind){const mine=a.local[kind],blob=mine.blob,dur=mine.dur;let sent=false,old=false;going++;mine.state='up';pageUi();try{status('Το απόσπασμα ανεβαίνει για να το δει όλη η ομάδα…');const t=await call('evf_clip_new',{p_id:a.id,p_size:blob.size,...(kind==='x'?{p_kind:'x'}:{})}).catch(e=>{if(e.status===404)old=true;throw e;});
+async function sendClip(a,kind){const mine=a.local[kind],blob=mine.up||mine.blob,dur=mine.dur;let sent=false,old=false;going++;mine.state='up';pageUi();try{status('Το απόσπασμα ανεβαίνει για να το δει όλη η ομάδα…');const t=await call('evf_clip_new',{p_id:a.id,p_size:blob.size,...(kind==='x'?{p_kind:'x'}:{})}).catch(e=>{if(e.status===404)old=true;throw e;});
     if(t.error){toast(t.error==='space'?'Ο κοινός χώρος για τα αποσπάσματα γέμισε. Διάγραψε κάποιο παλιό και δοκίμασε ξανά.':'Το βίντεο είναι πολύ μεγάλο για να ανέβει στον κοινό χώρο. Διάλεξε μικρότερο απόσπασμα.');return false;}
     if(!sb){if(!window.supabase)await loadScript(new URL('supabase.js',location.href).href);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false,autoRefreshToken:false}});}
     let err;for(let i=0;i<3;i++){const r=await sb.storage.from('evf-clips').upload(t.path,blob,{contentType:'video/mp4',cacheControl:'31536000'});err=r.error;if(!err)break;await new Promise(r=>setTimeout(r,1500*(i+1)));}
-    if(err)throw err;const d=await call('evf_clip_done',{p_path:t.path,p_dur:dur});if(!d.ok)throw new Error('clip');status('Το απόσπασμα είναι έτοιμο και το βλέπει όλη η ομάδα.');toast('Το απόσπασμα ανέβηκε και το βλέπει όλη η ομάδα.');sent=true;cast({t:'rev'});await pull();return true;}
+    if(err)throw err;const d=await call('evf_clip_done',{p_path:t.path,p_dur:dur});if(!d.ok)throw new Error('clip');status('Το απόσπασμα είναι έτοιμο και το βλέπει όλη η ομάδα.');toast('Το απόσπασμα ανέβηκε και το βλέπει όλη η ομάδα.');sent=true;mine.mine=t.path;cast({t:'rev'});await pull();return true;}
   catch(e){console.error(e);if(!old)toast('Το απόσπασμα δημιουργήθηκε, αλλά δεν ανέβηκε στον κοινό χώρο. Αποθήκευσέ το στη συσκευή σου και δοκίμασε ξανά.');return false;}finally{going--;mine.sent=sent;mine.state=sent?'':old?'sql':'fail';pageUi();}}
 async function dropClip(a){try{const r=await call('evf_clip_drop',{p_id:a.id});if(!r.ok)throw new Error('drop');cast({t:'rev'});await pull();return true;}catch(e){fail(e);toast('Το απόσπασμα δεν διαγράφηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.');return false;}}
 async function sweep(paths){if(!sb||S.sweeping)return;S.sweeping=true;try{const r=await sb.storage.from('evf-clips').remove(paths);if(!r.error)await call('evf_clip_gone',{p_paths:paths});}catch(e){}finally{setTimeout(()=>{S.sweeping=false;},60000);}}
