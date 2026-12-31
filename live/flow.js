@@ -15,7 +15,11 @@ function makeFlow(o) {
     st = FLOW.map((f) => f[0]).filter((t) => o.st.includes(t)),
     R = [...new Set(D.quiz.items.map((q) => q.r || 1))].sort();
   if (o.welcome) add('welcome');
-  if (o.quiz && R[0]) add('quiz', { r: R[0] });
+  if (o.quiz && R[0]) {
+    add('quiz', { r: R[0] });
+    if (o.welcome) add('welcome');
+  }
+  if (o.start) add('start');
   let q = 1;
   for (let n = 1; n <= o.total; n++) {
     F.push({ id: uid(), n, st: [...st] });
@@ -37,6 +41,7 @@ const FDEF = {
   total: 20,
   every: 5,
   welcome: true,
+  start: true,
   quiz: true,
   semis: true,
   moods: true,
@@ -49,6 +54,16 @@ function flowInit() {
   D.fo = { ...FDEF, ...(D.fo || {}) };
   /* once: everybody starts again from the order as it was made the first time */
   if ((!D.flow.length && !D.fmade) || D.fv !== 2) flowDef();
+  /* once: an order made before gets the start of the show in front of the first artist, everything else stays */
+  if (!D.fs && !D.flow.some((x) => x.t === 'start')) {
+    const i = D.flow.findIndex(isArt),
+      j = i < 0 ? D.flow.length : i,
+      N = [...(j && D.flow[j - 1].t !== 'welcome' ? [{ id: uid(), t: 'welcome' }] : []), { id: uid(), t: 'start' }],
+      a = D.flow[j];
+    D.flow.splice(j, 0, ...N);
+    if (a && D.nx && D.nx.id === a.id && !D.nx.k && !D.out.length) D.nx = { id: N[0].id, k: 0 };
+  }
+  D.fs = 1;
   D.fmade = 1;
   D.fv = 2;
 }

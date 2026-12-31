@@ -51,6 +51,13 @@ const demo = () => ({
     note: 'Αντιδράσεις από Eurofans για Eurofans, χωρίς κανέναν επίσημο χαρακτήρα.',
     until: '',
   },
+  start: {
+    word: 'Ξεκινάμε!',
+    text: 'Το Sing for Greece 2027\u00a0|\u2060\u00a0Οι\u00a0Φιναλίστ μόλις ξεκίνησε!',
+    sub: 'Στην εκπομπή της ΕΡΤ, η Μπέττυ Μαγγίρα, η Κέλλυ Βρανάκη και ο Θάνος Παπαχάμος μας γνωρίζουν τους 20 καλλιτέχνες που θα διαγωνιστούν για μια θέση στον μεγάλο τελικό στις 13\u00a0Φεβρουαρίου.',
+    who: 'Μπέττυ Μαγγίρα, Κέλλυ Βρανάκη, Θάνος Παπαχάμος',
+    note: 'Κράτα αυτή τη σελίδα ανοιχτή, ανανεώνεται μόνη της.',
+  },
   msg: { text: 'Μείνε μαζί μας!', sub: 'Όλα τα νέα για το Sing for Greece 2027 στο eurovisionfun.com.', until: '' },
   auto: { sec: 30 },
   polls: [
@@ -254,6 +261,7 @@ const FLOW = [
   FEEL = ['Αγαπώ!', 'Συγκίνηση', 'Έκπληξη', 'Περιέργεια'],
   GEN = [
     ['welcome', 'Καλωσόρισμα'],
+    ['start', 'Ξεκινάμε'],
     ['auto', 'Αυτόματο Ψηφίστε'],
     ['board', 'Κατάταξη'],
     ['moods', 'Συναισθήματα βραδιάς'],
@@ -492,6 +500,17 @@ function scene(s) {
       const w = D.welcome,
         u = w.until ? untilOf(w.until) : 0;
       return { type: 'welcome', text: w.text, sub: w.sub, note: w.note, ...(u ? { until: u } : {}) };
+    }
+    case 'start': {
+      const w = (D.start = D.start || demo().start);
+      return {
+        type: 'start',
+        ...w,
+        who: (w.who || '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean),
+      };
     }
     case 'semis':
       return { type: 'semis', d: [D.semi.d1, D.semi.d2], s1: semiList(1), s2: semiList(2) };
@@ -952,7 +971,7 @@ function artList() {
 const GROUP = [
   ['Κοινότητα', ['auto', 'poll', 'quiz', 'top5']],
   ['Αποτελέσματα', ['board', 'moods', 'semis']],
-  ['Ενημέρωση', ['welcome', 'news', 'social', 'msg']],
+  ['Ενημέρωση', ['welcome', 'start', 'news', 'social', 'msg']],
 ];
 const SHORT = { auto: 'Αυτόματο', moods: 'Συναισθήματα', top5: 'Top 5' };
 function genList() {
@@ -1405,6 +1424,20 @@ function painted() {
         { type: 'datetime-local' },
       ),
     );
+  } else if (sel.t === 'start') {
+    const w = (D.start = D.start || demo().start);
+    for (const [k, l, h] of [
+      ['word', 'Μέσα στην καρδιά', 'input'],
+      ['text', 'Τίτλος', 'textarea'],
+      ['sub', 'Κείμενο', 'textarea'],
+      ['who', 'Ονόματα που βγαίνουν πιο έντονα στο κείμενο (με κόμμα)', 'input'],
+      ['note', 'Τελευταία γραμμή', 'input'],
+    ])
+      F.append(
+        field(l, h, w[k], (v) => {
+          w[k] = v;
+        }),
+      );
   } else if (sel.t === 'semis') {
     F.append(
       note(
@@ -2050,8 +2083,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=59a082c2&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=59a082c2&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=373fa6d0&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=373fa6d0&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();

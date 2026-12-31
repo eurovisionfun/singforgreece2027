@@ -346,6 +346,12 @@ function hearts(now) {
     const na = txt ? (now - h._n) / 1000 : 9,
       p = (k) => (w / Math.pow(RR, LN - 1 - k)) * (1 + beat(k, now) + 0.055 * Math.sin(Math.PI * cl((na - 0.18 - k * 0.085) / 0.62)));
     for (let i = LN - 1; i >= 0; i--) fold(x, w * 0.56, w * 0.56, p(i), i ? p(i - 1) : 0, i, -i);
+    /* the heart fills up and becomes one, so that a word can stand in it */
+    if (h._fill) {
+      x.globalAlpha = CALM ? 1 : io((now - h._fill) / 900);
+      fold(x, w * 0.56, w * 0.56, p(4) + 1, 0, 3, 0);
+      x.globalAlpha = 1;
+    }
     const off = +h.dataset.off || 0;
     digitAt(x, txt, w * 0.56, w * 0.56, p(0), CALM ? 0 : off ? outQ((now - off) / 600) : -(1 - outQ(na / 0.95)));
   }
@@ -1041,6 +1047,11 @@ const S = {
     cls: 's-welcome',
     h: `${LOGOS}${hb('')}<div class="txt"><h1 class="big">${words(s.text, 200)}</h1>${s.sub ? `<p class="soft up" style="--d:700ms">${esc(s.sub)}</p>` : ''}${clockOf(s)}${s.note ? `<p class="soft up fan" style="--d:1000ms">${esc(s.note)}</p>` : ''}</div>`,
     go: clockGo,
+  }),
+  start: (s) => ({
+    cls: 's-start',
+    h: `<canvas class="sl" aria-hidden="true"></canvas>${LOGOS}<div class="gw">${hb('')}<b>${esc(s.word)}</b></div><div class="txt"><h1 class="big">${words(s.text, 750)}</h1>${s.sub ? `<p class="soft up" style="--d:1250ms">${bold(s.sub, s.who)}</p>` : ''}${s.note ? `<p class="soft up fan" style="--d:1650ms">${esc(s.note)}</p>` : ''}</div>`,
+    go: startGo,
   }),
   msg: (s) => ({
     cls: 's-msg',
@@ -1897,6 +1908,113 @@ function newsGo(e, s) {
   );
   if (I.length) show(0);
   e._off = () => clearTimeout(e._n);
+}
+/* some names inside a text a little stronger than the rest */
+const bold = (t, L) =>
+  (L || []).reduce((h, n) => {
+    const k = esc(String(n).trim());
+    return k ? h.split(k).join(`<b>${k.replace(/ /g, '\u00a0')}</b>`) : h;
+  }, esc(t));
+/* the show begins: the stage lights go on one after the other and meet on the heart */
+let BM = null;
+const beam = (c) => {
+  const o = document.createElement('canvas'),
+    w = 160,
+    h = 320;
+  o.width = w;
+  o.height = h;
+  const x = o.getContext('2d'),
+    I = x.createImageData(w, h);
+  for (let y = 0; y < h; y++)
+    for (let i = 0; i < w; i++) {
+      const v = y / h,
+        q = (i - w / 2 + 0.5) / (w * (0.035 + 0.3 * v)),
+        a = Math.exp(-Math.pow(Math.abs(q), 2.6) * 1.5) * Math.min(1, v * 14) * Math.pow(1 - v, 1.15),
+        p = (y * w + i) * 4;
+      I.data[p] = c[0];
+      I.data[p + 1] = c[1];
+      I.data[p + 2] = c[2];
+      I.data[p + 3] = a * 255;
+    }
+  x.putImageData(I, 0, 0);
+  return o;
+};
+function startGo(e) {
+  const c = e.querySelector('.sl'),
+    x = c.getContext('2d'),
+    B = [
+      [0.04, 0.3, 0, 0.1],
+      [0.96, 0.52, 1, 1.9],
+      [0.27, 0.86, 1, 3.4],
+      [0.73, 1.1, 0, 4.8],
+    ],
+    P = Array.from({ length: 16 }, (_, i) => ({
+      x: (i * 0.618 + 0.07) % 1,
+      o: (i * 0.377) % 1,
+      s: 7 + ((i * 5) % 9),
+      v: 0.045 + ((i * 7) % 5) * 0.008,
+      k: i % 2,
+    }));
+  let t0 = 0,
+    was = 0,
+    lit = false;
+  BM = BM || [beam([255, 176, 246]), beam([186, 160, 255])];
+  e._frame = (now) => {
+    if (!e.classList.contains('in') || now - was < 30) return;
+    if (!t0) t0 = now;
+    was = now;
+    const t = CALM ? 60 : (now - t0) / 1000,
+      z = Math.min(1.25, dpr),
+      w = Math.round(W * z),
+      h = Math.round(H * z);
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    x.setTransform(z, 0, 0, z, 0, 0);
+    x.clearRect(0, 0, W, H);
+    const wide = W > H,
+      len = H * (wide ? 1.25 : 0.98),
+      bw = Math.min(W * 0.95, H * 0.62);
+    x.globalCompositeOperation = 'lighter';
+    B.forEach(([px, d, k, ph]) => {
+      /* a lamp warms up: it flickers once and stays on */
+      const u = (t - d) / 0.9;
+      if (u <= 0) return;
+      const on = u < 0.16 ? u * 4.4 : u < 0.28 ? 0.7 - (u - 0.16) * 4 : 0.22 + 0.78 * io((u - 0.28) / 0.72),
+        X = W * (wide ? 0.5 + (px - 0.5) * 0.8 : px),
+        Y = -H * 0.03,
+        aim = Math.atan2(H * MID - Y, W / 2 - X) - Math.PI / 2,
+        sw = CALM ? 0 : Math.sin(t * 0.42 + ph) * 0.1 * io((t - d) / 3);
+      x.save();
+      x.globalAlpha = 0.3 * on;
+      x.translate(X, Y);
+      x.rotate(aim + sw);
+      x.drawImage(BM[k], -bw / 2, 0, bw, len);
+      x.restore();
+    });
+    x.globalCompositeOperation = 'source-over';
+    /* small hearts come down slowly through the light */
+    if (!CALM && t > 1.1)
+      for (const p of P) {
+        const y = (p.o + (t - 1.1) * p.v) % 1,
+          a = 0.6 * io(y / 0.14) * (1 - io((y - 0.4) / 0.5)) * io((t - 1.1) / 1.6);
+        if (a < 0.01) continue;
+        x.save();
+        x.globalAlpha = a;
+        x.translate(W * p.x + Math.sin(t * 0.7 + p.o * 20) * 14, H * y * 0.95);
+        x.rotate(Math.sin(t * 0.6 + p.o * 30) * 0.4);
+        x.drawImage(SP[p.k], -p.s / 2, -p.s / 2, p.s, p.s * 0.96);
+        x.restore();
+      }
+    if (!lit && (CALM || t > 0.75) && !tr) {
+      lit = true;
+      e.querySelector('.hb')._fill = now;
+      e.classList.add('lit');
+      const q = spot();
+      if (!CALM && MON !== 'pre' && q && t < 4) burst(q.x, q.y, 26, 0.85);
+    }
+  };
 }
 function clockGo(e, s) {
   if (!s.until) return;
