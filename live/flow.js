@@ -242,7 +242,52 @@ function back() {
     scrollCue();
     return;
   }
-  say('Δεν υπάρχει προηγούμενο.');
+  stepBack();
+}
+/* nothing usable is remembered: the order itself knows what comes before */
+const before = (r) => {
+  const i = D.flow.findIndex((x) => r && x.id === r.id),
+    x = D.flow[i],
+    y = D.flow[i - 1];
+  if (!x) return null;
+  if (isArt(x) && r.k > 0) return { id: x.id, k: r.k - 1 };
+  return y ? { id: y.id, k: isArt(y) ? y.st.length - 1 : 0 } : null;
+};
+/* how many have been announced when the evening stands at this step */
+function outAt(r) {
+  const N = new Set();
+  for (const x of D.flow) {
+    if (isArt(x)) {
+      const k = x.st.indexOf('reveal');
+      if (k >= 0 && (x.id !== r.id || r.k >= k)) N.add(x.n);
+    }
+    if (x.id === r.id) break;
+  }
+  return N.size;
+}
+/* the step before the one on the air (or before the next one, when what is on the air was put by hand) */
+function prevStep() {
+  let r = live && D.fl ? D.fl : D.nx || (D.flow.length ? { id: D.flow[D.flow.length - 1].id, k: 99 } : null);
+  while ((r = before(r))) {
+    const s = sceneAt(r);
+    /* a quiz or a round of votes does not start again by itself */
+    if (s && s.t !== 'quiz' && s.t !== 'auto' && !(FNAME[s.t] && !art(s.a)) && !ready(s)) return [r, s];
+  }
+  return null;
+}
+function stepBack() {
+  const p = prevStep();
+  if (!p) return say('Είσαι στην αρχή της ροής.');
+  const [r, s] = p;
+  pressed = Date.now();
+  if (s.p) pick(s);
+  D.out = said().slice(0, outAt(r));
+  put(s);
+  D.fl = r;
+  cue(after(r));
+  paint();
+  say('Γύρισες στο προηγούμενο βήμα της ροής.');
+  scrollCue();
 }
 function skip() {
   if (!D.nx) return;
@@ -453,7 +498,7 @@ function deck() {
     : '';
   $('next').disabled = !c;
   $('skip').disabled = !c;
-  $('back').disabled = !D.hist.length;
+  $('back').disabled = !D.hist.length && !prevStep();
   $('brk').textContent = live && live.s.t === 'msg' ? 'Τέλος διαλείμματος' : 'Διάλειμμα';
   /* who is it? as soon as we wait for somebody */
   const ask = c && isArt(x) && c.t === 'reveal' && x.n > said().length,
