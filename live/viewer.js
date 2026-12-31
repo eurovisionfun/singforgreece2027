@@ -2054,6 +2054,8 @@ function road(p) {
   r.hidden = !p || !p.of;
   app.style.setProperty('--top', stage.offsetTop + 'px');
   if (r.hidden) return;
+  /* the count comes in with the first artist; its place is kept, so nothing moves when it does */
+  r.classList.toggle('zero', !p.n);
   const k = p.n + '/' + p.of;
   if (r.dataset.k === k) return;
   r.dataset.k = k;
