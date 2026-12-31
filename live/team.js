@@ -134,7 +134,9 @@ const Team = (() => {
           r.pr = want;
           continue;
         }
-        const im = await bmp(o.photo),
+        const im0 = await bmp(o.photo),
+          fine = Cut.better(im0),
+          im = fine.changed ? fine.c : im0,
           c = document.createElement('canvas');
         c.width = im.width;
         c.height = im.height;
@@ -157,7 +159,11 @@ const Team = (() => {
         } else {
           x.drawImage(im, 0, 0);
           try {
-            out = await Cut.run(c, () => {});
+            const c0 = document.createElement('canvas');
+            c0.width = im0.width;
+            c0.height = im0.height;
+            c0.getContext('2d', { willReadFrequently: true }).drawImage(im0, 0, 0);
+            out = await Cut.run(c0, () => {});
             cut = true;
           } catch (e) {}
         }

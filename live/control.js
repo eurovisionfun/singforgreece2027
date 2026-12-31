@@ -200,9 +200,9 @@ async function photosLoad() {
     navigator.storage && navigator.storage.persist && navigator.storage.persist();
   } catch (e) {}
 }
-/* photos cut before the clothes were kept solid get the same treatment once */
+/* photos that came before the clothes were kept solid and the weak ones were helped get the same treatment once */
 async function mendOld() {
-  if (D.sol) return;
+  if (D.fine) return;
   const L = [...D.arts, ...Object.values(D.rem)].filter((a) => a.photo && a.cut && D.photos[a.photo]),
     done = {};
   for (const a of L) {
@@ -215,7 +215,9 @@ async function mendOld() {
         c.height = im.height;
         c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
         done[old] = uid();
-        D.photos[done[old]] = pack(Cut.mend(c), true);
+        const f = Cut.better(D.sol ? c : Cut.mend(c));
+        D.photos[done[old]] = f.changed ? pack(f.c, true) : D.sol ? D.photos[old] : pack(c, true);
+        await new Promise((r) => setTimeout(r, 20));
       }
       a.photo = done[old];
       if (live && live.sc.photo === old) live.sc.photo = a.photo;
@@ -224,7 +226,7 @@ async function mendOld() {
     }
   }
   for (const o in done) delete D.photos[o];
-  D.sol = 1;
+  D.sol = D.fine = 1;
 }
 let sel = { t: 'welcome', a: D.arts[0] && D.arts[0].id },
   live = null,
@@ -2106,8 +2108,8 @@ async function admit() {
 }
 /* one control at a time in this browser: a second tab waits, or takes over */
 function boot() {
-  $('pre').src = 'index.html?v=d4d417eb&mon=pre' + (Net.LOCAL ? '&local' : '');
-  $('air').src = 'index.html?v=d4d417eb&mon=air' + (Net.LOCAL ? '&local' : '');
+  $('pre').src = 'index.html?v=6c1e7f10&mon=pre' + (Net.LOCAL ? '&local' : '');
+  $('air').src = 'index.html?v=6c1e7f10&mon=air' + (Net.LOCAL ? '&local' : '');
   tab('flow');
   cue(D.nx);
   paint();
