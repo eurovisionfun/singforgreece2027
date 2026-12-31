@@ -154,7 +154,8 @@ const Sharp = (() => {
         if (y < top) top = y;
         if (y > low) low = y;
       }
-    const mix = Math.max(0.3, Math.min(0.68, 0.3 + ((low - top - 180) / 240) * 0.38));
+    const mix = Math.max(0.35, Math.min(0.88, 0.35 + ((low - top - 225) / 150) * 0.6)),
+      room = 4 + (mix - 0.35) * 26;
     for (let y = 0; y < h; y += S)
       for (let x = 0; x < w; x += S) {
         let on = false;
@@ -231,7 +232,7 @@ const Sharp = (() => {
               if (v < lo) lo = v;
               if (v > hi) hi = v;
             }
-          p[i * 4 + c] = Math.max(lo - 5, Math.min(hi + 5, B[i * 4 + c] + R[c][i] * mix));
+          p[i * 4 + c] = Math.max(lo - room, Math.min(hi + room, B[i * 4 + c] + R[c][i] * mix));
         }
       }
     ox.putImageData(O, 0, 0);

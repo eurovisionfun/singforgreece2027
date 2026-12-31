@@ -173,7 +173,7 @@ const Team = (() => {
      takes the place of the old one everywhere */
   const calm = () => (!live || live.s.t === 'welcome') && !reh;
   let finerOn = false;
-  const HQ = '~1',
+  const HQ = '~2',
     bad = new Set();
   async function finer() {
     if (finerOn || pics || !phReady || !calm()) return;
